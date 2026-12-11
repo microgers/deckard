@@ -362,7 +362,7 @@ td .tt{display:none}
      leaves the top bar entirely and becomes a fixed bottom tab bar — six equal columns,
      icon over label, nothing to scroll. main.js still only reads dataset.go. */
   .mainnav{position:fixed;left:0;right:0;bottom:0;z-index:60;display:grid;
-    grid-template-columns:repeat(6,1fr);gap:0;overflow:visible;background:var(--bg);
+    grid-template-columns:repeat(7,1fr);gap:0;overflow:visible;background:var(--bg);
     border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
   .mainnav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
     min-height:56px;padding:6px 2px;border-radius:0;font-size:10.5px;font-weight:600}
@@ -690,7 +690,7 @@ td .tt{display:none}
   .stagestrip .ss-bar{flex:0 1 54px}
   /* The company list leads Home and a company's own page. On the working pages it
      was ~290px of someone else's content above the thing you came to do. */
-  body:not([data-panel="home"]):not([data-panel="hub"]) .rail{display:none}
+  body:not([data-panel="hub"]) .rail{display:none}
 }
 @media (prefers-reduced-motion:reduce){ .stagestrip .ss-bar i{transition:none} }
 
@@ -718,3 +718,81 @@ button.logo{cursor:pointer;color:inherit;background:none;border:0;padding:0}
   .railjump{display:inline-flex}
   button.logo{min-width:44px;min-height:44px}
 }
+
+/* ── nav label: "Companies" on a wide bar, "Saved" in the 7-up phone tab bar ── */
+.nl .nls{display:none}
+@media (max-width:720px){ .nl .nlw{display:none} .nl .nls{display:inline} }
+.lnk{color:var(--up);font-weight:600;font-size:inherit;text-decoration:underline;text-underline-offset:3px}
+.lnk.danger{color:var(--down)}
+
+/* ── home: what it is, in big type and few words ───────────────────────── */
+.hm-hero{padding:18px 0 44px}
+.hm-h1{font-family:var(--dsp);font-weight:800;letter-spacing:-.045em;line-height:.98;font-size:clamp(46px,8.4vw,92px);margin-top:10px}
+.hm-h1 span{color:var(--up)}
+.hm-sub{font-size:clamp(19px,2.3vw,25px);line-height:1.35;color:var(--tx2);max-width:26ch;margin-top:20px}
+.hm-cta{font-size:16.5px;padding:15px 26px}
+.hm-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.hm-step,.hm-tile{text-align:left;border:1px solid var(--line);border-radius:18px;background:var(--surf);padding:20px;
+  transition:border-color .15s,transform .15s}
+.hm-step:hover,.hm-tile:hover{border-color:var(--up);transform:translateY(-2px)}
+.hm-step h3,.hm-tile h3{font-family:var(--dsp);font-weight:800;letter-spacing:-.02em;font-size:24px;color:var(--tx)}
+.hm-step p,.hm-tile p{font-size:15.5px;line-height:1.4;color:var(--tx2);margin-top:6px}
+.hm-vis{height:96px;border-radius:12px;background:var(--surf2);display:grid;place-items:center;margin-bottom:18px;padding:0 14px;overflow:hidden}
+.hm-input{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;max-width:240px;padding:10px 10px 10px 14px;
+  border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:13.5px;font-weight:600;color:var(--tx);white-space:nowrap;overflow:hidden}
+.hm-input b{flex:0 0 auto;display:grid;place-items:center;width:24px;height:24px;border-radius:99px;background:var(--up);color:var(--on-brand);font-size:17px;line-height:1}
+.hm-dots{display:flex;gap:6px}
+.hm-dots i{font-style:normal;display:grid;place-items:center;width:32px;height:32px;border-radius:9px;border:1px solid var(--line);
+  background:var(--bg);font-size:13px;font-weight:700;color:var(--tx3)}
+.hm-dots i.on{background:var(--up);border-color:var(--up);color:var(--on-brand)}
+.hm-chart{grid-template-columns:1fr auto;gap:14px;color:var(--up)}
+.hm-chart svg{width:100%;height:54px}
+.hm-chart b{font-family:var(--dsp);font-weight:800;font-size:28px;letter-spacing:-.03em;line-height:1;display:flex;flex-direction:column}
+.hm-chart small{font-size:11.5px;font-weight:600;letter-spacing:0;color:var(--tx3);margin-top:3px}
+.hm-answer{display:grid;grid-template-columns:1fr auto;gap:28px;align-items:center;margin:16px 0 40px;padding:30px;border-radius:22px;
+  background:var(--up-soft);border:1px solid var(--line)}
+.hm-answer h2{font-family:var(--dsp);font-weight:800;letter-spacing:-.035em;line-height:1.05;font-size:clamp(30px,4.4vw,46px)}
+.hm-answer p{font-size:18px;line-height:1.4;color:var(--tx2);margin-top:10px;max-width:24ch}
+.hm-verdict{position:relative;min-width:250px;padding:22px;border-radius:16px;background:var(--bg);border:1px solid var(--line)}
+.hm-tag{position:absolute;top:14px;right:14px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--tx3)}
+.hm-go{display:block;font-family:var(--dsp);font-weight:800;font-size:40px;letter-spacing:-.03em;color:var(--up);line-height:1}
+.hm-nums,.co-nums{display:flex;gap:22px;margin-top:16px}
+.hm-nums span,.co-nums span{display:flex;flex-direction:column;font-size:12px;color:var(--tx3)}
+.hm-nums b,.co-nums b{font-family:var(--dsp);font-weight:800;font-size:22px;letter-spacing:-.02em;color:var(--tx);font-variant-numeric:tabular-nums}
+.hm-more{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.hm-tile h3{font-size:20px}
+.hm-sign{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:22px;padding:16px 18px;
+  border:1px dashed var(--line);border-radius:14px;color:var(--tx2);font-size:15px}
+.hm-eta{margin-top:22px;max-width:70ch} .hm-eta b{color:var(--tx)}
+@media (max-width:860px){
+  .hm-steps,.hm-more{grid-template-columns:1fr}
+  .hm-answer{grid-template-columns:1fr;padding:22px}
+  .hm-step{display:grid;grid-template-columns:118px 1fr;column-gap:16px;align-items:center;padding:14px}
+  .hm-step .hm-vis{grid-row:1 / span 2;margin:0;height:84px;padding:0 8px}
+  .hm-step h3{align-self:end;font-size:21px} .hm-step p{align-self:start;margin-top:2px}
+  .hm-input{font-size:0;justify-content:center;padding:8px;width:auto} .hm-input b{width:28px;height:28px}
+  .hm-dots{gap:3px} .hm-dots i{width:15px;height:26px;border-radius:5px;font-size:0}
+  .hm-chart{grid-template-columns:1fr} .hm-chart b{display:none}
+  .hm-hero{padding:6px 0 30px}
+}
+
+/* ── companies page ────────────────────────────────────────────────────── */
+.co-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.co-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.co-card{border:1px solid var(--line);border-radius:18px;background:var(--surf);display:flex;flex-direction:column;transition:border-color .15s}
+.co-card:hover,.co-card.active{border-color:var(--up)}
+.co-main{display:flex;flex-direction:column;align-items:stretch;gap:0;text-align:left;padding:20px 20px 14px}
+.co-name{font-family:var(--dsp);font-weight:800;font-size:21px;letter-spacing:-.02em;color:var(--tx);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.co-name em{font-style:normal;font-family:var(--body,inherit);font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;
+  color:var(--tx3);border:1px solid var(--line);border-radius:99px;padding:3px 8px}
+.co-nums{margin:14px 0 16px}
+.co-nums b{font-size:26px} .co-nums b.up{color:var(--up)} .co-nums b.warn{color:var(--warn)} .co-nums b.down{color:var(--down)}
+.co-prog{display:grid;grid-template-columns:84px 1fr 54px;align-items:center;gap:10px;font-size:12.5px;color:var(--tx3);margin-top:7px}
+.co-bar{height:5px;border-radius:99px;background:var(--surf2);overflow:hidden}
+.co-bar i{display:block;height:100%;border-radius:99px;background:var(--up)}
+.co-n{text-align:right;font-variant-numeric:tabular-nums;color:var(--tx2)}
+.co-acts{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 20px 16px;border-top:1px solid var(--line);font-size:13px}
+.co-acts .lnk{min-height:44px;text-decoration:none;color:var(--tx2)} .co-acts .lnk.danger{color:var(--down)}
+.co-sp{flex:1}
+@media (prefers-reduced-motion:reduce){ .hm-step,.hm-tile,.co-card{transition:none} .hm-step:hover,.hm-tile:hover{transform:none} }
+#conew{white-space:nowrap;flex:0 0 auto}

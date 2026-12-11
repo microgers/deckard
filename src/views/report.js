@@ -168,7 +168,7 @@ export function renderReport() {
 
   root.innerHTML = h;
   markScrollers();
-  var back = $('#rpback'); if (back) back.onclick = function () { nav('home'); };
+  var back = $('#rpback'); if (back) back.onclick = function () { nav('companies'); };
   var hub = $('#rphub'); if (hub) hub.onclick = function () { nav('hub'); };
   var bdd = $('#rpdd'); if (bdd) bdd.onclick = function () { nav('dd'); };
   var birr = $('#rpirr'); if (birr) birr.onclick = function () { nav('irr'); };
