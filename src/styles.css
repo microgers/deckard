@@ -1177,3 +1177,6 @@ body[data-panel="flow"] .shell{grid-template-columns:minmax(0,1fr)}
 @media (prefers-reduced-motion:reduce){
   .vx,.vx i,.fx-gates,.fx-gate,.fx-floor{transition:none !important}.fx-bob{animation:none}
 }
+
+.fx-title{font-size:clamp(40px,6.4vw,68px) !important;letter-spacing:-.045em !important;line-height:1 !important;margin-top:8px !important}
+.fx-title span{color:var(--up)}
