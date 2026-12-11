@@ -130,7 +130,7 @@ export function renderHub() {
 
   root.innerHTML = h;
 
-  var back = $('#hubback'); if (back) back.onclick = function () { nav('home'); };
+  var back = $('#hubback'); if (back) back.onclick = function () { nav('companies'); };
   var dd = $('#hubdd'); if (dd) dd.onclick = function () { nav('dd'); };
   var irr = $('#hubirr'); if (irr) irr.onclick = function () { nav('irr'); };
   var rp = $('#hubreport'); if (rp) rp.onclick = function () { nav('report'); };

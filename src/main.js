@@ -12,11 +12,12 @@ import { initHome, renderHome } from './views/home.js';
 import { initRail, renderProjects } from './views/rail.js';
 import { initReport, renderReport } from './views/report.js';
 import { initHub, renderHub } from './views/hub.js';
+import { initCompanies, renderCompanies } from './views/companies.js';
 import { renderLearn, resetLearnView, finalizePending, openPrimer } from './views/learn.js';
 import { renderStrips } from './views/strip.js';
 import { touchCompany } from './store.js';
 
-const PANELS = ['home', 'hub', 'report', 'assess', 'dd', 'irr', 'learn', 'notes'];
+const PANELS = ['home', 'companies', 'hub', 'report', 'assess', 'dd', 'irr', 'learn', 'notes'];
 
 function go(id, opts) {
   if (!PANELS.includes(id)) id = 'home';
@@ -42,7 +43,7 @@ function go(id, opts) {
 }
 
 function refreshDependents() {
-  renderProjects(); renderHome(); renderStrips();
+  renderProjects(); renderHome(); renderCompanies(); renderStrips();
   if (state.prefs.panel === 'hub') renderHub();
   if (state.prefs.panel === 'report') renderReport();
 }
@@ -59,7 +60,7 @@ function renderAll() {
   // onChange, but renderDD/scoreD do not call one — and switching company has to
   // move both, so both are asked explicitly here.
   renderDdConfirm(); renderIrrConfirm();
-  renderProjects(); renderHome(); renderStrips();
+  renderProjects(); renderHome(); renderCompanies(); renderStrips();
   if (state.prefs.panel === 'learn') renderLearn();
   if (state.prefs.panel === 'hub') renderHub();
   if (state.prefs.panel === 'report') renderReport();
@@ -141,7 +142,11 @@ function boot() {
   loadLocal(DDSAMPLE);
   applyTheme(state.prefs.theme || 'system');
 
-  initHome({ nav: go });
+  // Selecting a company re-renders everything that reads the active one.
+  const selectCompany = (id) => { if (state.companies[id]) { state.active = id; saveLocal(); renderAll(); } };
+  const openCompany = (id, panel) => { selectCompany(id); go(panel || 'hub'); };
+  initHome({ nav: go, open: openCompany });
+  initCompanies({ open: openCompany, select: selectCompany });
   initReport({ nav: go });
   initHub({ nav: go });
   // A company opens at its hub, not at its report: the report is one stage of the
