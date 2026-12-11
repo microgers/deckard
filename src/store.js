@@ -269,6 +269,22 @@ function sendReview(entry) {
     .then(() => { entry.s = 1; saveLocal(); })
     .catch((e) => { if (e && e.code === 'permission-denied') { entry.s = 1; saveLocal(); } });
 }
+/**
+ * Remove every company, here and in the account. Deleting them from `state`
+ * alone left the documents in Firestore, and the next snapshot put them all
+ * back — "Clear everything" cleared nothing for a signed-in user. The seed id
+ * is not tombstoned: ensureCompany() recreates it straight away and that fresh
+ * copy must be allowed to sync.
+ */
+export function clearCompanies() {
+  Object.keys(state.companies).forEach((id) => {
+    delete state.companies[id];
+    pending.delete(id);
+    if (id !== SEED_ID) tombstones.add(id);
+    if (cloud) cloud.del('companies', id).catch(() => {});
+  });
+  state.active = null;
+}
 /** Wipe learning progress everywhere this account can reach. */
 export function clearLearning() {
   state.srs = {}; state.reviewLog = [];

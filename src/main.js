@@ -1,6 +1,6 @@
 import './styles.css';
 import { $, $$, esc, markScrollers } from './ui.js';
-import { state, loadLocal, saveLocal, connectCloud, disconnectCloud, activeCompany, ensureCompany, clearLearning, queueProfilePush, flushNow } from './store.js';
+import { state, loadLocal, saveLocal, connectCloud, disconnectCloud, activeCompany, ensureCompany, clearLearning, clearCompanies, queueProfilePush, flushNow } from './store.js';
 import { isConfigured, signInWithGoogle, signOutUser, watchAuth } from './firebase.js';
 import { initModal, openModal, closeModal } from './modal.js';
 import { DDSAMPLE, ALL_CRIT } from './data/criteria.js';
@@ -198,9 +198,10 @@ function boot() {
       (state.sync === 'cloud' ? ' and from your account' : '') + '. It cannot be undone.</p>',
       '<button class="btn ghost sm" data-close>Cancel</button><button class="btn danger sm" id="wipeyes">Clear everything</button>');
     $('#wipeyes').onclick = () => {
-      Object.keys(state.companies).forEach((id) => delete state.companies[id]);
-      state.assessment = {}; clearLearning(); state.active = null;
-      ensureCompany(DDSAMPLE); saveLocal(); renderAll(); closeModal(); go('home');
+      clearCompanies();
+      state.assessment = {}; clearLearning();
+      ensureCompany(DDSAMPLE); touchCompany(); queueProfilePush();
+      saveLocal(); renderAll(); closeModal(); go('home');
     };
   });
 
