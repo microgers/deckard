@@ -65,7 +65,7 @@ export function renderProjects() {
       const irrTxt = mm.irr != null ? pct(mm.irr, 0) : '—';
       const irrCls = mm.irr == null ? '' : mm.irr < 0 ? 'color:var(--down)' : 'color:var(--up)';
       b.innerHTML =
-        '<span class="pn"><b title="' + esc(p.name) + '">' + esc(p.name) + '</b><span>' + stageLine(sp) + '</span></span>' +
+        '<span class="pn"><b title="' + esc(p.name) + '">' + esc(p.name) + '</b><span>' + (p.id === 'seed-cascade' ? 'Example &middot; ' : '') + stageLine(sp) + '</span></span>' +
         sparkFor(p) +
         '<span class="pr"><b style="' + irrCls + '">' + irrTxt + '</b><span>IRR</span></span>' +
         '<span class="pgo" aria-hidden="true">' + CHEV + '</span>';
