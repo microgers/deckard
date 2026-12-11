@@ -53,7 +53,7 @@ export function renderHome() {
 
     '<div class="sectitle">Also here</div>' +
     '<div class="hm-more">' +
-      '<button class="hm-tile" data-go="companies"><h3>Companies</h3><p>Every business you&rsquo;ve rated, saved.</p></button>' +
+      '<button class="hm-tile" data-go="companies"><h3>My Companies</h3><p>Every business you&rsquo;ve rated, saved.</p></button>' +
       '<button class="hm-tile" data-go="sc"><h3>Industry Scorecard</h3><p>Sixteen quick checks, 1 to 5.</p></button>' +
       '<button class="hm-tile" data-go="flow"><h3>The ETA flow</h3><p>Every step of buying a business, walked through.</p></button>' +
       '<button class="hm-tile" data-go="learn"><h3>Learn</h3><p>Short lessons. Quick quizzes.</p></button>' +
