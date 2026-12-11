@@ -112,4 +112,9 @@ export const SCENES = [
     gem(-2.7, 2.3, 0, 0.7, 'yellow')]
 ];
 
-export const POOL = Math.max(...SCENES.map((s) => s.length));
+/** The opening screen: a path of steps climbing to a flag. */
+export const INTRO = [[-4.3, 0, 1.5, 1.5, 0.5, 1.5, 'blue'], [-2.6, 0, 0.9, 1.5, 1.0, 1.5, 'purple'], [-0.9, 0, 0.3, 1.5, 1.5, 1.5, 'pink'],
+  [0.8, 0, -0.3, 1.5, 2.0, 1.5, 'orange'], [2.5, 0, -0.9, 1.5, 2.5, 1.5, 'yellow'], [4.2, 0, -1.5, 1.7, 3.1, 1.7, 'green'],
+  [4.2, 3.1, -1.5, 0.18, 2.2, 0.18, 'white'], [4.8, 4.5, -1.5, 1.1, 0.8, 0.14, 'pink']];
+
+export const POOL = Math.max(INTRO.length, ...SCENES.map((s) => s.length));
