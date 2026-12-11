@@ -110,8 +110,7 @@ function capHtml(i) {
       '<h2>That&rsquo;s the whole flow.</h2>' +
       '<p class="fl-say">You now know every step from idea to owner.</p>' +
       '<div class="btnrow" style="justify-content:center;margin-top:16px">' +
-        '<button class="btn" data-fgo="companies">Rate a company</button>' +
-        '<button class="btn ghost" data-fgo="learn">Back to Learn</button>' +
+        '<button class="btn" data-fgo="learn">Back to Learn</button>' +
         '<button class="btn ghost" data-fre="1">Start over</button></div>';
   }
   const s = FLOW[i];
@@ -206,7 +205,7 @@ function paint(dir, hops) {
   $('#flnow').textContent = i >= N ? 'Finished' : i < 0 ? N + ' steps' : 'Step ' + (i + 1) + ' of ' + N;
   $('#flpct').textContent = i < 0 ? '' : Math.round((i >= N ? 1 : (i + 1) / N) * 100) + '%';
   $('#flback').disabled = i <= 0;
-  $('#flctl').style.visibility = i < 0 ? 'hidden' : '';
+  $('#flctl').style.visibility = (i < 0 || i >= N) ? 'hidden' : '';
   $('#flnext').textContent = i === N - 1 ? 'Finish' : 'Next';
   $('#flnext').style.visibility = i >= N ? 'hidden' : '';
   const cur = $('#fllist').querySelector('.cur');
