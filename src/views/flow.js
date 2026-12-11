@@ -39,6 +39,7 @@ const started = () => !!mem().on;
 /** -1 is the opening screen, 0..N-1 the steps, N the finish screen. */
 const pos = () => (started() ? Math.max(0, Math.min(N, mem().i | 0)) : -1);
 const calm = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const PHASES = [['Search', 'Steps 1&ndash;5'], ['Evaluate', 'Steps 6&ndash;9'], ['Make the deal', 'Steps 10&ndash;16'], ['Run it', 'Steps 17&ndash;18']];
 const GATE_COLORS = ['green', 'purple', 'pink', 'blue', 'yellow', 'orange'];
 
 export function renderFlow() {
@@ -94,10 +95,11 @@ function step(to) {
 function capHtml(i) {
   if (i < 0) {
     const m = mem(), resume = m.max >= 0 && m.i > 0 && m.i < N;
-    return '<div class="kicker" style="justify-content:center"><span class="dotb"></span>Learn the model</div>' +
-      '<h2 class="fx-title">The ETA <span>flow</span></h2>' +
-      '<p class="fl-say">How buying a business works, start to finish.</p>' +
-      '<p class="fl-more">' + N + ' steps. About five minutes.</p>' +
+    return '<div class="kicker" style="justify-content:center"><span class="dotb"></span>Start here</div>' +
+      '<h2 class="fx-title">The ETA <span>deal flow</span></h2>' +
+      '<p class="fl-say">The step-by-step process of buying a business.</p>' +
+      '<p class="fl-more">' + N + ' steps, in order, from deciding how you&rsquo;ll buy to running the company. About five minutes.</p>' +
+      '<div class="fx-phases">' + PHASES.map((ph) => '<span><b>' + ph[0] + '</b>' + ph[1] + '</span>').join('<i>&rarr;</i>') + '</div>' +
       '<div class="btnrow" style="justify-content:center;margin-top:18px">' +
         '<button class="btn fl-go" data-fbegin="' + (resume ? m.i : 0) + '">' + (resume ? 'Continue from step ' + (m.i + 1) : 'Walk me through it') + '</button>' +
         (resume ? '<button class="btn ghost fl-go" data-fbegin="0">Start over</button>' : '') +
