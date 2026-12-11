@@ -1,6 +1,6 @@
 import './styles.css';
-import { $, $$, markScrollers } from './ui.js';
-import { state, loadLocal, saveLocal, connectCloud, disconnectCloud, activeCompany, ensureCompany, clearLearning } from './store.js';
+import { $, $$, esc, markScrollers } from './ui.js';
+import { state, loadLocal, saveLocal, connectCloud, disconnectCloud, activeCompany, ensureCompany, clearLearning, queueProfilePush, flushNow } from './store.js';
 import { isConfigured, signInWithGoogle, signOutUser, watchAuth } from './firebase.js';
 import { initModal, openModal, closeModal } from './modal.js';
 import { DDSAMPLE, ALL_CRIT } from './data/criteria.js';
@@ -12,13 +12,23 @@ import { initHome, renderHome } from './views/home.js';
 import { initRail, renderProjects } from './views/rail.js';
 import { initReport, renderReport } from './views/report.js';
 import { initHub, renderHub } from './views/hub.js';
-import { renderLearn, resetLearnView } from './views/learn.js';
+import { renderLearn, resetLearnView, finalizePending, openPrimer } from './views/learn.js';
+import { renderStrips } from './views/strip.js';
 import { touchCompany } from './store.js';
 
 const PANELS = ['home', 'hub', 'report', 'assess', 'dd', 'irr', 'learn', 'notes'];
 
-function go(id) {
+function go(id, opts) {
   if (!PANELS.includes(id)) id = 'home';
+  // An answer given but not yet rated is still an answer: record it before the
+  // quiz is torn down by leaving the panel.
+  finalizePending();
+  // Each section is a history entry, so the browser's Back button goes to the
+  // previous section instead of leaving the site.
+  if (!(opts && opts.fromHistory) && !(history.state && history.state.panel === id)) {
+    try { history.pushState({ panel: id }, ''); } catch (e) { /* sandboxed frame */ }
+  }
+  document.body.dataset.panel = id;
   PANELS.forEach((p) => $('#p-' + p).classList.toggle('on', p === id));
   $$('#mainnav button').forEach((b) => b.setAttribute('aria-current', b.dataset.go === id ? 'true' : 'false'));
   state.prefs.panel = id; saveLocal();
@@ -32,7 +42,7 @@ function go(id) {
 }
 
 function refreshDependents() {
-  renderProjects(); renderHome();
+  renderProjects(); renderHome(); renderStrips();
   if (state.prefs.panel === 'hub') renderHub();
   if (state.prefs.panel === 'report') renderReport();
 }
@@ -49,7 +59,7 @@ function renderAll() {
   // onChange, but renderDD/scoreD do not call one — and switching company has to
   // move both, so both are asked explicitly here.
   renderDdConfirm(); renderIrrConfirm();
-  renderProjects(); renderHome();
+  renderProjects(); renderHome(); renderStrips();
   if (state.prefs.panel === 'learn') renderLearn();
   if (state.prefs.panel === 'hub') renderHub();
   if (state.prefs.panel === 'report') renderReport();
@@ -109,10 +119,19 @@ async function handleAccountClick() {
   } else {
     try { await signInWithGoogle(); }
     catch (e) {
-      if (e && e.code === 'auth/popup-closed-by-user') return;
+      const code = (e && e.code) || '';
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return;
+      const why = code === 'auth/popup-blocked'
+        ? 'Your browser blocked the Google sign-in window. Allow pop-ups for this site, then try again.'
+        : code === 'auth/network-request-failed'
+          ? 'The sign-in could not reach Google. Check your connection and try again.'
+          : code === 'auth/unauthorized-domain'
+            ? 'This address is not on the list of sites allowed to sign in. The site owner needs to add it under Authentication → Settings → Authorized domains.'
+            : 'Something went wrong while signing in. Your work is still saved on this device.';
       openModal('Could not sign in',
-        '<p style="color:var(--tx2)">' + (e && e.code ? e.code : 'Unknown error') + '</p>' +
-        '<p class="tiny" style="margin-top:10px">If this says <code>auth/unauthorized-domain</code>, add this site\'s hostname under Authentication → Settings → Authorized domains in the Firebase console.</p>');
+        '<p style="color:var(--tx2)">' + why + '</p>' + (code ? '<p class="tiny" style="margin-top:10px">' + code + '</p>' : ''),
+        '<button class="btn ghost sm" data-close>Not now</button><button class="btn sm" id="signretry">Try again</button>');
+      $('#signretry').onclick = () => { closeModal(); handleAccountClick(); };
     }
   }
 }
@@ -133,22 +152,45 @@ function boot() {
   initRail({ onChange: renderAll, onOpen: () => go('hub'), nav: go });
   // Views refresh their DEPENDENTS (the rail and the home summary), never the
   // whole tree — re-entering renderAll from inside a view's own render recurses.
-  initAssess({ onChange: refreshDependents, queueProfile: () => saveLocal() });
+  initAssess({ onChange: refreshDependents, queueProfile: () => { saveLocal(); queueProfilePush(); } });
   initDiamond({ onChange: refreshDependents, nav: go });
   initModel({ onChange: refreshDependents, nav: go });
 
   $$('[data-go]').forEach((b) => b.addEventListener('click', () => go(b.dataset.go)));
+  // Two states, so every press visibly changes something. The old three-way
+  // cycle had a "system" stop that looked identical to the one before it.
   $('#themebtn').addEventListener('click', () => {
-    const o = ['system', 'light', 'dark'];
-    applyTheme(o[(o.indexOf(state.prefs.theme || 'system') + 1) % 3]);
+    const t = state.prefs.theme;
+    const now = (t === 'light' || t === 'dark') ? t
+      : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    applyTheme(now === 'dark' ? 'light' : 'dark');
   });
+  $$('[data-modal]').forEach((b) => b.addEventListener('click', () => openPrimer(b.dataset.modal)));
+  window.addEventListener('popstate', (e) => { go((e.state && e.state.panel) || 'home', { fromHistory: true }); });
+  // Leaving the page mid-question must not lose the answer or the schedule.
+  const leaving = () => { finalizePending(); saveLocal(); flushNow(); };
+  window.addEventListener('pagehide', leaving);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') leaving(); });
   $('#acct').addEventListener('click', handleAccountClick);
 
-  $('#afill').addEventListener('click', () => { SAMPLE.forEach((v, i) => (state.assessment[i] = v)); saveLocal(); renderAll(); });
-  $('#aclear').addEventListener('click', () => { state.assessment = {}; saveLocal(); renderAll(); });
-  $('#dfill').addEventListener('click', () => { const p = ensureCompany(); p.d = { ...DDSAMPLE }; touchCompany(); renderAll(); });
-  $('#dclear').addEventListener('click', () => { const p = ensureCompany(); p.d = {}; touchCompany(); renderAll(); });
-  $('#ireset').addEventListener('click', () => { resetModel(); renderAll(); });
+  // Anything that overwrites work asks first — but only when there is work to
+  // overwrite, so an empty page is never interrupted by a pointless question.
+  const ask = (title, body, label, fn) => {
+    openModal(title, '<p style="color:var(--tx2)">' + body + '</p>',
+      '<button class="btn ghost sm" data-close>Cancel</button><button class="btn danger sm" id="askyes">' + label + '</button>');
+    $('#askyes').onclick = () => { fn(); closeModal(); };
+  };
+  const nAns = () => Object.keys(state.assessment).length;
+  const nScores = () => { const p = activeCompany(); return p ? Object.keys(p.d || {}).length : 0; };
+  const fillA = () => { SAMPLE.forEach((v, i) => (state.assessment[i] = v)); saveLocal(); queueProfilePush(); renderAll(); };
+  const clearA = () => { state.assessment = {}; saveLocal(); queueProfilePush(); renderAll(); };
+  const fillD = () => { const p = ensureCompany(); p.d = { ...DDSAMPLE }; touchCompany(); renderAll(); };
+  const clearD = () => { const p = ensureCompany(); p.d = {}; touchCompany(); renderAll(); };
+  $('#afill').addEventListener('click', () => (nAns() ? ask('Replace your answers?', 'This overwrites the ' + nAns() + ' answers you have given with a sample profile.', 'Replace', fillA) : fillA()));
+  $('#aclear').addEventListener('click', () => { if (nAns()) ask('Clear your answers?', 'This removes all ' + nAns() + ' of your assessment answers.', 'Clear answers', clearA); });
+  $('#dfill').addEventListener('click', () => (nScores() ? ask('Replace these scores?', 'This overwrites the ' + nScores() + ' scores on ' + esc((activeCompany() || {}).name) + ' with the example scores.', 'Replace', fillD) : fillD()));
+  $('#dclear').addEventListener('click', () => { if (nScores()) ask('Clear these scores?', 'This removes all ' + nScores() + ' scores on ' + esc((activeCompany() || {}).name) + '.', 'Clear scores', clearD); });
+  $('#ireset').addEventListener('click', () => ask('Reset the model?', 'This puts every assumption for ' + esc((activeCompany() || {}).name || 'this company') + ' back to the worked example.', 'Reset', () => { resetModel(); renderAll(); }));
   $$('#etype button').forEach((b) => b.addEventListener('click', () => { setEtype(b.dataset.t); renderAll(); }));
   $('#resetall').addEventListener('click', () => {
     openModal('Clear everything',
@@ -164,6 +206,7 @@ function boot() {
 
   renderAll();
   renderAccount();
+  try { history.replaceState({ panel: state.prefs.panel || 'home' }, ''); } catch (e) { /* sandboxed frame */ }
   go(state.prefs.panel || 'home');
 
   // Auth is optional and always late. The app is fully usable before it answers.

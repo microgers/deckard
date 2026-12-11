@@ -49,7 +49,9 @@ function activate(id) {
 export function renderProjects() {
   const w = $('#plist'); w.innerHTML = '';
   const ids = Object.keys(state.companies)
-    .sort((a, b) => (state.companies[b].updated || 0) - (state.companies[a].updated || 0));
+    // Newest company first, by when it was CREATED. Sorting on `updated` made
+    // the row you just opened jump to the top from under the cursor.
+    .sort((a, b) => (state.companies[b].created || 0) - (state.companies[a].created || 0));
   if (!ids.length) {
     w.innerHTML = '<div class="empty">No companies saved yet.<br>Score a target in Diamond or model a deal, then it appears here.</div>';
   } else {
@@ -63,7 +65,7 @@ export function renderProjects() {
       const irrTxt = mm.irr != null ? pct(mm.irr, 0) : '—';
       const irrCls = mm.irr == null ? '' : mm.irr < 0 ? 'color:var(--down)' : 'color:var(--up)';
       b.innerHTML =
-        '<span class="pn"><b>' + esc(p.name) + '</b><span>' + stageLine(sp) + '</span></span>' +
+        '<span class="pn"><b title="' + esc(p.name) + '">' + esc(p.name) + '</b><span>' + stageLine(sp) + '</span></span>' +
         sparkFor(p) +
         '<span class="pr"><b style="' + irrCls + '">' + irrTxt + '</b><span>IRR</span></span>' +
         '<span class="pgo" aria-hidden="true">' + CHEV + '</span>';
@@ -86,7 +88,8 @@ export function renderProjects() {
   }
   const f = $('#railfoot');
   f.innerHTML = ids.length
-    ? '<div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">' +
+    ? '<p class="tiny railsel">Selected: <b>' + esc((activeCompany() || {}).name || '') + '</b></p>' +
+      '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">' +
       '<button class="btn ghost sm" id="renproj">Rename</button>' +
       '<button class="btn ghost sm" id="dupproj">Duplicate</button>' +
       '<button class="btn danger sm" id="delproj">Delete</button></div>' : '';
@@ -109,7 +112,10 @@ function promptNew() {
   // onOpen runs AFTER closeModal so the dialog's scroll and focus restore finish
   // before the panel swaps underneath them.
   const submit = () => {
-    const c = newCompany((f.value || '').trim().slice(0, 60) || 'Untitled target');
+    const name = (f.value || '').trim().slice(0, 60);
+    // An empty name used to create "Untitled target" without a word. Ask instead.
+    if (!name) { f.placeholder = 'Give it a name first'; f.classList.add('need'); f.focus(); return; }
+    const c = newCompany(name);
     // newCompany already made it active; pinning it makes the hub we are about to
     // open a property of THIS call rather than of whatever ran in between.
     state.active = c.id;

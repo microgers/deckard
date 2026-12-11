@@ -80,7 +80,7 @@ export function renderReport() {
 
   /* ── header ─────────────────────────────────────────────────────────── */
   h += '<div class="hero">' +
-    '<div class="btnrow" style="margin:0 0 14px"><button class="btn ghost sm" id="rpback">&larr; All companies</button></div>' +
+    '<div class="btnrow" style="margin:0 0 14px"><button class="btn ghost sm" id="rphub">&larr; Back to ' + esc(p.name) + '</button><button class="btn ghost sm" id="rpback">All companies</button></div>' +
     '<div class="kicker"><span class="dotb"></span>Company report' + (updated ? ' &middot; updated ' + esc(updated) : '') + '</div>' +
     '<h1 class="big" style="margin-bottom:10px">' + esc(p.name) + '</h1>' +
     '<div class="heroline">' +
@@ -169,6 +169,7 @@ export function renderReport() {
   root.innerHTML = h;
   markScrollers();
   var back = $('#rpback'); if (back) back.onclick = function () { nav('home'); };
+  var hub = $('#rphub'); if (hub) hub.onclick = function () { nav('hub'); };
   var bdd = $('#rpdd'); if (bdd) bdd.onclick = function () { nav('dd'); };
   var birr = $('#rpirr'); if (birr) birr.onclick = function () { nav('irr'); };
   var brun = $('#rprunmodel'); if (brun) brun.onclick = function () { nav('irr'); };

@@ -125,6 +125,20 @@ To redeploy: `cp .env.example .env`, fill it from
 The earlier projects `deckard-app` and `deckard-96faf` were deleted and then
 restored in December 2026; they are no longer what the site runs on.
 
+## Many users at once
+
+Each person signs in with their own Google account and gets their own subtree,
+`users/{uid}`; `firestore.rules` refuses every read or write outside it. Hosting
+is a static bundle on Google's CDN (about 275 kB gzipped on a first visit), so
+concurrent visitors do not contend for anything.
+
+The ceiling is the Firebase free (Spark) plan's daily allowance: 50,000 document
+reads, 20,000 writes, and 360 MB of Hosting transfer per day. Deckard writes one
+document per saved change (debounced) and one per quiz answer, which is roughly
+50–150 writes for an active session — comfortable for a class, tight for several
+hundred heavy users on the same day. Past that, switch the project to the Blaze
+(pay-as-you-go) plan in the Firebase console; no code changes are needed.
+
 ---
 
 ## Is the API key a secret?

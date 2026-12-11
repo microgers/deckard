@@ -637,3 +637,59 @@ td .tt{display:none}
   .stagebar .stagego{flex:1 1 100%;text-align:center}
   .stagebar .stagecount{margin-left:0;flex:1 1 100%}
 }
+
+/* ── progress tracker (home) ───────────────────────────────────────────── */
+.progcard{background:var(--raise);border:1px solid var(--line);border-radius:var(--r);padding:20px;margin:26px 0 6px}
+.proghead{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.progpct{font-family:var(--dsp);font-size:40px;font-weight:700;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.progpct span{font-size:20px;color:var(--tx3);margin-left:2px}
+.progbar{height:8px;border-radius:99px;background:var(--surf2);overflow:hidden;margin:16px 0 8px}
+.progbar i{display:block;height:100%;background:var(--up);border-radius:99px;transition:width .5s cubic-bezier(.2,.8,.2,1)}
+.progrows{display:grid;grid-template-columns:1fr 1fr;gap:0 22px}
+.progrow{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 2px;border:0;border-top:1px solid var(--line);
+  background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;min-height:44px}
+.progrow:hover .pt b{color:var(--up)}
+.progrow .pt{display:flex;flex-direction:column;min-width:0}
+.progrow .pt b{font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.progrow .pt span{font-size:12.5px;color:var(--tx3)}
+.progrow .pm{display:flex;align-items:center;gap:10px;flex:0 0 auto}
+.progrow .bar{width:72px;height:4px;border-radius:99px;background:var(--surf2);overflow:hidden}
+.progrow .bar i{display:block;height:100%;background:var(--up);border-radius:99px;transition:width .5s cubic-bezier(.2,.8,.2,1)}
+.progrow .pn{font-size:12.5px;color:var(--tx2);font-variant-numeric:tabular-nums;min-width:52px;text-align:right}
+.progrow.done .pn{color:var(--up);font-weight:600}
+@media (max-width:720px){ .progrows{grid-template-columns:1fr} .proghead .btn{width:100%} }
+@media (prefers-reduced-motion:reduce){ .progbar i,.progrow .bar i{transition:none} }
+
+/* ── sticky stage strip (Operator, Diamond, Model) ─────────────────────── */
+.stagestrip{position:sticky;top:var(--toph,63px);z-index:40;display:flex;align-items:center;gap:14px;
+  height:46px;margin:18px 0 0;padding:0 2px;background:var(--bg);border-bottom:1px solid var(--line);
+  font-size:13px;color:var(--tx2);white-space:nowrap}
+.stagestrip .ss-n b{color:var(--tx);font-variant-numeric:tabular-nums}
+.stagestrip .ss-bar{flex:0 1 150px;min-width:40px;height:4px;border-radius:99px;background:var(--surf2);overflow:hidden}
+.stagestrip .ss-bar i{display:block;height:100%;background:var(--up);border-radius:99px;transition:width .4s cubic-bezier(.2,.8,.2,1)}
+.stagestrip .ss-sum{margin-left:auto;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.stagestrip .ss-sum b{color:var(--tx)}
+.stagestrip .ss-sum b.up{color:var(--up)} .stagestrip .ss-sum b.warn{color:var(--warn)} .stagestrip .ss-sum b.down{color:var(--down)}
+.stagestrip .ss-go{flex:0 0 auto;color:var(--up);font-weight:600;font-size:13px;min-height:44px;padding:0 4px}
+#ares,#dres,#ires{scroll-margin-top:calc(var(--toph,63px) + 58px)}
+.qmeta,.quizcard{scroll-margin-top:calc(var(--toph,63px) + 12px)}
+.grades{scroll-margin-bottom:84px}
+#p-learn.deep > .hero{display:none}
+.primerh{font-family:var(--dsp);font-size:15px;font-weight:700;margin:22px 0 8px}
+.primerh:first-child{margin-top:0}
+.railsel{margin-top:14px} .railsel b{color:var(--tx)}
+.txt.need{border-color:var(--down)}
+.donestats{display:flex;justify-content:center;gap:34px;flex-wrap:wrap;margin:10px 0 18px}
+.donestats div{display:flex;flex-direction:column;align-items:center;gap:2px}
+.donestats b{font-family:var(--dsp);font-size:30px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.donestats b.up{color:var(--up)} .donestats b.warn{color:var(--warn)}
+.donestats span{font-size:12.5px;color:var(--tx3)}
+@media (max-width:720px){
+  :root{--toph:57px}
+  .stagestrip{gap:10px;font-size:12.5px}
+  .stagestrip .ss-bar{flex:0 1 54px}
+  /* The company list leads Home and a company's own page. On the working pages it
+     was ~290px of someone else's content above the thing you came to do. */
+  body:not([data-panel="home"]):not([data-panel="hub"]) .rail{display:none}
+}
+@media (prefers-reduced-motion:reduce){ .stagestrip .ss-bar i{transition:none} }

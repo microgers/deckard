@@ -4,6 +4,8 @@ import { projMetrics } from './metrics.js';
 import { stageProgress } from '../progress.js';
 import { scoreAssessment as assessScore } from '../data/questions.js';
 import { ALL_CRIT } from '../data/criteria.js';
+import { ITEMS } from '../data/curriculum.js';
+import { isDue } from '../srs.js';
 
 let nav = () => {};
 export function initHome(opts = {}) { nav = opts.nav || nav; }
@@ -30,7 +32,7 @@ function renderHome(){
     var cls=mm.irr<0?"down":mm.irr<0.15?"warn":"up";
     h='<div class="kicker"><span class="dotb"></span>'+esc(p.name)+'</div>'+
       '<div class="heroline"><span class="bignum '+cls+'">'+pct(mm.irr,1)+'</span>'+
-      '<span class="delta">modelled equity IRR'+(mm.a!=null?' &middot; diamonds '+Math.round(mm.a)+' / '+Math.round(mm.b):'')+'</span></div>'+
+      '<span class="delta">modelled equity IRR'+(mm.a!=null?' &middot; Business '+Math.round(mm.a)+' &middot; Deal '+Math.round(mm.b):'')+'</span></div>'+
       '<p class="lede" style="margin-top:14px">Three gates between you and owning a business, in the order that saves you money. '+
       (mm.a!=null&&mm.a>=70&&mm.b>=70?'This one clears both diamonds &mdash; price it, then get a letter of intent.':
        mm.a!=null?'Open Diamond to see where this one loses points.':'Score the sixteen criteria in Diamond to get a verdict on this one.')+'</p>';
@@ -41,7 +43,7 @@ function renderHome(){
     var dcls=(mm.a>=70&&mm.b>=70)?"up":"warn";
     h='<div class="kicker"><span class="dotb"></span>'+esc(p.name)+'</div>'+
       '<div class="heroline"><span class="bignum '+dcls+'">'+Math.round(mm.a)+' / '+Math.round(mm.b)+'</span>'+
-      '<span class="delta">diamond scores &middot; deal model not run yet</span></div>'+
+      '<span class="delta">Business / Deal diamond scores &middot; each clears at 70 &middot; deal model not run yet</span></div>'+
       '<p class="lede" style="margin-top:14px">'+
       (mm.a>=70&&mm.b>=70?'This one clears both diamonds. Price it in the deal model to see what return is left at the asking price.'
                          :'This one does not clear both diamonds. Open Diamond to see where it loses points before you spend time on the price.')+'</p>';
@@ -58,13 +60,15 @@ function renderHome(){
   $("#homehero").innerHTML=h;
   if($("#startnew")) $("#startnew").onclick=function(){ $("#newproj").click() };
 
+  renderProgress(p, sp, r);
+
   var gl=$("#gatelist"); gl.innerHTML="";
   var gates=[
     {go:"assess",t:"Operator Assessment",s:"Are you built to own it?",
      v: r? String(r.score) : (Object.keys(state.assessment).length? Object.keys(state.assessment).length+"/12":"—"),
      c: r? (r.score>=78?"var(--up)":r.score>=48?"var(--warn)":"var(--down)") : "var(--tx3)",
      ic:'<path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10Zm0 1.8c-4.3 0-7.8 2.4-7.8 5.3V21h15.6v-1.9c0-2.9-3.5-5.3-7.8-5.3Z"/>'},
-    {go:"dd",t:"The Double Diamond",s:"Is the business worth owning?",
+    {go:"dd",t:"The Double Diamond",s:(mm&&mm.a!=null)?"Business / Deal &middot; each clears at 70":"Is the business worth owning?",
      v: (mm&&mm.a!=null)? Math.round(mm.a)+" / "+Math.round(mm.b) : (p? Object.keys(p.d).length+"/16":"—"),
      c: (mm&&mm.a!=null)? ((mm.a>=70&&mm.b>=70)?"var(--up)":"var(--warn)") : "var(--tx3)",
      ic:'<path d="M6.6 3 1.4 12l5.2 9 5.2-9Zm10.8 0-5.2 9 5.2 9 5.2-9Z"/>'},
@@ -84,6 +88,48 @@ function renderHome(){
       '<span class="gc"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 5l7 7-7 7"/></svg></span>';
     b.onclick=function(){ nav(g.go) };
     gl.appendChild(b);
+  });
+}
+
+/**
+ * One tracker for the whole journey: you, this company, and what you have
+ * learned. Every row is a fact the app already holds — answers given, criteria
+ * scored, inputs reviewed, questions met — so the bar cannot run ahead of the
+ * work. The button names the single next thing to do, in gate order.
+ */
+function renderProgress(p, sp, r){
+  var box=$("#homeprog"); if(!box) return;
+  var answered=Object.keys(state.assessment||{}).length;
+  var seen=ITEMS.filter(function(i){var c=state.srs[i.id];return c&&c.reps>0}).length;
+  var due=ITEMS.filter(function(i){var c=state.srs[i.id];return c&&c.reps>0&&isDue(c)}).length;
+  var rows=[
+    {go:"assess",t:"You",s:"Operator assessment",n:answered,of:12,done:answered>=12},
+    {go:"dd",t:p?esc(p.name):"Company",s:"Double Diamond scored",n:sp?sp.diamond.n:0,of:16,done:!!(sp&&sp.diamond.done)},
+    {go:"irr",t:p?esc(p.name):"Company",s:"Deal model reviewed",n:sp?(sp.model.done?sp.model.of:sp.model.n):0,of:18,done:!!(sp&&sp.model.done)},
+    {go:"learn",t:"Learn",s:"Questions met"+(due?" · "+due+" due now":""),n:seen,of:ITEMS.length,done:seen>=ITEMS.length&&!due}
+  ];
+  var total=Math.round(rows.reduce(function(a,x){return a+Math.min(1,x.n/x.of)},0)/rows.length*100);
+  var next=!rows[0].done?{go:"assess",l:answered?"Finish the assessment":"Start with the assessment"}
+          :!rows[1].done?{go:"dd",l:rows[1].n?"Finish scoring the Diamond":"Score the Diamond"}
+          :!rows[2].done?{go:"irr",l:"Price it in the deal model"}
+          :due?{go:"learn",l:"Review "+due+" due question"+(due===1?"":"s")}
+          :!rows[3].done?{go:"learn",l:"Learn something new"}
+          :{go:"report",l:"Open the report"};
+  box.innerHTML='<div class="progcard">'+
+    '<div class="proghead"><div><div class="kicker" style="margin-bottom:2px">Your progress</div>'+
+    '<div class="progpct">'+total+'<span>%</span></div></div>'+
+    '<button class="btn" id="prognext">'+next.l+'</button></div>'+
+    '<div class="progbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+total+'" aria-label="Overall progress"><i style="width:'+total+'%"></i></div>'+
+    '<div class="progrows">'+rows.map(function(x,i){
+      var w=Math.round(Math.min(1,x.n/x.of)*100);
+      return '<button class="progrow'+(x.done?' done':'')+'" data-i="'+i+'">'+
+        '<span class="pt"><b>'+x.t+'</b><span>'+x.s+'</span></span>'+
+        '<span class="pm"><span class="bar"><i style="width:'+w+'%"></i></span>'+
+        '<span class="pn">'+(x.done?'Done':x.n+' / '+x.of)+'</span></span></button>';
+    }).join('')+'</div></div>';
+  $("#prognext").onclick=function(){ nav(next.go) };
+  Array.prototype.forEach.call(box.querySelectorAll(".progrow"),function(b){
+    b.onclick=function(){ nav(rows[+b.dataset.i].go) };
   });
 }
 
