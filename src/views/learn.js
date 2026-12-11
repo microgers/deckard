@@ -72,17 +72,17 @@ const STATUS_LABEL = { new: 'Not started', learning: 'Learning', known: 'Holding
    will learn, its lessons in order and a quiz. Progress counts two things a
    learner can actually do: open a lesson, and answer one of its questions. */
 const COURSES = [
-  { id: 'flow', topic: 'Basics', hue: '#FF9F0A', name: 'The ETA flow', tag: 'How buying a business works, start to finish.',
+  { id: 'flow', glow: '#7B8CFF,#2FD27A', topic: 'Basics', hue: '#FF9F0A', name: 'The ETA flow', tag: 'How buying a business works, start to finish.',
     points: ['The 18 steps from choosing a path to running the business', 'What an NDA, an LOI and due diligence are', 'Where the scorecards and the deal model fit'] },
-  { id: 'core', topic: 'Basics', hue: '#FF375F', name: 'Money basics', tag: 'The handful of money words everything else uses.',
+  { id: 'core', glow: '#FFC23D,#3DD68C', topic: 'Basics', hue: '#FF375F', name: 'Money basics', tag: 'The handful of money words everything else uses.',
     points: ['What SDE and EBITDA mean, and why the gap matters', 'How borrowing makes returns bigger and riskier', 'What usually happens to people who buy a business'] },
-  { id: 'scorecard', topic: 'Evaluation', hue: '#BF5AF2', name: 'The Industry Scorecard', tag: 'Sixteen quick checks on a business and its industry.',
+  { id: 'scorecard', glow: '#FF6FB0,#7B8CFF', topic: 'Evaluation', hue: '#BF5AF2', name: 'The Industry Scorecard', tag: 'Sixteen quick checks on a business and its industry.',
     points: ['What each of the sixteen checks looks for', 'Which ones to ask the owner and which to research', 'How the total and the score are worked out'] },
-  { id: 'diamond', topic: 'Evaluation', hue: '#64D2FF', name: 'The Double Diamond', tag: 'Customers, competitors, team and suppliers.',
+  { id: 'diamond', glow: '#6E78FF,#2FD27A', topic: 'Evaluation', hue: '#64D2FF', name: 'The Double Diamond', tag: 'Customers, competitors, team and suppliers.',
     points: ['The four pillars and the four questions asked of each', 'How boxes become grades, a Total and a Lowest', 'The rule that decides Go Forward: yes or no'] },
-  { id: 'model', topic: 'Valuation', hue: '#FFD60A', name: 'Pricing a deal', tag: 'What to pay, and what you get back.',
+  { id: 'model', glow: '#3DA9FF,#9B7BFF', topic: 'Valuation', hue: '#FFD60A', name: 'Pricing a deal', tag: 'What to pay, and what you get back.',
     points: ['Every number you enter in the deal model', 'What IRR, MOIC and loan coverage tell you', 'How to stress a deal before you trust it'] },
-  { id: 'operator', topic: 'Ownership', hue: '#30D158', name: 'Are you an owner?', tag: 'What owning and running a business asks of you.',
+  { id: 'operator', glow: '#FF9F3D,#2FD27A', topic: 'Ownership', hue: '#30D158', name: 'Are you an owner?', tag: 'What owning and running a business asks of you.',
     points: ['The four rungs of the ownership ladder', 'The four capacities a bank is betting on', 'How the Operator Assessment scores them'] }
 ];
 const courseById = (id) => COURSES.find((c) => c.id === id);
@@ -154,6 +154,7 @@ function renderTracks(root) {
     const its = c.id === 'flow' ? [] : itemsForTrack(c.id);
     const card = el('div', 'lu-card');
     card.style.setProperty('--h', c.hue);
+    const [g1, g2] = c.glow.split(','); card.style.setProperty('--g1', g1); card.style.setProperty('--g2', g2);
     card.innerHTML =
       '<button class="lu-thumb" aria-label="Open ' + esc(c.name) + '"><span class="lu-art">' + art(c.id) + '</span>' + status + '</button>' +
       '<div class="lu-txt"><span class="lu-topic">' + esc(c.topic) + '</span><h3>' + esc(c.name) + '</h3><p>' + esc(c.tag) + '</p>' +
