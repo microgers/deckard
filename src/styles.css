@@ -1225,3 +1225,24 @@ body[data-panel="flow"] .shell{grid-template-columns:minmax(0,1fr)}
 .fx-down .fl-ctl{margin-top:12px}
 @media (max-width:900px){.fx-down .fx-stage{height:clamp(210px,30vh,280px)}}
 .fx-down .fx-disc{backface-visibility:hidden}
+
+/* ═══ Scorecard: the 16 checks are their own chapter ═══ */
+.fx-chapter{position:absolute;inset:0;z-index:6;display:grid;place-items:center;pointer-events:none;opacity:0;
+  background:radial-gradient(ellipse 60% 58% at 50% 50%,color-mix(in srgb,var(--surf) 88%,transparent) 0,color-mix(in srgb,var(--surf) 55%,transparent) 55%,transparent 80%)}
+.fx-chapter div{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:0 20px}
+.fx-chapter span{font-family:var(--dsp);font-weight:800;font-size:14px;letter-spacing:.16em;text-transform:uppercase;color:#0B0C0E;background:var(--up);padding:5px 12px;border-radius:99px}
+.fx-chapter b{font-family:var(--dsp);font-weight:800;font-size:clamp(38px,6vw,64px);line-height:1;letter-spacing:-.04em;color:var(--tx)}
+.fx-chapter em{font-style:normal;font-size:clamp(15px,1.8vw,18px);color:var(--tx2);max-width:34ch}
+.fx-part{display:inline-block;margin-bottom:6px;padding:4px 11px;border-radius:99px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:var(--surf2);color:var(--tx3)}
+.fx-part.ck{background:var(--up-soft);color:var(--up)}
+.fx-rows li.ck i{display:grid;place-items:center}
+.fx-rows li.ck i b{font-family:var(--dsp);font-size:13px;font-weight:800;color:var(--tx3);transition:opacity .2s .35s}
+.fx-rows li.ck.cur i b{color:var(--up)}
+.fx-rows li.ck.done i b{opacity:0}
+.fl-list li.fl-head{padding:10px 8px 4px 30px;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--tx3)}
+.fl-list li.fl-head:first-child{padding-top:2px}
+@media (prefers-reduced-motion:reduce){.fx-chapter{display:none}}
+.fx-chapter{place-items:start center;padding-top:clamp(12px,3.5vh,30px);
+  background:linear-gradient(to bottom,color-mix(in srgb,var(--surf) 92%,transparent) 0,color-mix(in srgb,var(--surf) 70%,transparent) 42%,transparent 62%)}
+.fx-board{transition:opacity .45s}
+.fx-stage.chap .fx-board{opacity:.08}
