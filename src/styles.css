@@ -1180,3 +1180,9 @@ body[data-panel="flow"] .shell{grid-template-columns:minmax(0,1fr)}
 
 .fx-title{font-size:clamp(40px,6.4vw,68px) !important;letter-spacing:-.045em !important;line-height:1 !important;margin-top:8px !important}
 .fx-title span{color:var(--up)}
+
+.fx-phases{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin-top:16px}
+.fx-phases span{display:flex;flex-direction:column;padding:8px 14px;border-radius:12px;background:var(--surf2);font-size:12px;color:var(--tx3)}
+.fx-phases b{font-family:var(--dsp);font-size:15px;color:var(--tx)}
+.fx-phases i{font-style:normal;color:var(--up);font-weight:700}
+@media (max-width:520px){.fx-phases i{display:none}.fx-phases span{flex:1 1 40%}}
