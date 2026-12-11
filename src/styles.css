@@ -1607,3 +1607,14 @@ body.at-sheet-open{overflow:hidden}
 .lu-topic{margin-top:22px}
 .lu-txt h3,.lu-txt p,.lu-meta,.lu-ctas{max-width:340px;padding:0 12px}
 .lu-txt p{min-height:0}
+
+/* Spotlight thumbnails: a black card with a thin edge, and a soft glow in the art's own
+   colors behind the 3D object, like a product lit on a dark stage. */
+.lu-thumb{background:#0B0B0D;box-shadow:inset 0 0 0 1px #1F1F22}
+.lu-thumb::before{content:"";position:absolute;left:12%;right:12%;top:26%;height:56%;border-radius:50%;
+  background:radial-gradient(closest-side,color-mix(in srgb,var(--g1) 55%,transparent),color-mix(in srgb,var(--g2) 20%,transparent) 62%,transparent);
+  filter:blur(6px);transition:opacity .45s,transform .6s cubic-bezier(.2,.8,.2,1);opacity:.9}
+.lu-thumb:hover{box-shadow:inset 0 0 0 1px #2C2C2E,0 30px 60px -34px color-mix(in srgb,var(--g1) 50%,transparent)}
+.lu-thumb:hover::before{opacity:1;transform:scale(1.06)}
+/* No colored light spilling out under a card on hover: only the edge brightens. */
+.lu-thumb:hover{box-shadow:inset 0 0 0 1px #2C2C2E}
