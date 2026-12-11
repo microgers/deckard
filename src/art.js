@@ -77,6 +77,17 @@ const SCENES = {
     h += g.line([[11, 0, 3.4], [11, 0, 6.2]], '#fff', 4) + g.face([[11, 0, 6.2], [12.6, 0, 5.7], [11, 0, 5.1]], C.pink[1]);
     return h + spark(60, 44, 9, C.yellow[0]) + spark(286, 96, 7, C.blue[0]);
   },
+  /** Three kinds of building under a magnifying glass. */
+  industries() {
+    const g = iso(86, 150, 16);
+    let h = shadow(150, 170, 118);
+    h += g.box(0, 2.4, 0, 2.2, 2, 2.2, 'blue') + g.box(-0.2, 2.2, 2.2, 2.6, 2.4, 0.35, 'white');
+    h += g.box(3, 1.4, 0, 1.8, 1.8, 4.2, 'purple') + g.box(5.6, 0, 0, 2.6, 2.2, 1.6, 'orange') + g.box(6.3, 0.5, 1.6, 0.6, 0.6, 1.6, 'slate');
+    h += '<circle cx="196" cy="74" r="40" fill="#7CCBFF" fill-opacity=".18" stroke="' + C.green[1] + '" stroke-width="10"/>' +
+      '<path d="M225 104l40 40" stroke="' + C.green[2] + '" stroke-width="16" stroke-linecap="round"/>' +
+      '<path d="M180 56a26 26 0 0 1 22-10" stroke="#fff" stroke-opacity=".7" stroke-width="5" fill="none" stroke-linecap="round"/>';
+    return h + spark(56, 40, 8, C.yellow[0]) + spark(282, 46, 7, C.pink[0]);
+  },
   /** A stack of coins beside three bars. */
   core() {
     const g = iso(150, 112, 17);

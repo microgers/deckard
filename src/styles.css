@@ -362,7 +362,7 @@ td .tt{display:none}
      leaves the top bar entirely and becomes a fixed bottom tab bar — six equal columns,
      icon over label, nothing to scroll. main.js still only reads dataset.go. */
   .mainnav{position:fixed;left:0;right:0;bottom:0;z-index:60;display:grid;
-    grid-template-columns:repeat(5,1fr);gap:0;overflow:visible;background:var(--bg);
+    grid-template-columns:repeat(6,1fr);gap:0;overflow:visible;background:var(--bg);
     border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
   .mainnav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
     min-height:56px;padding:6px 2px;border-radius:0;font-size:10.5px;font-weight:600}
@@ -1409,3 +1409,59 @@ body[data-panel="flow"] .shell{grid-template-columns:minmax(0,1fr)}
 @keyframes uc-twinkle{50%{opacity:.25}}
 @media (max-width:760px){.uc{grid-template-columns:1fr;padding:22px 18px 10px}.uc-txt p{max-width:none}}
 @media (prefers-reduced-motion:reduce){.uc-svg *{animation:none !important}.uc-fl{opacity:1}}
+
+/* ═══ Industries ═══ */
+.ind-stats{display:flex;flex-wrap:wrap;gap:10px;margin:4px 0 18px}
+.ind-stats span{display:flex;flex-direction:column;padding:12px 16px;border-radius:16px;background:var(--surf);border:1px solid var(--line);font-size:13px;color:var(--tx3)}
+.ind-stats b{font-family:var(--dsp);font-weight:800;font-size:26px;line-height:1.1;color:var(--tx);letter-spacing:-.02em}
+.ind-ctl{position:sticky;top:0;z-index:5;padding:12px 0 12px;background:var(--bg);display:flex;flex-direction:column;gap:10px}
+.ind-search{display:flex;align-items:center;gap:12px}
+.ind-search input{flex:1;min-width:0;padding:13px 16px;border-radius:14px;border:1px solid var(--line2);background:var(--surf);color:var(--tx);font:inherit;font-size:16px}
+.ind-search input:focus{outline:2px solid var(--up);outline-offset:-1px;border-color:transparent}
+.ind-search span{font-size:13px;color:var(--tx3);white-space:nowrap;font-variant-numeric:tabular-nums}
+.ind-chips{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.ind-chips::-webkit-scrollbar{display:none}
+.ind-chip{flex:0 0 auto;padding:8px 14px;border-radius:99px;border:1px solid var(--line2);background:var(--surf);color:var(--tx2);font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+.ind-chip[aria-pressed="true"]{background:var(--tx);color:var(--bg);border-color:var(--tx)}
+.ind-chip.fav[aria-pressed="true"]{background:#F5B81F;border-color:#F5B81F;color:#1A1D24}
+.ind-chip.req[aria-pressed="true"]{background:var(--up);border-color:var(--up);color:#0B0C0E}
+.ind-chip i{font-style:normal;opacity:.7;margin-left:2px}
+.ind-sep{flex:0 0 1px;background:var(--line2);margin:4px 3px}
+.ind-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px;margin-top:8px}
+.ind{display:flex;flex-direction:column;gap:9px;padding:16px 16px 15px;border-radius:18px;background:var(--surf);border:1px solid var(--line);cursor:pointer;
+  transition:transform .18s,border-color .18s,box-shadow .18s}
+.ind:hover,.ind:focus-visible{transform:translateY(-2px);border-color:var(--line2);box-shadow:0 12px 26px -16px rgba(0,0,0,.6);outline:none}
+.ind-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ind-dom{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:4px 9px;border-radius:99px}
+.ind-dom.d0{background:#19BE6B22;color:#4BEA98}.ind-dom.d1{background:#2F9BF022;color:#7CCBFF}.ind-dom.d2{background:#7C5CF222;color:#B49BFF}
+.ind-dom.d3{background:#F4702F22;color:#FFA873}.ind-dom.d4{background:#F0569A22;color:#FF9BC8}.ind-dom.d5{background:#F5B81F22;color:#FFE066}
+.ind h3{font-family:var(--dsp);font-weight:800;font-size:18px;line-height:1.2;letter-spacing:-.015em;color:var(--tx)}
+.ind-tags{display:flex;flex-wrap:wrap;gap:6px}
+.ind-req{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:7px;background:var(--up);color:#0B0C0E}
+.ind-sys{font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:7px;background:var(--surf2);color:var(--tx3)}
+.ind-gap{font-size:14px;line-height:1.45;color:var(--tx2)}
+.ind-gap b{display:block;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--tx3);margin-bottom:2px}
+.ind-mynote{font-size:13px;color:#F5B81F}
+.ind-star{flex:0 0 auto;display:grid;place-items:center;width:36px;height:36px;border-radius:11px;border:1px solid var(--line2);background:transparent;cursor:pointer;color:var(--tx3);
+  transition:transform .25s cubic-bezier(.3,1.6,.5,1),background-color .2s,color .2s}
+.ind-star svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+.ind-star[aria-pressed="true"]{background:#F5B81F;border-color:#F5B81F;color:#1A1D24;transform:scale(1.08)}
+.ind-star[aria-pressed="true"] svg{fill:currentColor}
+.ind-star:hover{color:#F5B81F}
+.ind-star[aria-pressed="true"]:hover{color:#1A1D24}
+.ind-more{display:flex;justify-content:center;margin:22px 0 8px}
+.ind-empty{padding:48px 20px;text-align:center;color:var(--tx3);font-size:15px}
+.ind-empty b{display:block;font-family:var(--dsp);font-size:20px;color:var(--tx);margin-bottom:6px}
+.indd{display:flex;flex-direction:column;gap:12px}
+.indd-k{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--tx3)}
+.indd h2{font-family:var(--dsp);font-weight:800;font-size:clamp(22px,3vw,28px);line-height:1.15;letter-spacing:-.02em;color:var(--tx)}
+.indd-row{padding:12px 14px;border-radius:14px;background:var(--surf2)}
+.indd-row h4{font-size:11.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--tx3);margin-bottom:4px}
+.indd-row p{font-size:15px;line-height:1.5;color:var(--tx)}
+.indd-row.gap{background:color-mix(in srgb,var(--up) 14%,var(--surf2));box-shadow:inset 3px 0 0 var(--up)}
+.indd-row.gap h4{color:var(--up)}
+.indd-note{display:flex;flex-direction:column;gap:6px}
+.indd-note span{font-size:11.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#F5B81F}
+.indd-note textarea{width:100%;padding:11px 13px;border-radius:12px;border:1px solid var(--line2);background:var(--surf);color:var(--tx);font:inherit;font-size:15px;resize:vertical}
+.indd-fine{font-size:12px;color:var(--tx3)}
+@media (max-width:720px){.ind-grid{grid-template-columns:1fr}.ind-stats span{flex:1 1 30%;padding:10px 12px}.ind-stats b{font-size:21px}}

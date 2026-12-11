@@ -8,6 +8,7 @@ import { DG_CLASS } from './data/diamond.js';
 import { SC_SAMPLE } from './data/scorecard.js';
 import { SAMPLE } from './data/questions.js';
 import { initAssess, renderQ, scoreA } from './views/assess.js';
+import { renderIndustries } from './views/industries.js';
 import { initDiamond, renderDD, scoreD, renderDdConfirm } from './views/diamond.js';
 import { initScorecard, renderSC } from './views/scorecard.js';
 import { initModel, renderInputs, runModel, syncPfromProject, syncEtype, resetModel, setEtype, renderIrrConfirm } from './views/model.js';
@@ -22,7 +23,7 @@ import { itemsForTrack } from './data/curriculum.js';
 import { renderStrips, renderRateTabs } from './views/strip.js';
 import { touchCompany } from './store.js';
 
-const PANELS = ['home', 'companies', 'flow', 'sc', 'hub', 'report', 'assess', 'dd', 'irr', 'learn', 'notes'];
+const PANELS = ['home', 'ind', 'companies', 'flow', 'sc', 'hub', 'report', 'assess', 'dd', 'irr', 'learn', 'notes'];
 
 /* Scorecard, Double Diamond and the deal model are three views of one job:
    rating the selected company. The top bar has a single "Rate" entry and the
@@ -52,6 +53,7 @@ function go(id, opts) {
   if (id === 'hub') renderHub();
   if (id === 'report') renderReport();
   if (id === 'flow') renderFlow();
+  if (id === 'ind') renderIndustries();
   // A hidden panel measures zero, so the views' own calls cannot tell whether their
   // tables overflow until the panel is on screen. Re-ask once it is.
   markScrollers();
@@ -182,7 +184,7 @@ function boot() {
 
   $$('[data-art]').forEach((e) => { e.innerHTML = art(e.dataset.art); });
   // The under-construction banner heads the main pages.
-  ['p-home', 'p-companies', 'p-assess', 'p-sc', 'p-dd', 'p-irr', 'p-report'].forEach((id) => {
+  ['p-home', 'p-ind', 'p-companies', 'p-assess', 'p-sc', 'p-dd', 'p-irr', 'p-report'].forEach((id) => {
     const sec = document.getElementById(id); if (sec) sec.insertAdjacentHTML('afterbegin', constructionBanner());
   });
   $$('[data-go]').forEach((b) => b.addEventListener('click', () => go(b.dataset.go)));
