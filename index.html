@@ -116,34 +116,59 @@
   <section class="panel" id="p-irr">
     <div class="hero">
       <div class="kicker"><span class="dotb"></span><span id="irrwho">no company selected</span></div>
-      <h1 class="big">IRR &amp; Deal Model</h1>
-      <p class="lede">A full levered model. Change any assumption and every number moves &mdash; including the ones that decide whether a lender funds it at all.</p>
-      <div class="btnrow"><button class="btn ghost sm" data-modal="primer-i">What IRR is, and what it hides</button></div>
+      <h1 class="big">Price the deal</h1>
+      <p class="lede">Answer four questions. See how much cash you put in, and how much you get back.</p>
+      <div class="btnrow"><button class="btn ghost sm" data-modal="primer-i">What is IRR?</button></div>
     </div>
     <div class="stagestrip" id="istrip"></div>
     <div id="ires"></div>
-    <div class="sectitle">Assumptions</div>
-    <div class="card">
-      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px">
-        <h4 style="font-size:16px;font-weight:700">The business</h4>
-        <div class="seg" id="etype" style="margin-left:auto">
-          <button data-t="sde" aria-pressed="false">Listed as SDE</button>
-          <button data-t="ebitda" aria-pressed="true">Already EBITDA</button>
-        </div>
+
+    <div class="sectitle">Four questions</div>
+    <div class="qstep">
+      <div class="qn">1</div>
+      <div class="qb">
+        <h3>What does the business make?</h3>
+        <div class="qrow"><span>Does that profit already subtract pay for whoever runs it?</span>
+          <div class="seg" id="etype">
+            <button data-t="ebitda" aria-pressed="true">Yes</button>
+            <button data-t="sde" aria-pressed="false">No, the owner&rsquo;s pay is included</button>
+          </div></div>
+        <div class="inpgrid" id="st1"></div>
+        <p class="qout" id="s1out"></p>
       </div>
-      <div class="inpgrid" id="grpBiz"></div>
-      <p class="tiny" id="ftrBiz" style="margin-top:14px"></p>
     </div>
-    <div class="card" style="margin-top:16px">
-      <h4 style="font-size:16px;font-weight:700;margin-bottom:18px">The capital stack</h4>
-      <div class="inpgrid" id="grpCap"></div>
-      <div class="note" id="stacknote" style="margin-top:18px"></div>
+    <div class="qstep">
+      <div class="qn">2</div>
+      <div class="qb">
+        <h3>What will you pay for it?</h3>
+        <div class="inpgrid" id="st2"></div>
+        <p class="qout" id="s2out"></p>
+      </div>
     </div>
-    <div class="card" style="margin-top:16px">
-      <h4 style="font-size:16px;font-weight:700;margin-bottom:18px">Operating &amp; exit</h4>
-      <div class="inpgrid" id="grpOps"></div>
+    <div class="qstep">
+      <div class="qn">3</div>
+      <div class="qb">
+        <h3>Where does the money come from?</h3>
+        <div class="inpgrid" id="st3"></div>
+        <p class="qout" id="s3out"></p>
+        <p class="tiny" id="stacknote" style="margin-top:10px"></p>
+      </div>
     </div>
-    <div class="btnrow"><button class="btn danger sm" id="ireset">Reset to the worked example</button></div>
+    <div class="qstep">
+      <div class="qn">4</div>
+      <div class="qb">
+        <h3>What happens after you buy it?</h3>
+        <div class="inpgrid" id="st4"></div>
+        <p class="qout" id="s4out"></p>
+      </div>
+    </div>
+    <details class="morebox">
+      <summary>More settings <span>interest rates, loan lengths, taxes, costs</span></summary>
+      <div class="inpgrid" id="stMore" style="margin-top:18px"></div>
+    </details>
+    <div class="btnrow"><button class="btn danger sm" id="ireset">Reset to the example numbers</button></div>
+
+    <div id="ifull"></div>
     <!-- See #ddconfirm. Below #ireset and below every #in-*/#rg- control. -->
     <div id="irrconfirm"></div>
   </section>
