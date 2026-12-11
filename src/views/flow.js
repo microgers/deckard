@@ -18,6 +18,7 @@ import { state, saveLocal, queueProfilePush } from '../store.js';
 import { FLOW } from '../data/flow.js';
 import { SCENES, INTRO, POOL as FLOW_POOL } from '../data/flowscenes.js';
 import { SCWALK, SC_INTRO, SC_DONE, SC_GRID } from '../data/scwalk.js';
+import { DDWALK, DD_INTRO, DD_DONE } from '../data/ddwalk.js';
 import { PALETTE } from '../art.js';
 
 const DECKS = {
@@ -41,9 +42,21 @@ const DECKS = {
       say: 'Now the real thing. Score the business, one check at a time.', next: 'Start the 16 checks' },
     done: { h: 'That&rsquo;s the whole scorecard.', say: 'Sixteen checks, one percentage, one quick decision.', quiz: 'scorecard' },
     count: (n) => n + ' steps'
+  },
+  dd: {
+    key: 'dd', store: 'ddwalk', motion: 'down', steps: DDWALK, scale: ['10', '0'],
+    scene: (i) => (i < 0 ? DD_INTRO : i >= DDWALK.length ? DD_DONE : DDWALK[i].scene),
+    title: { kicker: 'Course', h: 'The Double', accent: 'Diamond', say: 'Where could this business break?',
+      more: () => 'Four pillars, four questions each, one Go Forward answer. The deeper grade for a target you are serious about. About ten minutes.',
+      phases: [['The big picture', 'Steps 1&ndash;7'], ['The 16 boxes', 'Steps 8&ndash;23'], ['Quiz', 'Any time']] },
+    chapter: { at: 7, parts: ['The big picture', 'The 16 boxes'], kicker: 'Part 2', h: 'The 16 boxes',
+      say: 'Now the real thing. Score each pillar, one box at a time.', next: 'Start the 16 boxes' },
+    done: { h: 'That&rsquo;s the whole Double Diamond.', say: 'Sixteen boxes, four grades, one Go Forward answer.', quiz: 'diamond' },
+    count: (n) => n + ' steps'
   }
 };
-const POOL = Math.max(FLOW_POOL, SC_GRID.length, SC_INTRO.length, SC_DONE.length, ...SCWALK.map((s) => s.scene.length));
+const POOL = Math.max(FLOW_POOL, SC_GRID.length, SC_INTRO.length, SC_DONE.length, ...SCWALK.map((s) => s.scene.length),
+  DD_INTRO.length, DD_DONE.length, ...DDWALK.map((s) => s.scene.length));
 
 let nav = () => {}, quiz = () => {};
 export function initFlow(opts = {}) {
@@ -163,7 +176,7 @@ function capHtml(i) {
     '<h2>' + esc(s.t) + '</h2>' +
     '<p class="fl-say">' + esc(s.say) + '</p>' +
     '<p class="fl-more">' + esc(s.more) + '</p>' +
-    (s.hi ? '<div class="fx-scale"><span class="hi"><b>5</b>' + esc(s.hi) + '</span><span class="lo"><b>1</b>' + esc(s.lo) + '</span></div>' : '') +
+    (s.hi ? '<div class="fx-scale"><span class="hi"><b>' + (d.scale || ['5', '1'])[0] + '</b>' + esc(s.hi) + '</span><span class="lo"><b>' + (d.scale || ['5', '1'])[1] + '</b>' + esc(s.lo) + '</span></div>' : '') +
     (s.q ? '<p class="fl-term"><b>' + esc(s.q[0]) + '</b> ' + esc(s.q[1]) + '</p>' : '') +
     (s.term ? '<p class="fl-term"><b>' + esc(s.term[0]) + '</b> ' + esc(s.term[1]) + '</p>' : '') +
     (s.loop ? '<p class="fl-loop">&#8635; Steps 7 to 9 repeat. You go around until the numbers make sense, or you walk away.</p>' : '') +
