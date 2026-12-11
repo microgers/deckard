@@ -17,7 +17,8 @@ import { initReport, renderReport } from './views/report.js';
 import { initHub, renderHub } from './views/hub.js';
 import { initCompanies, renderCompanies } from './views/companies.js';
 import { initFlow, renderFlow } from './views/flow.js';
-import { renderLearn, resetLearnView, restoreLearnView, finalizePending, openPrimer } from './views/learn.js';
+import { renderLearn, resetLearnView, restoreLearnView, finalizePending, openPrimer, startSession } from './views/learn.js';
+import { itemsForTrack } from './data/curriculum.js';
 import { renderStrips, renderRateTabs } from './views/strip.js';
 import { touchCompany } from './store.js';
 
@@ -162,7 +163,7 @@ function boot() {
   const openCompany = (id, panel) => { selectCompany(id); go(panel || 'hub'); };
   initHome({ nav: go, open: openCompany });
   initCompanies({ open: openCompany, select: selectCompany });
-  initFlow({ nav: go });
+  initFlow({ nav: go, quiz: (track) => { go('learn'); startSession(itemsForTrack(track)); } });
   document.addEventListener('deckard:go', (e) => go(e.detail));
   initReport({ nav: go });
   initHub({ nav: go });
