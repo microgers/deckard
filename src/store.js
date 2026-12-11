@@ -246,6 +246,27 @@ function queuePush(ids = []) {
   clearTimeout(pushTimer);
   pushTimer = setTimeout(flush, 700);
 }
+/**
+ * One review = one document under users/{uid}/reviews, written once and never
+ * updated (firestore.rules refuses updates). The id is derived from the event
+ * itself, so re-sending the same review from two tabs or after a reconnect
+ * lands on the same document instead of duplicating it.
+ */
+const reviewId = (r) => String(r.at) + '-' + String(r.item).replace(/[^A-Za-z0-9_-]/g, '_');
+export function logReview(entry) {
+  state.reviewLog.push(entry);
+  if (state.reviewLog.length > 500) state.reviewLog = state.reviewLog.slice(-500);
+  if (cloud) cloud.create('reviews', reviewId(entry), entry).catch(() => {});
+}
+/** Wipe learning progress everywhere this account can reach. */
+export function clearLearning() {
+  state.srs = {}; state.reviewLog = [];
+  if (cloud) {
+    const c = cloud;
+    c.set('profile', 'srs', { cards: {}, updated: Date.now() }).catch(() => {});
+    c.ids('reviews').then((ids) => ids.forEach((id) => c.del('reviews', id).catch(() => {}))).catch(() => {});
+  }
+}
 export function queueSrsPush() { if (cloud) { pending.add('__srs'); clearTimeout(pushTimer); pushTimer = setTimeout(flush, 1200); } }
 
 async function flush() {
@@ -276,14 +297,19 @@ export async function connectCloud(user) {
   cloud = {
     set: (col, id, data) => fs.setDoc(fs.doc(db, ...base, col, id), data),
     del: (col, id) => fs.deleteDoc(fs.doc(db, ...base, col, id)),
+    // setDoc on a document that already exists is an update, which the rules
+    // refuse for reviews; a rejected re-send of the same event is the intent.
+    create: (col, id, data) => fs.setDoc(fs.doc(db, ...base, col, id), data),
+    ids: async (col) => (await fs.getDocs(fs.collection(db, ...base, col))).docs.map((d) => d.id),
     all: async (col) => (await fs.getDocs(fs.collection(db, ...base, col))).docs.map((d) => d.data()),
     one: async (col, id) => { const s = await fs.getDoc(fs.doc(db, ...base, col, id)); return s.exists() ? s.data() : null; },
     watch: (col, cb, err) => fs.onSnapshot(fs.collection(db, ...base, col), (s) => cb(s.docs.map((d) => d.data())), err)
   };
 
   try {
-    const [remote, profile, srsDoc] = await Promise.all([
-      cloud.all('companies'), cloud.one('profile', 'main'), cloud.one('profile', 'srs')
+    const [remote, profile, srsDoc, remoteReviews] = await Promise.all([
+      cloud.all('companies'), cloud.one('profile', 'main'), cloud.one('profile', 'srs'),
+      cloud.all('reviews').catch(() => [])
     ]);
     const push = [];
     remote.forEach((r) => { if (r && r.id) knownRemote.add(r.id); });
@@ -300,12 +326,33 @@ export async function connectCloud(user) {
       if (!Object.keys(state.assessment).length && profile.assessment) state.assessment = profile.assessment;
       if (profile.active && state.companies[profile.active]) state.active = profile.active;
     }
-    if (srsDoc && srsDoc.cards && !Object.keys(state.srs).length) state.srs = srsDoc.cards;
+    // Learning progress merges per card, newest review wins. Taking the cloud
+    // copy only when this device is empty meant a phone with one local review
+    // ignored — and then overwrote — months of progress made on a laptop.
+    let srsDirty = false;
+    const remoteCards = (srsDoc && srsDoc.cards) || {};
+    Object.keys(remoteCards).forEach((id) => {
+      const l = state.srs[id], r = remoteCards[id];
+      if (!l || (r.lastReview || 0) > (l.lastReview || 0)) state.srs[id] = r;
+    });
+    Object.keys(state.srs).forEach((id) => {
+      const r = remoteCards[id];
+      if (!r || (state.srs[id].lastReview || 0) > (r.lastReview || 0)) srsDirty = true;
+    });
+    // Review history: union of both sides, keyed by the event.
+    const have = new Set(state.reviewLog.map(reviewId));
+    const there = new Set(remoteReviews.filter((r) => r && r.at).map(reviewId));
+    remoteReviews.forEach((r) => { if (r && r.at && !have.has(reviewId(r))) state.reviewLog.push(r); });
+    state.reviewLog.sort((x, y) => (x.at || 0) - (y.at || 0));
+    const unsent = state.reviewLog.filter((r) => r.at && !there.has(reviewId(r)));
+    if (state.reviewLog.length > 500) state.reviewLog = state.reviewLog.slice(-500);
+    unsent.forEach((r) => cloud.create('reviews', reviewId(r), r).catch(() => {}));
     ensureCompany();
     dedupeIdentical();
     saveLocal();
     state.sync = 'cloud'; emit();
     queuePush(push);
+    if (srsDirty) queueSrsPush();
 
     cloud.watch('companies', (docs) => {
       const seen = new Set();

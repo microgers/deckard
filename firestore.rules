@@ -34,11 +34,12 @@ service cloud.firestore {
         allow read, write: if isOwner(userId);
       }
 
-      // reviews/{eventId}: append-only review log (kept so the scheduler can be
+      // reviews/{eventId}: write-once review log (deletable only by its owner,
+      // for "Clear everything") (kept so the scheduler can be
       // upgraded to FSRS later without losing history)
       match /reviews/{eventId} {
-        allow read, create: if isOwner(userId);
-        allow update, delete: if false;
+        allow read, create, delete: if isOwner(userId);
+        allow update: if false;
       }
     }
 
