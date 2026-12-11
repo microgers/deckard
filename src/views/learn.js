@@ -72,17 +72,17 @@ const STATUS_LABEL = { new: 'Not started', learning: 'Learning', known: 'Holding
    will learn, its lessons in order and a quiz. Progress counts two things a
    learner can actually do: open a lesson, and answer one of its questions. */
 const COURSES = [
-  { id: 'flow', name: 'Start here: the ETA flow', tag: 'How buying a business works, start to finish.',
+  { id: 'flow', topic: 'Basics', hue: '#FF9F0A', name: 'Start here: the ETA flow', tag: 'How buying a business works, start to finish.',
     points: ['The 18 steps from choosing a path to running the business', 'What an NDA, an LOI and due diligence are', 'Where the scorecards and the deal model fit'] },
-  { id: 'core', name: 'Money basics', tag: 'The handful of money words everything else uses.',
+  { id: 'core', topic: 'Basics', hue: '#FF375F', name: 'Money basics', tag: 'The handful of money words everything else uses.',
     points: ['What SDE and EBITDA mean, and why the gap matters', 'How borrowing makes returns bigger and riskier', 'What usually happens to people who buy a business'] },
-  { id: 'scorecard', name: 'The Industry Scorecard', tag: 'Sixteen quick checks on a business and its industry.',
+  { id: 'scorecard', topic: 'Evaluation', hue: '#BF5AF2', name: 'The Industry Scorecard', tag: 'Sixteen quick checks on a business and its industry.',
     points: ['What each of the sixteen checks looks for', 'Which ones to ask the owner and which to research', 'How the total and the score are worked out'] },
-  { id: 'diamond', name: 'The Double Diamond', tag: 'Customers, competitors, team and suppliers.',
+  { id: 'diamond', topic: 'Evaluation', hue: '#64D2FF', name: 'The Double Diamond', tag: 'Customers, competitors, team and suppliers.',
     points: ['The four pillars and the four questions asked of each', 'How boxes become grades, a Total and a Lowest', 'The rule that decides Go Forward: yes or no'] },
-  { id: 'model', name: 'Pricing a deal', tag: 'What to pay, and what you get back.',
+  { id: 'model', topic: 'Valuation', hue: '#FFD60A', name: 'Pricing a deal', tag: 'What to pay, and what you get back.',
     points: ['Every number you enter in the deal model', 'What IRR, MOIC and loan coverage tell you', 'How to stress a deal before you trust it'] },
-  { id: 'operator', name: 'Are you an owner?', tag: 'What owning and running a business asks of you.',
+  { id: 'operator', topic: 'Ownership', hue: '#30D158', name: 'Are you an owner?', tag: 'What owning and running a business asks of you.',
     points: ['The four rungs of the ownership ladder', 'The four capacities a bank is betting on', 'How the Operator Assessment scores them'] }
 ];
 const courseById = (id) => COURSES.find((c) => c.id === id);
@@ -129,7 +129,9 @@ function renderTracks(root) {
   root.innerHTML =
     '<div class="cov"><div><b>' + Math.round(overall * 100) + '%</b><span>of everything learned</span></div>' + pbar(overall) +
       '<span class="cov-n">' + (finished ? finished + ' finished &middot; ' : '') + started + ' of ' + COURSES.length + ' courses started</span></div>' +
-    '<div class="coursegrid" id="courselist"></div>' +
+    '<div class="lu-row" id="courselist"></div>' +
+    '<div class="lu-nav"><button class="lu-arrow" id="luprev" aria-label="Previous courses"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></button>' +
+      '<button class="lu-arrow" id="lunext" aria-label="More courses"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></button></div>' +
     '<div class="card creview"><div><h3>Daily review</h3>' +
       '<p>' + (due ? due + ' question' + (due === 1 ? '' : 's') + ' from things you have learned are due to come back.'
                    : 'A short mixed quiz. Questions you miss come back sooner, ones you know come back later.') + '</p></div>' +
@@ -142,15 +144,45 @@ function renderTracks(root) {
 
   const list = $('#courselist');
   COURSES.forEach((c, n) => {
-    const pr = prog[n];
-    const b = el('button', 'coursecard' + (pr.pct >= 1 ? ' done' : ''));
-    b.innerHTML = '<span class="cart">' + art(c.id) + '</span>' +
-      '<span class="cbody"><span class="cnum">Course ' + (n + 1) + '</span><h3>' + esc(c.name) + '</h3><p>' + esc(c.tag) + '</p>' +
-      '<span class="cmeta">' + pbar(pr.pct) + '<span>' + (pr.pct >= 1 ? 'Finished' : pr.pct > 0 ? Math.round(pr.pct * 100) + '%' : 'Not started') + '</span></span>' +
-      '<span class="cfoot">' + pr.lessons + (c.id === 'flow' ? ' steps' : ' lessons') + (pr.items ? ' &middot; ' + pr.items + ' questions' : '') + ' &middot; about ' + pr.minutes + ' min</span></span>';
-    b.onclick = () => openCourse(c.id);
-    list.appendChild(b);
+    const pr = prog[n], pc = Math.round(pr.pct * 100);
+    const state3 = pr.pct >= 1 ? 'done' : pr.pct > 0 ? 'mid' : 'new';
+    const status = state3 === 'done'
+      ? '<span class="lu-st done" title="Completed" aria-label="Completed"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg></span>'
+      : state3 === 'mid'
+        ? '<span class="lu-st mid" title="In progress, ' + pc + '%" aria-label="In progress, ' + pc + '%" style="--p:' + pc + '"></span>'
+        : '<span class="lu-st new" title="Not started" aria-label="Not started"></span>';
+    const its = c.id === 'flow' ? [] : itemsForTrack(c.id);
+    const card = el('div', 'lu-card');
+    card.style.setProperty('--h', c.hue);
+    card.innerHTML =
+      '<button class="lu-thumb" aria-label="Open ' + esc(c.name) + '"><span class="lu-art">' + art(c.id) + '</span>' + status + '</button>' +
+      '<div class="lu-txt"><span class="lu-topic">' + esc(c.topic) + '</span><h3>' + esc(c.name) + '</h3><p>' + esc(c.tag) + '</p>' +
+      '<span class="lu-meta">' + pr.lessons + (c.id === 'flow' ? ' steps' : ' modules') + ' &middot; about ' + pr.minutes + ' min</span>' +
+      '<span class="lu-ctas"><button class="btn lu-go">' + (state3 === 'new' ? 'Start' : state3 === 'mid' ? 'Resume' : 'Review') + '</button>' +
+      (its.length ? '<button class="lu-quiz">Quiz <span aria-hidden="true">&rsaquo;</span></button>' : '') + '</span></div>';
+    card.querySelector('.lu-thumb').onclick = () => openCourse(c.id);
+    card.querySelector('.lu-go').onclick = () => openCourse(c.id);
+    const q = card.querySelector('.lu-quiz'); if (q) q.onclick = () => startSession(its, { course: c.id });
+    list.appendChild(card);
   });
+  // Arrows step the row one card at a time; a swipe or trackpad scroll works too.
+  // Our own glide: smooth scrollBy fights scroll-snap in some browsers and goes nowhere.
+  const step = (d) => {
+    const w = list.querySelector('.lu-card'); if (!w) return;
+    const from = list.scrollLeft, to = Math.max(0, Math.min(list.scrollWidth - list.clientWidth, from + d * (w.offsetWidth + 20)));
+    const t0 = performance.now(), dur = 520;
+    list.style.scrollSnapType = 'none';
+    const tick = (t) => {
+      const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      list.scrollLeft = from + (to - from) * e;
+      if (k < 1) requestAnimationFrame(tick); else { list.style.scrollSnapType = ''; sync(); }
+    };
+    requestAnimationFrame(tick);
+  };
+  const prev = $('#luprev'), nxt = $('#lunext');
+  const sync = () => { prev.disabled = list.scrollLeft < 8; nxt.disabled = list.scrollLeft + list.clientWidth > list.scrollWidth - 8; };
+  prev.onclick = () => step(-1); nxt.onclick = () => step(1);
+  list.addEventListener('scroll', sync, { passive: true }); sync();
 }
 
 function calibrationPanel() {

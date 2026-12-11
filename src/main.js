@@ -84,13 +84,6 @@ function renderAll() {
   if (state.prefs.panel === 'report') renderReport();
 }
 
-function applyTheme(t) {
-  if (t === 'system') document.documentElement.removeAttribute('data-theme');
-  else document.documentElement.setAttribute('data-theme', t);
-  state.prefs.theme = t; saveLocal();
-  const b = $('#themebtn'); if (b) b.title = 'Theme: ' + t;
-}
-
 function renderAccount() {
   const a = $('#acct'), av = $('#acctav'), lb = $('#acctlbl');
   const signedIn = !!state.user;
@@ -158,7 +151,7 @@ async function handleAccountClick() {
 function boot() {
   initModal();
   loadLocal({ g: DG_CLASS, s: SC_SAMPLE });
-  applyTheme(state.prefs.theme || 'system');
+  delete state.prefs.theme; // Deckard has one look now: always black.
 
   // Selecting a company re-renders everything that reads the active one.
   const selectCompany = (id) => { if (state.companies[id]) { state.active = id; saveLocal(); renderAll(); } };
@@ -191,14 +184,6 @@ function boot() {
   // The Rate sub-tabs are re-rendered whenever a score changes, so they are
   // handled by delegation instead of per-button listeners.
   document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-rtgo]'); if (b) go(b.dataset.rtgo); });
-  // Two states, so every press visibly changes something. The old three-way
-  // cycle had a "system" stop that looked identical to the one before it.
-  $('#themebtn').addEventListener('click', () => {
-    const t = state.prefs.theme;
-    const now = (t === 'light' || t === 'dark') ? t
-      : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-    applyTheme(now === 'dark' ? 'light' : 'dark');
-  });
   $$('[data-modal]').forEach((b) => b.addEventListener('click', () => openPrimer(b.dataset.modal)));
   window.addEventListener('popstate', (e) => { go((e.state && e.state.panel) || 'home', { fromHistory: true, lv: e.state && e.state.lv }); });
   // Leaving the page mid-question must not lose the answer or the schedule.
