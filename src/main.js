@@ -1,6 +1,6 @@
 import './styles.css';
 import { $, $$, markScrollers } from './ui.js';
-import { state, loadLocal, saveLocal, connectCloud, disconnectCloud, activeCompany, ensureCompany } from './store.js';
+import { state, loadLocal, saveLocal, connectCloud, disconnectCloud, activeCompany, ensureCompany, clearLearning } from './store.js';
 import { isConfigured, signInWithGoogle, signOutUser, watchAuth } from './firebase.js';
 import { initModal, openModal, closeModal } from './modal.js';
 import { DDSAMPLE, ALL_CRIT } from './data/criteria.js';
@@ -157,7 +157,7 @@ function boot() {
       '<button class="btn ghost sm" data-close>Cancel</button><button class="btn danger sm" id="wipeyes">Clear everything</button>');
     $('#wipeyes').onclick = () => {
       Object.keys(state.companies).forEach((id) => delete state.companies[id]);
-      state.assessment = {}; state.srs = {}; state.reviewLog = []; state.active = null;
+      state.assessment = {}; clearLearning(); state.active = null;
       ensureCompany(DDSAMPLE); saveLocal(); renderAll(); closeModal(); go('home');
     };
   });

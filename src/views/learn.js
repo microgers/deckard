@@ -11,7 +11,7 @@
 import { $, $$, el, esc, md, pct } from '../ui.js';
 import { TRACKS, LESSONS, ITEMS, lessonsByTrack, lessonById, itemsForLesson, itemsForTrack } from '../data/curriculum.js';
 import { newCard, review, autoGrade, isDue, buildSession, retentionForecast, GRADE } from '../srs.js';
-import { state, saveLocal, queueSrsPush } from '../store.js';
+import { state, saveLocal, queueSrsPush, logReview } from '../store.js';
 import { openModal } from '../modal.js';
 
 let view = { mode: 'tracks', track: null, lesson: null };
@@ -60,7 +60,7 @@ function renderTracks(root) {
     '<div class="card" style="display:flex;gap:26px;flex-wrap:wrap;align-items:center">' +
       '<div style="flex:0 0 auto"><div class="kicker" style="margin-bottom:4px">Projected retention</div>' +
         '<div class="bignum ' + (f.held > f.total * 0.5 ? 'up' : '') + '" style="font-size:54px">' + f.held + '</div>' +
-        '<div class="tiny">of ' + f.total + ' concepts, at 90 days</div></div>' +
+        '<div class="tiny">of ' + f.total + ' questions, at 90 days</div></div>' +
       '<div style="flex:1 1 280px;min-width:0">' +
         '<p style="color:var(--tx2);font-size:14.5px;line-height:1.6">This is a forecast, not a score. It counts concepts your review history predicts you will still recall in three months &mdash; which is the only number worth optimizing. Percent-complete and streaks measure the opposite thing: they reward easy practice, and easy practice is what feels like learning without being it.</p>' +
         '<div class="btnrow" style="margin-top:16px">' +
@@ -321,11 +321,10 @@ function grade(item, q) {
   else g = q == null ? autoGrade(true, latency, 6000, session.confidence) : q;
 
   state.srs[item.id] = review(state.srs[item.id] || newCard(item.id), g, Date.now(), { confidentWrong });
-  state.reviewLog.push({
+  logReview({
     item: item.id, node: item.node, type: item.type, grade: g,
-    correct: !!session.correct, confidence: session.confidence, latency, at: Date.now()
+    correct: !!session.correct, confidence: session.confidence || null, latency, at: Date.now()
   });
-  if (state.reviewLog.length > 500) state.reviewLog = state.reviewLog.slice(-500);
   saveLocal(); queueSrsPush();
 
   // End on a success where possible: a missed item comes back later in the same
@@ -358,7 +357,7 @@ function renderDone(root) {
   session = null;
   root.innerHTML = '<div class="card sessiondone">' +
     '<div class="big">Session complete</div>' +
-    '<p style="color:var(--tx2);max-width:46ch;margin:0 auto">' + n + ' retrievals. Projected to still hold <b style="color:var(--tx)">' + f.held + ' of ' + f.total + '</b> concepts at 90 days.</p>' +
+    '<p style="color:var(--tx2);max-width:46ch;margin:0 auto">' + n + ' retrievals. Projected to still hold <b style="color:var(--tx)">' + f.held + ' of ' + f.total + '</b> questions at 90 days.</p>' +
     '<div class="comeback"><div class="cb-k">Come back ' + whenLabel(when) + '</div>' +
       '<div class="cb-v">About ' + Math.max(1, dueThen) + ' item' + (dueThen === 1 ? '' : 's') + ' will be due. Coming back then is the part that turns this into retention — the gap is doing the work, not the session you just finished.</div></div>' +
     '<div class="btnrow" style="justify-content:center"><button class="btn ghost sm" id="backtracks">Back to tracks</button></div></div>';
