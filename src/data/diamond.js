@@ -122,6 +122,14 @@ export const DG_SAMPLE = {
   supp_conc: 8, supp_sust: 6,   supp_power: 6,   supp_planz: 9
 };
 
+/** The class table's worked example: 32 / 24 / 38 / 36, grades B D A A, Go Forward YES. */
+export const DG_CLASS = {
+  cust_conc: 9, cust_sust: 7,  cust_power: 6.5, cust_planz: 9.5,
+  comp_conc: 6, comp_sust: 5,  comp_power: 5,   comp_planz: 8,
+  team_conc: 9, team_sust: 10, team_power: 10,  team_planz: 9,
+  supp_conc: 9, supp_sust: 9,  supp_power: 9,   supp_planz: 9
+};
+
 /** =IF(p>=90%,"A",IF(p>=80%,"B",IF(p>=70%,"C",IF(p>=60%,"D","F")))) */
 export function grade(p) { return p >= 0.9 ? 'A' : p >= 0.8 ? 'B' : p >= 0.7 ? 'C' : p >= 0.6 ? 'D' : 'F'; }
 

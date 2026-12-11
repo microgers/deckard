@@ -6,15 +6,9 @@
  * across to the next. Boxes fill with the class example as they are passed, and
  * a pillar's Score, Percent and Grade appear the moment its column is complete.
  */
-import { GROUPS, ROWS, CELLS, scoreDiamond } from '../data/diamond.js';
+import { GROUPS, ROWS, CELLS, scoreDiamond, DG_CLASS } from '../data/diamond.js';
 
-/** The worked example from the class sheet. */
-export const CLASS_EXAMPLE = {
-  cust_conc: 9, cust_sust: 7, cust_power: 6.5, cust_planz: 9.5,
-  comp_conc: 6, comp_sust: 5, comp_power: 5, comp_planz: 8,
-  team_conc: 9, team_sust: 10, team_power: 10, team_planz: 9,
-  supp_conc: 9, supp_sust: 9, supp_power: 9, supp_planz: 9
-};
+export const CLASS_EXAMPLE = DG_CLASS;
 const RES = scoreDiamond(CLASS_EXAMPLE);
 const BIG = 7;
 const ORDER = CELLS.map((c) => c.k);
