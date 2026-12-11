@@ -163,7 +163,7 @@ function boot() {
   const openCompany = (id, panel) => { selectCompany(id); go(panel || 'hub'); };
   initHome({ nav: go, open: openCompany });
   initCompanies({ open: openCompany, select: selectCompany });
-  initFlow({ nav: go, quiz: (track) => { go('learn'); startSession(itemsForTrack(track)); } });
+  initFlow({ nav: go, quiz: (track) => { go('learn'); startSession(itemsForTrack(track), { course: true }); } });
   document.addEventListener('deckard:go', (e) => go(e.detail));
   initReport({ nav: go });
   initHub({ nav: go });

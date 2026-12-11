@@ -1246,3 +1246,7 @@ body[data-panel="flow"] .shell{grid-template-columns:minmax(0,1fr)}
   background:linear-gradient(to bottom,color-mix(in srgb,var(--surf) 92%,transparent) 0,color-mix(in srgb,var(--surf) 70%,transparent) 42%,transparent 62%)}
 .fx-board{transition:opacity .45s}
 .fx-stage.chap .fx-board{opacity:.08}
+.fl-quiz{width:100%;margin-top:12px}
+@media (max-width:900px){.fl-quiz{margin-top:10px}}
+.fl-side:has(.fl-quiz) .fl-list{max-height:calc(100vh - var(--toph,63px) - 190px)}
+@media (max-width:900px){.fl-side:has(.fl-quiz) .fl-list{max-height:none}}
