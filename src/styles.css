@@ -1027,3 +1027,54 @@ body[data-panel="flow"] .shell{grid-template-columns:minmax(0,1fr)}
   .rt-tabs{display:grid;grid-template-columns:1fr 1fr;border-radius:18px;overflow:visible}
   .rt-tabs button{border-radius:14px;min-height:44px}
 }
+
+/* ═══ No sidebar: saved companies live on the My Companies tab ═══ */
+.rail{display:none !important}
+.shell{grid-template-columns:minmax(0,1fr) !important;max-width:1120px}
+
+/* ═══ Learn as courses ═══ */
+.cbar{display:block;flex:1;height:6px;border-radius:99px;background:var(--surf2);overflow:hidden;min-width:60px}
+.cbar i{display:block;height:100%;border-radius:99px;background:var(--up);transition:width .3s}
+.cov{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:22px}
+.cov>div{display:flex;align-items:baseline;gap:9px}
+.cov b{font-family:var(--dsp);font-weight:800;font-size:34px;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.cov span{font-size:14px;color:var(--tx2)}.cov .cov-n{color:var(--tx3);font-size:13px}
+.coursegrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.coursecard{display:flex;flex-direction:column;text-align:left;border:1px solid var(--line);border-radius:18px;background:var(--raise);overflow:hidden;
+  transition:transform .15s,border-color .15s,box-shadow .15s;font:inherit;color:inherit}
+.coursecard:hover{transform:translateY(-3px);border-color:var(--brand);box-shadow:var(--shadow)}
+.cart{display:block;background:var(--surf);border-bottom:1px solid var(--line);padding:14px 18px}
+.cart svg,.chero-a svg{display:block;width:100%;height:auto}
+.cbody{display:flex;flex-direction:column;padding:18px 20px 20px;flex:1}
+.cnum{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--brand)}
+.coursecard h3{font-family:var(--dsp);font-weight:800;font-size:21px;letter-spacing:-.02em;line-height:1.15;margin:6px 0 6px}
+.coursecard p{font-size:14px;color:var(--tx2);line-height:1.45;flex:1}
+.cmeta{display:flex;align-items:center;gap:10px;margin-top:16px}
+.cmeta>span:last-child{font-size:12.5px;font-weight:700;color:var(--tx2);white-space:nowrap}
+.coursecard.done .cmeta>span:last-child{color:var(--up)}
+.cfoot{font-size:12px;color:var(--tx3);margin-top:8px}
+.creview{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-top:26px}
+.creview h3{font-family:var(--dsp);font-weight:800;font-size:19px}
+.creview p{font-size:14px;color:var(--tx2);margin-top:4px;max-width:52ch}
+.chero{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:30px;align-items:center;margin-top:22px}
+.chero .big{margin:8px 0 10px}
+.chero-a{background:var(--surf);border:1px solid var(--line);border-radius:18px;padding:22px}
+.cstats{display:flex;gap:26px;margin-top:20px;flex-wrap:wrap}
+.cstats span{display:flex;flex-direction:column;font-size:12.5px;color:var(--tx3)}
+.cstats b{font-family:var(--dsp);font-weight:800;font-size:26px;color:var(--tx);letter-spacing:-.03em}
+.cprog{display:flex;align-items:center;gap:12px;margin-top:20px;flex-wrap:wrap}
+.cprog>span:last-child{font-size:13px;color:var(--tx2)}
+.clearn{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.clearn li{position:relative;padding-left:28px;font-size:15.5px;color:var(--tx2);line-height:1.45}
+.clearn li::before{content:"";position:absolute;left:4px;top:5px;width:11px;height:6px;border-left:2.5px solid var(--up);border-bottom:2.5px solid var(--up);transform:rotate(-45deg)}
+.lessonrow .ln{flex:0 0 auto;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:12.5px;font-weight:700;background:var(--surf);border:1px solid var(--line);color:var(--tx3)}
+.lessonrow.read .ln{background:var(--up);border-color:var(--up);color:#fff}
+.lprog{display:flex;align-items:center;gap:12px;margin-top:18px}
+.lprog>span:first-child{font-size:12.5px;font-weight:700;color:var(--tx2);white-space:nowrap}
+.lnav{margin-top:26px}
+@media (max-width:900px){ .coursegrid{grid-template-columns:repeat(2,minmax(0,1fr))} }
+@media (max-width:720px){
+  .coursegrid{grid-template-columns:1fr}
+  .chero{grid-template-columns:1fr}.chero-a{order:-1;padding:14px}
+  .lnav .btn{flex:1 1 auto}
+}

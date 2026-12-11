@@ -11,7 +11,8 @@
 import { $, $$, el, esc, md, pct } from '../ui.js';
 import { TRACKS, LESSONS, ITEMS, lessonsByTrack, lessonById, itemsForLesson, itemsForTrack } from '../data/curriculum.js';
 import { newCard, review, autoGrade, isDue, buildSession, retentionForecast, GRADE } from '../srs.js';
-import { state, saveLocal, queueSrsPush, logReview, flushNow } from '../store.js';
+import { state, saveLocal, queueSrsPush, queueProfilePush, logReview, flushNow } from '../store.js';
+import { FLOW } from '../data/flow.js';
 import { SC } from '../data/scorecard.js';
 import { openModal } from '../modal.js';
 
@@ -54,43 +55,102 @@ function lessonStatus(lesson) {
 }
 const STATUS_LABEL = { new: 'Not started', learning: 'Learning', known: 'Holding' };
 
-/* ── overview ──────────────────────────────────────────────────────────── */
+/* ── courses ───────────────────────────────────────────────────────────────
+   Each track is presented as a course: a picture, a one-line promise, what you
+   will learn, its lessons in order and a quiz. Progress counts two things a
+   learner can actually do: open a lesson, and answer one of its questions. */
+const ART = {
+  flow: '<path d="M20 112c40 0 40-34 80-34s40 34 80 34 40-60 80-60 30 20 40 20" fill="none" stroke="var(--brand)" stroke-width="5" stroke-linecap="round"/>' +
+        '<circle cx="20" cy="112" r="9" fill="var(--brand)"/><circle cx="100" cy="78" r="7" fill="var(--raise)" stroke="var(--brand)" stroke-width="4"/>' +
+        '<circle cx="180" cy="112" r="7" fill="var(--raise)" stroke="var(--brand)" stroke-width="4"/><circle cx="260" cy="52" r="7" fill="var(--raise)" stroke="var(--brand)" stroke-width="4"/>' +
+        '<path d="M292 40v34M292 40l20 8-20 8" fill="var(--up)" stroke="var(--up)" stroke-width="3" stroke-linejoin="round"/>',
+  core: '<circle cx="92" cy="80" r="42" fill="none" stroke="var(--brand)" stroke-width="5"/><path d="M92 54v52M104 66c-3-5-8-7-13-7-8 0-13 4-13 10 0 14 27 6 27 20 0 6-6 10-14 10-6 0-11-3-14-8" fill="none" stroke="var(--brand)" stroke-width="5" stroke-linecap="round"/>' +
+        '<rect x="170" y="88" width="24" height="34" rx="5" fill="var(--line2)"/><rect x="204" y="66" width="24" height="56" rx="5" fill="var(--warn)"/><rect x="238" y="40" width="24" height="82" rx="5" fill="var(--up)"/>',
+  operator: '<circle cx="110" cy="54" r="20" fill="none" stroke="var(--brand)" stroke-width="5"/><path d="M74 124c0-22 16-36 36-36s36 14 36 36" fill="none" stroke="var(--brand)" stroke-width="5" stroke-linecap="round"/>' +
+        '<path d="M196 122h70M196 98h56M196 74h42M196 50h28" stroke="var(--line2)" stroke-width="9" stroke-linecap="round"/><path d="M196 50h28" stroke="var(--up)" stroke-width="9" stroke-linecap="round"/>',
+  diamond: '<path d="M112 28l48 52-48 52-48-52Z" fill="none" stroke="var(--brand)" stroke-width="5" stroke-linejoin="round"/><path d="M208 28l48 52-48 52-48-52Z" fill="var(--up)" opacity=".9"/>' +
+        '<path d="M88 80h48M112 54v52" stroke="var(--brand)" stroke-width="3" opacity=".5"/>',
+  scorecard: '<rect x="96" y="22" width="128" height="116" rx="12" fill="none" stroke="var(--brand)" stroke-width="5"/>' +
+        '<path d="M116 54l8 8 14-16M116 86l8 8 14-16M116 118l8 8 14-16" fill="none" stroke="var(--up)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<path d="M154 56h50M154 88h50M154 120h34" stroke="var(--line2)" stroke-width="7" stroke-linecap="round"/>',
+  model: '<path d="M40 126h240" stroke="var(--line2)" stroke-width="4" stroke-linecap="round"/><path d="M48 110l56-22 48 10 58-44 62-22" fill="none" stroke="var(--up)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<circle cx="272" cy="32" r="9" fill="var(--up)"/><path d="M48 126v-16M104 126V88M152 126V98M210 126V54" stroke="var(--line2)" stroke-width="3" stroke-dasharray="4 5"/>'
+};
+const art = (k) => '<svg viewBox="0 0 320 160" role="img" aria-hidden="true">' + ART[k] + '</svg>';
+
+const COURSES = [
+  { id: 'flow', name: 'Start here: the ETA flow', tag: 'How buying a business works, start to finish.',
+    points: ['The 18 steps from choosing a path to running the business', 'What an NDA, an LOI and due diligence are', 'Where the scorecards and the deal model fit'] },
+  { id: 'core', name: 'Money basics', tag: 'The handful of money words everything else uses.',
+    points: ['What SDE and EBITDA mean, and why the gap matters', 'How borrowing makes returns bigger and riskier', 'What usually happens to people who buy a business'] },
+  { id: 'scorecard', name: 'The Industry Scorecard', tag: 'Sixteen quick checks on a business and its industry.',
+    points: ['What each of the sixteen checks looks for', 'Which ones to ask the owner and which to research', 'How the total and the score are worked out'] },
+  { id: 'diamond', name: 'The Double Diamond', tag: 'Customers, competitors, team and suppliers.',
+    points: ['The four groups and the four questions asked of each', 'How boxes become grades, a Total and a Lowest', 'The rule that decides Go Forward: yes or no'] },
+  { id: 'model', name: 'Pricing a deal', tag: 'What to pay, and what you get back.',
+    points: ['Every number you enter in the deal model', 'What IRR, MOIC and loan coverage tell you', 'How to stress a deal before you trust it'] },
+  { id: 'operator', name: 'Are you an owner?', tag: 'What owning and running a business asks of you.',
+    points: ['The four rungs of the ownership ladder', 'The four capacities a bank is betting on', 'How the Operator Assessment scores them'] }
+];
+const courseById = (id) => COURSES.find((c) => c.id === id);
+
+const readMap = () => (state.prefs.read = state.prefs.read || {});
+function markRead(id) {
+  const r = readMap();
+  if (r[id]) return;
+  r[id] = Date.now(); saveLocal(); queueProfilePush();
+}
+/** { lessons, read, items, met, pct, minutes } for one course. */
+function courseProgress(id) {
+  if (id === 'flow') {
+    const f = state.prefs.flow || {};
+    const done = Math.max(0, Math.min(FLOW.length, (typeof f.max === 'number' ? f.max : -1) + 1));
+    return { lessons: FLOW.length, read: done, items: 0, met: 0, pct: done / FLOW.length, minutes: 5 };
+  }
+  const ls = lessonsByTrack(id), its = itemsForTrack(id), r = readMap();
+  const read = ls.filter((l) => r[l.id]).length;
+  const met = its.filter((i) => statusOf(i) !== 'new').length;
+  const total = ls.length + its.length;
+  return { lessons: ls.length, read, items: its.length, met, pct: total ? (read + met) / total : 0,
+           minutes: Math.max(5, Math.round((ls.length * 1 + its.length * 0.5) / 5) * 5) };
+}
+const pbar = (v) => '<span class="cbar"><i style="width:' + Math.round(v * 100) + '%"></i></span>';
+function openCourse(id) {
+  if (id === 'flow') { const b = document.querySelector('#mainnav [data-go="flow"]'); if (b) b.click(); return; }
+  view = { mode: 'track', track: id }; renderLearn(); window.scrollTo({ top: 0, behavior: 'instant' });
+}
+
+/* ── overview: the course shelf ────────────────────────────────────────── */
 function renderTracks(root) {
-  const f = retentionForecast(ITEMS, state.srs, 90);
   const due = ITEMS.filter((i) => { const c = state.srs[i.id]; return c && c.reps > 0 && isDue(c); }).length;
-  const unseen = ITEMS.filter((i) => !state.srs[i.id] || state.srs[i.id].reps === 0).length;
+  const prog = COURSES.map((c) => courseProgress(c.id));
+  const overall = prog.reduce((a, x) => a + x.pct, 0) / prog.length;
+  const started = prog.filter((x) => x.pct > 0).length, finished = prog.filter((x) => x.pct >= 1).length;
 
   root.innerHTML =
-    '<div class="card" style="display:flex;gap:26px;flex-wrap:wrap;align-items:center">' +
-      '<div style="flex:0 0 auto"><div class="kicker" style="margin-bottom:4px">Projected retention</div>' +
-        '<div class="bignum ' + (f.held > f.total * 0.5 ? 'up' : '') + '" style="font-size:54px">' + f.held + '</div>' +
-        '<div class="tiny">of ' + f.total + ' questions, at 90 days</div></div>' +
-      '<div style="flex:1 1 280px;min-width:0">' +
-        '<p style="color:var(--tx2);font-size:14.5px;line-height:1.6">This is a forecast, not a score. It counts concepts your review history predicts you will still recall in three months &mdash; which is the only number worth optimizing. Percent-complete and streaks measure the opposite thing: they reward easy practice, and easy practice is what feels like learning without being it.</p>' +
-        '<div class="btnrow" style="margin-top:16px">' +
-          '<button class="btn" id="startsession">' + (due || unseen ? 'Start a session · ' + Math.min(20, due + Math.min(5, unseen)) + ' items' : 'Nothing due — review anyway') + '</button>' +
-          '<button class="btn ghost sm" id="showmethod">How this works</button>' +
-        '</div>' +
-        '<p class="tiny" style="margin-top:10px">' + due + ' due for review &middot; ' + unseen + ' not yet introduced</p>' +
-      '</div></div>' +
-    '<div class="sectitle">Tracks</div><div class="trackgrid" id="tracklist"></div>' +
+    '<div class="cov"><div><b>' + Math.round(overall * 100) + '%</b><span>of everything learned</span></div>' + pbar(overall) +
+      '<span class="cov-n">' + (finished ? finished + ' finished &middot; ' : '') + started + ' of ' + COURSES.length + ' courses started</span></div>' +
+    '<div class="coursegrid" id="courselist"></div>' +
+    '<div class="card creview"><div><h3>Daily review</h3>' +
+      '<p>' + (due ? due + ' question' + (due === 1 ? '' : 's') + ' from things you have learned are due to come back.'
+                   : 'A short mixed quiz. Questions you miss come back sooner, ones you know come back later.') + '</p></div>' +
+      '<div class="btnrow" style="margin:0"><button class="btn" id="startsession">' + (due ? 'Review ' + Math.min(20, due) + ' now' : 'Quick quiz') + '</button>' +
+      '<button class="btn ghost sm" id="showmethod">How this works</button></div></div>' +
     calibrationPanel();
 
   $('#startsession').onclick = () => startSession();
   $('#showmethod').onclick = showMethod;
 
-  const tl = $('#tracklist');
-  TRACKS.forEach((t) => {
-    const its = itemsForTrack(t.id);
-    const known = its.filter((i) => statusOf(i) === 'known').length;
-    const seen = its.filter((i) => statusOf(i) !== 'new').length;
-    const b = el('button', 'trackcard');
-    b.innerHTML = '<h4>' + t.name + '</h4><p>' + t.blurb + '</p>' +
-      '<div class="meter"><div class="bar"><i style="width:' + (its.length ? (known / its.length) * 100 : 0) + '%"></i></div>' +
-      '<span>' + known + ' of ' + its.length + ' holding</span></div>' +
-      '<p class="tiny" style="margin-top:6px">' + lessonsByTrack(t.id).length + ' lessons &middot; ' + seen + ' of ' + its.length + ' questions met</p>';
-    b.onclick = () => { view = { mode: 'track', track: t.id }; renderLearn(); };
-    tl.appendChild(b);
+  const list = $('#courselist');
+  COURSES.forEach((c, n) => {
+    const pr = prog[n];
+    const b = el('button', 'coursecard' + (pr.pct >= 1 ? ' done' : ''));
+    b.innerHTML = '<span class="cart">' + art(c.id) + '</span>' +
+      '<span class="cbody"><span class="cnum">Course ' + (n + 1) + '</span><h3>' + esc(c.name) + '</h3><p>' + esc(c.tag) + '</p>' +
+      '<span class="cmeta">' + pbar(pr.pct) + '<span>' + (pr.pct >= 1 ? 'Finished' : pr.pct > 0 ? Math.round(pr.pct * 100) + '%' : 'Not started') + '</span></span>' +
+      '<span class="cfoot">' + pr.lessons + (c.id === 'flow' ? ' steps' : ' lessons') + (pr.items ? ' &middot; ' + pr.items + ' questions' : '') + ' &middot; about ' + pr.minutes + ' min</span></span>';
+    b.onclick = () => openCourse(c.id);
+    list.appendChild(b);
   });
 }
 
@@ -119,46 +179,59 @@ function showMethod() {
     '</div>');
 }
 
-/* ── track & lesson ────────────────────────────────────────────────────── */
+/* ── one course: overview, then its lessons ────────────────────────────── */
 function renderTrack(root) {
-  const t = TRACKS.find((x) => x.id === view.track);
-  root.innerHTML = '<button class="btn ghost sm" id="back">&larr; All tracks</button>' +
-    '<div class="sectitle">' + t.name + '</div>' +
-    '<p class="tiny" style="margin:-8px 0 4px;max-width:64ch">' + t.blurb + '</p><div id="lessonlist"></div>' +
-    '<div class="btnrow"><button class="btn" id="quiztrack">Quiz me on ' + t.name.toLowerCase() + '</button></div>';
+  const c = courseById(view.track), pr = courseProgress(c.id), r = readMap();
+  const ls = lessonsByTrack(c.id);
+  const next = ls.find((l) => !r[l.id]);
+  const n = COURSES.indexOf(c) + 1;
+  root.innerHTML = '<button class="btn ghost sm" id="back">&larr; All courses</button>' +
+    '<div class="chero"><div class="chero-t"><span class="cnum">Course ' + n + ' of ' + COURSES.length + '</span>' +
+      '<h1 class="big">' + esc(c.name) + '</h1><p class="lede">' + esc(c.tag) + '</p>' +
+      '<div class="cstats"><span><b>' + pr.lessons + '</b>lessons</span><span><b>' + pr.items + '</b>quiz questions</span><span><b>' + pr.minutes + '</b>minutes</span></div>' +
+      '<div class="cprog">' + pbar(pr.pct) + '<span>' + Math.round(pr.pct * 100) + '% &middot; ' + pr.read + ' of ' + pr.lessons + ' read &middot; ' + pr.met + ' of ' + pr.items + ' answered</span></div>' +
+      '<div class="btnrow"><button class="btn" id="cstart">' + (pr.read === 0 ? 'Start course' : next ? 'Continue: ' + esc(next.title) : 'Read it again') + '</button>' +
+      '<button class="btn ghost sm" id="quiztrack">Take the quiz</button></div></div>' +
+      '<div class="chero-a">' + art(c.id) + '</div></div>' +
+    '<div class="sectitle">What you&rsquo;ll learn</div><ul class="clearn">' + c.points.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>' +
+    '<div class="sectitle">Lessons</div><div id="lessonlist"></div>';
   $('#back').onclick = () => { view = { mode: 'tracks' }; renderLearn(); };
-  $('#quiztrack').onclick = () => startSession(itemsForTrack(t.id));
+  $('#quiztrack').onclick = () => startSession(itemsForTrack(c.id));
+  $('#cstart').onclick = () => { view = { mode: 'lesson', track: c.id, lesson: (next || ls[0]).id }; renderLearn(); window.scrollTo({ top: 0, behavior: 'instant' }); };
   const list = $('#lessonlist');
-  lessonsByTrack(t.id).forEach((l) => {
-    const st = lessonStatus(l);
-    const b = el('button', 'lessonrow');
-    b.innerHTML = '<span class="lt"><b>' + esc(l.title) + '</b><span>' + esc(l.short) + '</span></span>' +
-      '<span class="st st-' + st + '">' + STATUS_LABEL[st] + '</span>' +
+  ls.forEach((l, i) => {
+    const isRead = !!r[l.id], st = lessonStatus(l);
+    const b = el('button', 'lessonrow' + (isRead ? ' read' : ''));
+    b.innerHTML = '<span class="ln">' + (isRead ? '&#10003;' : (i + 1)) + '</span>' +
+      '<span class="lt"><b>' + esc(l.title) + '</b><span>' + esc(l.short) + '</span></span>' +
+      '<span class="st st-' + st + '">' + (st === 'new' ? (isRead ? 'Read' : 'Not started') : st === 'known' ? 'Mastered' : 'Quizzed') + '</span>' +
       '<span class="gc"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 5l7 7-7 7"/></svg></span>';
-    b.onclick = () => { view = { mode: 'lesson', track: t.id, lesson: l.id }; renderLearn(); };
+    b.onclick = () => { view = { mode: 'lesson', track: c.id, lesson: l.id }; renderLearn(); window.scrollTo({ top: 0, behavior: 'instant' }); };
     list.appendChild(b);
   });
 }
 
 function renderLesson(root) {
   const l = lessonById(view.lesson);
+  const c = courseById(l.track);
   const its = itemsForLesson(l.id);
-  root.innerHTML = '<button class="btn ghost sm" id="back">&larr; ' + esc(TRACKS.find((t) => t.id === l.track).name) + '</button>' +
-    '<div class="hero" style="margin-top:20px"><div class="kicker"><span class="dotb"></span>' + esc(l.short) + '</div>' +
+  const all = lessonsByTrack(l.track), i = all.findIndex((x) => x.id === l.id);
+  markRead(l.id);
+  const last = i === all.length - 1;
+  root.innerHTML = '<button class="btn ghost sm" id="back">&larr; ' + esc(c.name) + '</button>' +
+    '<div class="lprog"><span>Lesson ' + (i + 1) + ' of ' + all.length + '</span>' + pbar((i + 1) / all.length) + '</div>' +
+    '<div class="hero" style="margin-top:14px"><div class="kicker"><span class="dotb"></span>' + esc(l.short) + '</div>' +
     '<h1 class="big">' + esc(l.title) + '</h1></div>' +
     '<div class="lessonbody">' + l.body.map((p) => '<p>' + md(p) + '</p>').join('') + '</div>' +
-    (l.anchors ? '<div class="sectitle">The 0&ndash;5 scale</div><div class="anchorlist">' +
-      l.anchors.map((a, i) => '<div><b>' + i + '</b><span>' + esc(a) + '</span></div>').join('') + '</div>' : '') +
-    '<div class="btnrow">' +
-      (its.length ? '<button class="btn" id="quizthis">Test me on this (' + its.length + ')</button>' : '') +
-      '<button class="btn ghost sm" id="next">Next concept &rarr;</button></div>' +
-    (its.length ? '' : '<p class="tiny" style="margin-top:12px">This concept is covered by questions filed under related concepts.</p>');
+    '<div class="btnrow lnav">' +
+      (i > 0 ? '<button class="btn ghost sm" id="prev">&larr; Back</button>' : '') +
+      (its.length ? '<button class="btn ghost sm" id="quizthis">Quiz me on this</button>' : '') +
+      '<button class="btn" id="next">' + (last ? 'Finish: take the course quiz' : 'Next lesson &rarr;') + '</button></div>';
+  const open = (id) => { view.lesson = id; renderLearn(); window.scrollTo({ top: 0, behavior: 'instant' }); };
   $('#back').onclick = () => { view = { mode: 'track', track: l.track }; renderLearn(); };
+  if ($('#prev')) $('#prev').onclick = () => open(all[i - 1].id);
   if ($('#quizthis')) $('#quizthis').onclick = () => startSession(its);
-  $('#next').onclick = () => {
-    const all = lessonsByTrack(l.track); const i = all.findIndex((x) => x.id === l.id);
-    view.lesson = all[(i + 1) % all.length].id; renderLearn();
-  };
+  $('#next').onclick = () => { if (last) { view = { mode: 'track', track: l.track }; startSession(itemsForTrack(l.track)); } else open(all[i + 1].id); };
 }
 
 /* ── quiz session ──────────────────────────────────────────────────────── */
@@ -404,8 +477,8 @@ function renderDone(root) {
     '<div class="btnrow" style="justify-content:center">' +
       (missedItems.length ? '<button class="btn" id="redo">Review what I missed</button>' : '') +
       '<button class="btn' + (missedItems.length ? ' ghost sm' : '') + '" id="another">Another session</button>' +
-      '<button class="btn ghost sm" id="backtracks">Back to tracks</button></div></div>';
-  $('#backtracks').onclick = () => { view = { mode: 'tracks' }; renderLearn(); };
+      '<button class="btn ghost sm" id="backtracks">Back to courses</button></div></div>';
+  $('#backtracks').onclick = () => { view = view.track ? { mode: 'track', track: view.track } : { mode: 'tracks' }; renderLearn(); };
   $('#another').onclick = () => startSession();
   if ($('#redo')) $('#redo').onclick = () => {
     session = { queue: missedItems, i: 0, answered: 0, right: 0, missed: {}, relearn: [], relearnCount: {}, startedAt: Date.now(),

@@ -162,7 +162,6 @@ function boot() {
   initHome({ nav: go, open: openCompany });
   initCompanies({ open: openCompany, select: selectCompany });
   initFlow({ nav: go });
-  $('#learnflow').addEventListener('click', () => go('flow'));
   initReport({ nav: go });
   initHub({ nav: go });
   // A company opens at its hub, not at its report: the report is one stage of the
