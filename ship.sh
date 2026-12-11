@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 g(){ printf '\n\033[32m==>\033[0m %s\n' "$*"; }
 r(){ printf '\n\033[31m XX \033[0m %s\n' "$*"; }
 
-PROJECT=deckard-app
+PROJECT=deckard-workbench
 
 g "1/6  Making the GitHub repo public"
 gh repo edit microgers/deckard --visibility public --accept-visibility-change-consequences \
@@ -47,6 +47,6 @@ git push -q origin main && echo "   pushed" || r "push failed"
 
 echo
 echo "================================================"
-echo " LIVE:  https://deckard-app.web.app"
+echo " LIVE:  https://deckard-workbench.web.app"
 echo " REPO:  https://github.com/microgers/deckard"
 echo "================================================"
