@@ -6,7 +6,7 @@
  * Fixed height, always present: it never changes the position of a control,
  * which the scoring rows rely on (see keepInPlace in ui.js).
  */
-import { $, pct } from '../ui.js';
+import { $, pct, esc } from '../ui.js';
 import { state, activeCompany } from '../store.js';
 import { scoreAssessment } from '../data/questions.js';
 import { projMetrics } from './metrics.js';
@@ -58,5 +58,30 @@ export function renderStrips() {
       }
     } catch (e) { sum = ''; }
   }
+  renderRateTabs();
   draw('#istrip', sp ? (sp.model.done ? sp.model.of : sp.model.n) : 0, 18, 'reviewed', sum, '#ires', p ? 'See the answer' : '');
+}
+
+
+/**
+ * The sub-tabs at the top of Scorecard, Double Diamond, the deal model and the
+ * report: which company is being rated, and where each of its three ratings
+ * stands. Rendered into every [data-rt] at once so all four panels agree.
+ */
+export function renderRateTabs() {
+  const boxes = document.querySelectorAll('[data-rt]'); if (!boxes.length) return;
+  const p = activeCompany(), cur = document.body.dataset.panel;
+  const sp = p ? stageProgress(p) : null, mm = p ? projMetrics(p) : null;
+  const badge = (t, c) => '<i class="' + (c || '') + '">' + t + '</i>';
+  const tabs = [
+    ['sc', 'Scorecard', 'Scorecard', !p ? '' : mm.sc ? badge(Math.round(mm.sc.pct * 100) + '%', 'on') : sp.scorecard.n ? badge(sp.scorecard.n + '/16') : ''],
+    ['dd', 'Double Diamond', 'Diamond', !p ? '' : mm.dd ? badge(mm.dd.go ? 'YES' : 'NO', mm.dd.go ? 'up' : 'down') : sp.diamond.n ? badge(sp.diamond.n + '/16') : ''],
+    ['irr', 'Price the deal', 'Price', !p ? '' : mm.irr != null ? badge(pct(mm.irr, 0), mm.irr < 0 ? 'down' : 'on') : ''],
+    ['report', 'Report', 'Report', '']
+  ];
+  const h = '<button class="rt-co" data-rtgo="' + (p ? 'hub' : 'companies') + '" title="Open this company">' +
+      '<span>Rating</span><b>' + (p ? esc(p.name) : 'No company selected') + '</b></button>' +
+    '<div class="rt-tabs" role="tablist">' + tabs.map((t) =>
+      '<button role="tab" data-rtgo="' + t[0] + '" aria-selected="' + (cur === t[0] ? 'true' : 'false') + '"><span class="rt-l">' + t[1] + '</span><span class="rt-s">' + t[2] + '</span>' + t[3] + '</button>').join('') + '</div>';
+  boxes.forEach((b) => { b.innerHTML = h; });
 }
