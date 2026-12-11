@@ -1,0 +1,59 @@
+/**
+ * A thin strip pinned under the header on the three long stage pages. It says
+ * how far through the page you are and what the page currently concludes, so
+ * neither depends on scrolling back to the top of a 6,000px screen.
+ *
+ * Fixed height, always present: it never changes the position of a control,
+ * which the scoring rows rely on (see keepInPlace in ui.js).
+ */
+import { $, pct } from '../ui.js';
+import { state, activeCompany } from '../store.js';
+import { scoreAssessment } from '../data/questions.js';
+import { projMetrics } from './metrics.js';
+import { stageProgress } from '../progress.js';
+import { model } from '../engine.js';
+
+function draw(id, n, of, unit, summary, target, cta) {
+  const w = $(id); if (!w) return;
+  const pc = Math.round(Math.min(1, of ? n / of : 0) * 100);
+  w.innerHTML =
+    '<span class="ss-n"><b>' + n + ' of ' + of + '</b> ' + unit + '</span>' +
+    '<span class="ss-bar" role="progressbar" aria-valuemin="0" aria-valuemax="' + of + '" aria-valuenow="' + n + '"><i style="width:' + pc + '%"></i></span>' +
+    '<span class="ss-sum">' + summary + '</span>' +
+    (cta ? '<button class="ss-go" type="button">' + cta + '</button>' : '');
+  const b = w.querySelector('.ss-go');
+  if (b) b.onclick = () => { const t = $(target); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+}
+
+export function renderStrips() {
+  const answered = Object.keys(state.assessment || {}).length;
+  const r = scoreAssessment(state.assessment);
+  draw('#astrip', answered, 12, 'answered',
+    r ? 'Readiness <b>' + r.score + '</b> &middot; ' + r.rung.name : 'Result appears at twelve',
+    '#ares', r ? 'See result' : '');
+
+  const p = activeCompany();
+  const sp = p ? stageProgress(p) : null;
+  const mm = p ? projMetrics(p) : null;
+  draw('#dstrip', sp ? sp.diamond.n : 0, 16, 'scored',
+    mm && mm.a != null
+      ? 'Business <b class="' + (mm.a >= 70 ? 'up' : 'warn') + '">' + Math.round(mm.a) + '</b> &middot; Deal <b class="' + (mm.b >= 70 ? 'up' : 'warn') + '">' + Math.round(mm.b) + '</b>'
+      : 'Verdict appears at sixteen',
+    '#dres', mm && mm.a != null ? 'See verdict' : '');
+
+  let sum = 'Add a company to model a deal';
+  if (p) {
+    try {
+      const m = model(p.i);
+      if (m.error) sum = 'Fix the inputs to see a return';
+      else {
+        const ok = m.irr.ok && m.irr.unique;
+        const d1 = m.rows.length ? m.rows[0].dscr : null;
+        sum = 'IRR <b class="' + (ok ? (m.irr.irr < 0 ? 'down' : m.irr.irr < 0.15 ? 'warn' : 'up') : '') + '">' + (ok ? pct(m.irr.irr, 1) : '—') + '</b>' +
+          ' &middot; DSCR <b class="' + (d1 == null ? '' : d1 < 1 ? 'down' : d1 < 1.25 ? 'warn' : 'up') + '">' + (d1 != null && isFinite(d1) ? d1.toFixed(2) + '&times;' : '—') + '</b>' +
+          ' &middot; MOIC <b>' + (m.moic != null && isFinite(m.moic) ? m.moic.toFixed(2) + '&times;' : '—') + '</b>';
+      }
+    } catch (e) { sum = ''; }
+  }
+  draw('#istrip', sp ? (sp.model.done ? sp.model.of : sp.model.n) : 0, 18, 'reviewed', sum, '#ires', p ? 'Full result' : '');
+}

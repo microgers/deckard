@@ -373,7 +373,18 @@ const AUTHORED = [
   why:'Debt paydown — leverage working on the balance sheet, not the operation. If the bars are mostly multiple change and paydown, you have modelled a financing structure rather than a business.'}
 ];
 
-export const ITEMS = [].concat(criterionScenarioItems(), criticalItems(), AUTHORED);
+/** Authored multiple-choice items are written with the answer first, which is
+ *  easy to proofread and a giveaway to answer. Shuffle each one, stably, so the
+ *  right option lands in a different slot per item but never moves between
+ *  sessions. */
+const AUTHORED_MIXED = AUTHORED.map((it) => {
+  if (it.format !== 'mc') return it;
+  const right = it.options[it.answer];
+  const options = shuffleStable(it.options, it.id + 'opt');
+  return { ...it, options, answer: options.indexOf(right) };
+});
+
+export const ITEMS = [].concat(criterionScenarioItems(), criticalItems(), AUTHORED_MIXED);
 
 export function itemsForLesson(id) { return ITEMS.filter((i) => i.lesson === id); }
 export function itemsForTrack(track) {

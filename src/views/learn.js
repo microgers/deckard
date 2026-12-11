@@ -11,7 +11,8 @@
 import { $, $$, el, esc, md, pct } from '../ui.js';
 import { TRACKS, LESSONS, ITEMS, lessonsByTrack, lessonById, itemsForLesson, itemsForTrack } from '../data/curriculum.js';
 import { newCard, review, autoGrade, isDue, buildSession, retentionForecast, GRADE } from '../srs.js';
-import { state, saveLocal, queueSrsPush, logReview } from '../store.js';
+import { state, saveLocal, queueSrsPush, logReview, flushNow } from '../store.js';
+import { CRIT_A, CRIT_B } from '../data/criteria.js';
 import { openModal } from '../modal.js';
 
 let view = { mode: 'tracks', track: null, lesson: null };
@@ -19,7 +20,7 @@ let session = null;
 
 /** Clicking "Learn" in the top nav returns to the overview rather than dropping
  *  you back into whatever lesson or session you left open. */
-export function resetLearnView() { session = null; view = { mode: 'tracks', track: null, lesson: null }; }
+export function resetLearnView() { finalizePending(); session = null; view = { mode: 'tracks', track: null, lesson: null }; }
 
 export function renderLearn() {
   const root = $('#learnroot');
@@ -28,6 +29,9 @@ export function renderLearn() {
   // CSS hides it at <=720px while this class is on; the class is the only signal the
   // stylesheet has that a session is running.
   $('#p-learn').classList.toggle('insession', !!session);
+  // Inside a lesson, a track or a quiz the standing header is repetition, and on a
+  // laptop it pushed the rating buttons below the fold. `deep` hides it at any width.
+  $('#p-learn').classList.toggle('deep', !!session || view.mode === 'lesson' || view.mode === 'track');
   if (session) return renderSession(root);
   if (view.mode === 'lesson') return renderLesson(root);
   if (view.mode === 'track') return renderTrack(root);
@@ -83,8 +87,8 @@ function renderTracks(root) {
     const b = el('button', 'trackcard');
     b.innerHTML = '<h4>' + t.name + '</h4><p>' + t.blurb + '</p>' +
       '<div class="meter"><div class="bar"><i style="width:' + (its.length ? (known / its.length) * 100 : 0) + '%"></i></div>' +
-      '<span>' + known + '/' + its.length + ' holding</span></div>' +
-      '<p class="tiny" style="margin-top:6px">' + lessonsByTrack(t.id).length + ' concepts &middot; ' + seen + ' introduced</p>';
+      '<span>' + known + ' of ' + its.length + ' holding</span></div>' +
+      '<p class="tiny" style="margin-top:6px">' + lessonsByTrack(t.id).length + ' lessons &middot; ' + seen + ' of ' + its.length + ' questions met</p>';
     b.onclick = () => { view = { mode: 'track', track: t.id }; renderLearn(); };
     tl.appendChild(b);
   });
@@ -162,7 +166,7 @@ export function startSession(pool) {
   const built = buildSession(pool || ITEMS, state.srs, { maxItems: 20, maxNew: 5 });
   let queue = built.queue;
   if (!queue.length) queue = (pool || ITEMS).slice(0, 12);
-  session = { queue, i: 0, answered: 0, relearn: [], relearnCount: {}, startedAt: Date.now(),
+  session = { queue, i: 0, answered: 0, right: 0, missed: {}, relearn: [], relearnCount: {}, startedAt: Date.now(),
                confidence: null, phase: 'ask', chosen: null, correct: null, shown: Date.now() };
   renderLearn();
 }
@@ -180,7 +184,13 @@ function renderSession(root) {
       '<span class="qbar"><i style="width:' + ((session.i / total) * 100) + '%"></i></span>' +
       '<button id="endsession" style="color:var(--tx3);font-size:12px">End session</button></div>' +
     '<div class="quizcard" id="qcard"></div>';
-  $('#endsession').onclick = () => { session = null; renderLearn(); };
+  // Ending early still counts what was answered, and says so, rather than
+  // dropping back to the overview as if nothing had happened.
+  $('#endsession').onclick = () => {
+    finalizePending();
+    if (session && session.answered) { session.i = session.queue.length; session.relearn = []; renderDone(root); }
+    else { session = null; renderLearn(); }
+  };
   drawItem(item);
 }
 
@@ -243,7 +253,14 @@ function drawItem(item) {
   if (session.phase !== 'ask') {
     $$('[data-grade]', c).forEach((b) => (b.onclick = () => grade(item, Number(b.dataset.grade))));
     const lb = $('#tolesson', c);
-    if (lb) lb.onclick = () => { session = null; view = { mode: 'lesson', track: lessonById(item.lesson).track, lesson: item.lesson }; renderLearn(); };
+    // In a dialog, so reading the concept does not throw the session away.
+    if (lb) lb.onclick = () => { const l = lessonById(item.lesson); if (l) openModal(l.title, lessonHtml(l)); };
+    // The rating decides when this comes back; make sure it is on screen.
+    requestAnimationFrame(() => {
+      const g = $('.grades', c); if (!g) return;
+      const r = g.getBoundingClientRect();
+      if (r.bottom > window.innerHeight - 76) g.scrollIntoView({ block: 'end', behavior: 'smooth' });
+    });
   }
 }
 
@@ -302,6 +319,8 @@ function gradeButtons() {
 function answer(item, value) {
   let correct;
   if (item.format === 'cloze') {
+    // An empty box is not an answer; do not grade it as a miss.
+    if (!String(value).trim()) { const f = $('#clozein'); if (f) f.focus(); return; }
     const norm = String(value).toLowerCase().replace(/[^a-z0-9. ]/g, '').trim();
     correct = item.answers.some((a) => norm === String(a).toLowerCase().trim());
   } else correct = value === item.answer;
@@ -309,7 +328,19 @@ function answer(item, value) {
   drawItem(item);
 }
 
-function grade(item, q) {
+/**
+ * An answer that was given but never rated — the learner reloaded, closed the
+ * tab, left the panel or ended the session on the feedback screen. Record it
+ * with the rating the scheduler would have assumed, so the work is not lost.
+ */
+export function finalizePending() {
+  if (!session || session.phase !== 'feedback') return;
+  const item = session.queue[session.i]; if (!item) return;
+  commit(item, session.correct ? GRADE.GOOD : GRADE.AGAIN);
+  session.phase = 'done';
+}
+
+function commit(item, q) {
   const latency = Date.now() - session.shown;
   const confidentWrong = !session.correct && session.confidence === 'certain';
   // The learner's button wins, but a wrong answer can never grade above Again,
@@ -326,6 +357,12 @@ function grade(item, q) {
     correct: !!session.correct, confidence: session.confidence || null, latency, at: Date.now()
   });
   saveLocal(); queueSrsPush();
+  if (session.correct) session.right += 1; else session.missed[item.id] = item;
+  session.answered += 1;
+}
+
+function grade(item, q) {
+  commit(item, q);
 
   // End on a success where possible: a missed item comes back later in the same
   // session. Capped at two extra attempts — an item you cannot get today is not
@@ -338,7 +375,6 @@ function grade(item, q) {
       session.relearnCount[item.id] = tries + 1;
     }
   }
-  session.answered += 1;
   session.i += 1; session.phase = 'ask'; session.confidence = null;
   session.chosen = null; session.correct = null; session.shown = Date.now();
   renderLearn();
@@ -348,7 +384,8 @@ function renderDone(root) {
   // renderDone clears `session` below, so the toggle at the top of renderLearn() has
   // already run for the last time with a session in hand — the class has to come off here.
   $('#p-learn').classList.remove('insession');
-  const n = session.answered;
+  const n = session.answered, right = session.right, missedItems = Object.values(session.missed);
+  flushNow();
   const nextDue = ITEMS.map((i) => state.srs[i.id]).filter((c) => c && c.due)
     .sort((a, b) => a.due - b.due)[0];
   const when = nextDue ? Math.max(1, Math.round((nextDue.due - Date.now()) / 864e5)) : 1;
@@ -357,9 +394,50 @@ function renderDone(root) {
   session = null;
   root.innerHTML = '<div class="card sessiondone">' +
     '<div class="big">Session complete</div>' +
-    '<p style="color:var(--tx2);max-width:46ch;margin:0 auto">' + n + ' retrievals. Projected to still hold <b style="color:var(--tx)">' + f.held + ' of ' + f.total + '</b> questions at 90 days.</p>' +
+    '<div class="donestats"><div><b class="up">' + right + '</b><span>right</span></div>' +
+      '<div><b' + (n - right ? ' class="warn"' : '') + '>' + (n - right) + '</b><span>missed</span></div>' +
+      '<div><b>' + f.held + ' / ' + f.total + '</b><span>holding at 90 days</span></div></div>' +
+    (missedItems.length ? '<p class="tiny" style="max-width:52ch;margin:0 auto 4px">Coming back sooner: ' +
+      missedItems.slice(0, 6).map((i) => esc((lessonById(i.lesson) || {}).title || i.node)).filter((t, k, a) => a.indexOf(t) === k).join(', ') + '.</p>' : '') +
     '<div class="comeback"><div class="cb-k">Come back ' + whenLabel(when) + '</div>' +
       '<div class="cb-v">About ' + Math.max(1, dueThen) + ' item' + (dueThen === 1 ? '' : 's') + ' will be due. Coming back then is the part that turns this into retention — the gap is doing the work, not the session you just finished.</div></div>' +
-    '<div class="btnrow" style="justify-content:center"><button class="btn ghost sm" id="backtracks">Back to tracks</button></div></div>';
+    '<div class="btnrow" style="justify-content:center">' +
+      (missedItems.length ? '<button class="btn" id="redo">Review what I missed</button>' : '') +
+      '<button class="btn' + (missedItems.length ? ' ghost sm' : '') + '" id="another">Another session</button>' +
+      '<button class="btn ghost sm" id="backtracks">Back to tracks</button></div></div>';
   $('#backtracks').onclick = () => { view = { mode: 'tracks' }; renderLearn(); };
+  $('#another').onclick = () => startSession();
+  if ($('#redo')) $('#redo').onclick = () => {
+    session = { queue: missedItems, i: 0, answered: 0, right: 0, missed: {}, relearn: [], relearnCount: {}, startedAt: Date.now(),
+                confidence: null, phase: 'ask', chosen: null, correct: null, shown: Date.now() };
+    renderLearn();
+  };
+}
+
+/* ── lessons in a dialog ───────────────────────────────────────────────── */
+function lessonHtml(l) {
+  return '<div class="lessonbody">' + l.body.map((p) => '<p>' + md(p) + '</p>').join('') + '</div>';
+}
+function lessonsHtml(ids) {
+  return ids.map(lessonById).filter(Boolean).map((l) =>
+    '<h4 class="primerh">' + esc(l.title) + '</h4>' + lessonHtml(l)).join('');
+}
+/** The "Read the primer" buttons at the top of the three gates. */
+export function openPrimer(which) {
+  if (which === 'primer-a') {
+    openModal('Operator primer', lessonsHtml(['op-ladder', 'op-control', 'op-operator', 'op-downside', 'op-grit']));
+  } else if (which === 'primer-i') {
+    openModal('What IRR is, and what it hides', lessonsHtml(['core-npv', 'core-leverage', 'out-moic', 'out-dscr']));
+  } else {
+    const list = (arr) => '<div class="anchorlist">' + arr.map((c) =>
+      '<div><b>' + c.w.toFixed(1) + '&times;</b><span>' + esc(c.n) + (c.crit ? ' &mdash; <b style="color:var(--down)">critical</b>' : '') + '</span></div>').join('') + '</div>';
+    openModal('The Double Diamond',
+      '<div class="lessonbody">' +
+      '<p>Two scorecards, eight criteria each, every one scored 0 to 5. <b>Diamond I</b> asks whether the business is worth owning at any price. <b>Diamond II</b> asks whether this particular deal can be done on terms you can live with.</p>' +
+      '<p>Each diamond is a weighted score out of 100 and <b>each clears at 70</b>. Both must clear: a great business on impossible terms is not a deal, and a cheap deal on a dying business is not one either. That is why the verdict reads the two separately instead of averaging them.</p>' +
+      '<p>Five criteria are <b>critical</b>. A 0 or 1 on any of them is a hard stop rather than a low score, because those are the failures that most reliably destroy a small acquisition.</p>' +
+      '<p>Press <b>what these mean</b> beside any criterion to see what each score from 0 to 5 looks like.</p></div>' +
+      '<h4 class="primerh">Diamond I &mdash; the business</h4>' + list(CRIT_A) +
+      '<h4 class="primerh">Diamond II &mdash; the deal</h4>' + list(CRIT_B));
+  }
 }
