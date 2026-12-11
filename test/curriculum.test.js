@@ -1,5 +1,5 @@
 import { LESSONS, ITEMS, TRACKS, lessonById, lessonsByTrack, itemsForTrack } from '../src/data/curriculum.js';
-import { CELLS, GROUPS, DG_SAMPLE, scoreDiamond, grade } from '../src/data/diamond.js';
+import { CELLS, GROUPS, DG_SAMPLE, DG_CLASS, scoreDiamond, grade } from '../src/data/diamond.js';
 import { SC, SC_SAMPLE, scoreCard } from '../src/data/scorecard.js';
 import { ALL_FIELDS, OUTPUTS } from '../src/data/fields.js';
 import { QS, DIMS, SAMPLE, scoreAssessment } from '../src/data/questions.js';
@@ -51,8 +51,7 @@ ok('every lesson has at least one item', LESSONS.every((l) => ITEMS.some((i) => 
    LESSONS.filter((l) => !ITEMS.some((i) => i.lesson === l.id)).map((l) => l.id));
 
 console.log('— Double Diamond maths: the course spreadsheet, cell for cell —');
-const CLASS = scoreDiamond({ cust_conc: 9, cust_sust: 7, cust_power: 6.5, cust_planz: 9.5, comp_conc: 6, comp_sust: 5, comp_power: 5, comp_planz: 8,
-  team_conc: 9, team_sust: 10, team_power: 10, team_planz: 9, supp_conc: 9, supp_sust: 9, supp_power: 9, supp_planz: 9 });
+const CLASS = scoreDiamond(DG_CLASS);
 ok('class table: scores 32 / 24 / 38 / 36', CLASS.groups.map((g) => g.sum).join() === '32,24,38,36', CLASS.groups.map((g) => g.sum));
 ok('class table: 80% / 60% / 95% / 90%, grades B D A A', CLASS.groups.map((g) => Math.round(g.pct * 1000) / 10).join() === '80,60,95,90' &&
   CLASS.groups.map((g) => g.grade).join('') === 'BDAA', CLASS.groups.map((g) => g.grade));

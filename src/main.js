@@ -4,7 +4,7 @@ import { $, $$, esc, markScrollers } from './ui.js';
 import { state, loadLocal, saveLocal, connectCloud, disconnectCloud, activeCompany, ensureCompany, clearLearning, clearCompanies, queueProfilePush, flushNow } from './store.js';
 import { isConfigured, signInWithGoogle, signOutUser, watchAuth } from './firebase.js';
 import { initModal, openModal, closeModal } from './modal.js';
-import { DG_SAMPLE } from './data/diamond.js';
+import { DG_CLASS } from './data/diamond.js';
 import { SC_SAMPLE } from './data/scorecard.js';
 import { SAMPLE } from './data/questions.js';
 import { initAssess, renderQ, scoreA } from './views/assess.js';
@@ -155,7 +155,7 @@ async function handleAccountClick() {
 
 function boot() {
   initModal();
-  loadLocal({ g: DG_SAMPLE, s: SC_SAMPLE });
+  loadLocal({ g: DG_CLASS, s: SC_SAMPLE });
   applyTheme(state.prefs.theme || 'system');
 
   // Selecting a company re-renders everything that reads the active one.
@@ -216,7 +216,7 @@ function boot() {
   const clearS = () => { const p = ensureCompany(); p.s = {}; touchCompany(); renderAll(); };
   const fillA = () => { SAMPLE.forEach((v, i) => (state.assessment[i] = v)); saveLocal(); queueProfilePush(); renderAll(); };
   const clearA = () => { state.assessment = {}; saveLocal(); queueProfilePush(); renderAll(); };
-  const fillD = () => { const p = ensureCompany(); p.g = { ...DG_SAMPLE }; touchCompany(); renderAll(); };
+  const fillD = () => { const p = ensureCompany(); p.g = { ...DG_CLASS }; touchCompany(); renderAll(); };
   const clearD = () => { const p = ensureCompany(); p.g = {}; touchCompany(); renderAll(); };
   $('#afill').addEventListener('click', () => (nAns() ? ask('Replace your answers?', 'This overwrites the ' + nAns() + ' answers you have given with a sample profile.', 'Replace', fillA) : fillA()));
   $('#aclear').addEventListener('click', () => { if (nAns()) ask('Clear your answers?', 'This removes all ' + nAns() + ' of your assessment answers.', 'Clear answers', clearA); });
