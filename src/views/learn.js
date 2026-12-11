@@ -276,7 +276,9 @@ function bindQuizKeys() {
       const k = 'abcd'.indexOf(e.key.toLowerCase()), n = '1234'.indexOf(e.key), pick = k >= 0 ? k : n;
       const b = pick >= 0 && $('#qcard [data-opt="' + pick + '"]');
       if (b) { e.preventDefault(); b.click(); }
-    } else if (session.phase === 'feedback' && e.key === 'Enter' && t !== 'BUTTON') {
+    } else if (session.phase === 'feedback' && e.key === 'Enter') {
+      // Whatever has focus. After "Read the concept" closes, focus returns to that
+      // link, and letting Enter activate it would just reopen the dialog.
       e.preventDefault(); nextQuestion();
     }
   });
@@ -336,7 +338,8 @@ function drawItem(item) {
   if ($('#submitcloze')) {
     const go = () => answer(item, $('#clozein').value.trim());
     $('#submitcloze').onclick = go;
-    $('#clozein').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } };
+    // stopPropagation: the same Enter must not also reach the page handler and skip the feedback.
+    $('#clozein').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); go(); } };
     $('#clozein').focus();
   }
   if (done) {
@@ -376,7 +379,7 @@ function feedbackBlock(item) {
     (!good && item.format === 'cloze' ? '<div class="qz-ans">Answer: <b>' + esc(item.answers[0]) + '</b></div>' : '') +
     '<div>' + md(item.why) + '</div></div>' +
     '<div class="qz-next"><button class="btn" id="qnext">' + (last ? 'See my results' : 'Next question') + '</button>' +
-    '<span class="tiny">or press Enter</span></div>';
+    '<span class="tiny">or press ' + (/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? 'Return' : 'Enter') + '</span></div>';
 }
 
 function answer(item, value) {
