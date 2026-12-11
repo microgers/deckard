@@ -104,7 +104,7 @@ export function ddResultHtml(res, name) {
       '<div class="kicker" style="margin-bottom:4px">' + esc(name) + ' &middot; go forward?</div>' +
       '<b>' + (go ? 'YES' : 'NO') + '</b>' +
       '<p>' + (go
-        ? 'Total is at least ' + pc(GO_TOTAL) + ' and no group is below ' + pc(GO_LOWEST) + '.'
+        ? 'Total is at least ' + pc(GO_TOTAL) + ' and no pillar is below ' + pc(GO_LOWEST) + '.'
         : (res.total < GO_TOTAL ? 'Total is below ' + pc(GO_TOTAL) + '. ' : '') +
           (res.lowest < GO_LOWEST ? esc(res.lowestGroup) + ' is below ' + pc(GO_LOWEST) + '.' : '')) + '</p>' +
       '<div class="ddtl"><span><b>' + pc(res.total, 2) + '</b>Total</span>' +
@@ -123,7 +123,7 @@ function scoreD() {
   var res = scoreDiamond(p.g);
   if (!res.complete) {
     out.innerHTML = '<div class="note"><b>' + (res.of - res.n) + ' of 16 boxes still unscored.</b> ' +
-      'Go Forward appears when all sixteen are in. Each group gets its grade as soon as its four boxes are scored.</div>';
+      'Go Forward appears when all sixteen are in. Each pillar gets its grade as soon as its four boxes are scored.</div>';
     return;
   }
   // The weakest boxes, so a NO (or a narrow YES) says where to look.

@@ -79,7 +79,7 @@ const COURSES = [
   { id: 'scorecard', name: 'The Industry Scorecard', tag: 'Sixteen quick checks on a business and its industry.',
     points: ['What each of the sixteen checks looks for', 'Which ones to ask the owner and which to research', 'How the total and the score are worked out'] },
   { id: 'diamond', name: 'The Double Diamond', tag: 'Customers, competitors, team and suppliers.',
-    points: ['The four groups and the four questions asked of each', 'How boxes become grades, a Total and a Lowest', 'The rule that decides Go Forward: yes or no'] },
+    points: ['The four pillars and the four questions asked of each', 'How boxes become grades, a Total and a Lowest', 'The rule that decides Go Forward: yes or no'] },
   { id: 'model', name: 'Pricing a deal', tag: 'What to pay, and what you get back.',
     points: ['Every number you enter in the deal model', 'What IRR, MOIC and loan coverage tell you', 'How to stress a deal before you trust it'] },
   { id: 'operator', name: 'Are you an owner?', tag: 'What owning and running a business asks of you.',
@@ -110,7 +110,7 @@ function courseProgress(id) {
 const pbar = (v) => '<span class="cbar"><i style="width:' + Math.round(v * 100) + '%"></i></span>';
 function openCourse(id) {
   // Two courses are 3D walkthroughs: they open on their title page in the Flow panel.
-  const walk = { flow: ['flow', 'flow'], scorecard: ['sc', 'scwalk'] }[id];
+  const walk = { flow: ['flow', 'flow'], scorecard: ['sc', 'scwalk'], diamond: ['dd', 'ddwalk'] }[id];
   if (walk) {
     state.prefs.deck = walk[0];
     if (state.prefs[walk[1]]) state.prefs[walk[1]].on = false;

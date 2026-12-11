@@ -79,22 +79,22 @@ const CORE_LESSONS = [
 function criterionLessons() {
   const how = {
     id: 'dd-how', track: 'diamond', node: 'dd-how', title: 'How the Double Diamond works',
-    short: 'Four groups, four questions, one Go Forward answer',
+    short: 'Four pillars, four questions, one Go Forward answer',
     body: [
-      'The Double Diamond looks at the four groups a business depends on: **Customers, Competitors, Team and Suppliers**.',
-      'Each group is asked the same four questions. **Concentration**: does it depend on just one? **Sustainability**: will it last? **Power**: who has the leverage? **Plan Z**: what is the fallback if the worst happens?',
+      'The Double Diamond looks at the four pillars a business depends on: **Customers, Competitors, Team and Suppliers**.',
+      'Each pillar is asked the same four questions. **Concentration**: does it depend on just one? **Sustainability**: will it last? **Power**: who has the leverage? **Plan Z**: what is the fallback if the worst happens?',
       'That makes sixteen boxes. Score each from **0 to 10**, half points allowed, where 10 is the best case for you as the buyer.',
-      'Each group adds up to a score out of 40, a percentage, and a letter grade: **A** at 90% or more, **B** at 80%, **C** at 70%, **D** at 60%, and **F** below that.',
-      '**Total** is all sixteen boxes added together, divided by 160. **Lowest** is the weakest group\'s percentage.',
-      '**Go Forward is YES only when Total is at least 80% and Lowest is at least 60%.** One failing group stops the deal even when the average looks strong, because a business can be sunk by its weakest side.'
+      'Each pillar adds up to a score out of 40, a percentage, and a letter grade: **A** at 90% or more, **B** at 80%, **C** at 70%, **D** at 60%, and **F** below that.',
+      '**Total** is all sixteen boxes added together, divided by 160. **Lowest** is the weakest pillar\'s percentage.',
+      '**Go Forward is YES only when Total is at least 80% and Lowest is at least 60%.** One failing pillar stops the deal even when the average looks strong, because a business can be sunk by its weakest side.'
     ]
   };
   const rows = ROWS.map((r) => ({
     id: 'row-' + r.k, track: 'diamond', node: 'row-' + r.k, title: r.n,
-    short: 'One of the four questions asked of every group',
+    short: 'One of the four questions asked of every pillar',
     body: [
       '**' + r.n + '.** ' + r.d,
-      'The same question is asked four times, once for each group: ' + GROUPS.map((g) => g.n.toLowerCase()).join(', ') + '.'
+      'The same question is asked four times, once for each pillar: ' + GROUPS.map((g) => g.n.toLowerCase()).join(', ') + '.'
     ].concat(CELLS.filter((c) => c.r === r.k).map((c) => '**' + groupOf(c.g).n + ':** ' + c.q))
   }));
   return [how].concat(rows, CELLS.map((c) => ({
@@ -189,23 +189,6 @@ function shuffleStable(arr, seed) {
     [a[i], a[j]] = [a[j], a[i]];
   }
   return a;
-}
-
-/** Scenario → which box of the Double Diamond it belongs in. The other three
- *  options are the remaining questions for the same group, which is exactly
- *  where learners mix them up. */
-function criterionScenarioItems() {
-  return CELLS.map((c) => {
-    const names = cellsOf(c.g).map((x) => rowOf(x.r).n);
-    const options = shuffleStable(names, c.k + 'opt');
-    const right = rowOf(c.r).n;
-    return {
-      id: 'sc-' + c.k, type: 'criterion', node: c.k, lesson: 'cell-' + c.k, format: 'mc',
-      q: c.scenario + '\n\nThis is about **' + groupOf(c.g).n + '**. Which of the four questions does it answer?',
-      options, answer: options.indexOf(right),
-      why: right + ' — ' + rowOf(c.r).d + ' For ' + groupOf(c.g).n.toLowerCase() + ' the question is: ' + c.q
-    };
-  });
 }
 
 const AUTHORED = [
@@ -330,34 +313,100 @@ const AUTHORED = [
   why:'Runway is buildable in a way temperament largely is not — and it is also the capacity least safe to ignore, because it decides what you are willing to do in a bad quarter.'},
 
  /* ── Double Diamond and Scorecard mechanics ──────────────────────────────────────────────── */
- {id:'a-go-total', type:'definition', node:'dd-go', lesson:'dd-how', format:'mc',
-  q:'Go Forward is YES only when the Total is at least ______ percent and no group is too weak.', options:['80', '60', '70', '90'], answer:0,
-  why:'80%. Total is all sixteen boxes added together and divided by 160. A YES also needs the Lowest group to be at least 60%.'},
- {id:'a-go-lowest', type:'definition', node:'dd-low', lesson:'dd-how', format:'mc',
-  q:'Even with a strong Total, Go Forward is NO if the lowest group scores under ______ percent.', options:['60', '50', '70', '80'], answer:0,
-  why:'60%. The Lowest rule exists because a business can be sunk by its weakest side: great customers do not help if the only supplier can cut you off.'},
- {id:'a-go-case', type:'concept', node:'dd-case', lesson:'dd-how', format:'mc',
+ /* ── Double Diamond: score the situation ─────────────────────────────── */
+ {id:'dd-cust_conc', type:'criterion', node:'dd-cust_conc', lesson:'cell-cust_conc', format:'mc',
+  q:'A landscaping company bills $2.1M a year, and one property manager accounts for $780k of it.\n\nWhich box does this affect, and how would you score it?',
+  options:['Customers · Concentration · low score', 'Customers · Concentration · high score', 'Customers · Plan Z · high score', 'Suppliers · Concentration · low score'], answer:0,
+  why:'More than a third of revenue from one customer means revenue is stuck in a few hands, so Customers · Concentration scores low.'},
+ {id:'dd-cust_sust', type:'criterion', node:'dd-cust_sust', lesson:'cell-cust_sust', format:'mc',
+  q:'A pest-control company has 1,150 of its 1,400 homes on quarterly plans that renew automatically and bill a card on file.\n\nWhich box does this affect, and how would you score it?',
+  options:['Customers · Sustainability · high score', 'Customers · Sustainability · low score', 'Customers · Concentration · low score', 'Team · Sustainability · high score'], answer:0,
+  why:'Plans that renew on their own keep customers buying year after year, so Customers · Sustainability scores high.'},
+ {id:'dd-cust_power', type:'criterion', node:'dd-cust_power', lesson:'cell-cust_power', format:'mc',
+  q:'A bakery raises prices for every customer each January and has not lost an account over it in three years.\n\nWhich box does this affect, and how would you score it?',
+  options:['Customers · Power · high score', 'Customers · Power · low score', 'Suppliers · Power · high score', 'Competitors · Concentration · high score'], answer:0,
+  why:'Customers accept price increases and stay, so you hold the leverage: Customers · Power scores high.'},
+ {id:'dd-cust_planz', type:'criterion', node:'dd-cust_planz', lesson:'cell-cust_planz', format:'mc',
+  q:'A cleaning company turns away twenty inbound requests a month and keeps a waiting list of offices that want service.\n\nWhich box does this affect, and how would you score it?',
+  options:['Customers · Plan Z · high score', 'Customers · Plan Z · low score', 'Team · Plan Z · high score', 'Competitors · Power · low score'], answer:0,
+  why:'If big customers left, the waiting list could replace them fast. That is a strong fallback, so Customers · Plan Z scores high.'},
+ {id:'dd-comp_conc', type:'criterion', node:'dd-comp_conc', lesson:'cell-comp_conc', format:'mc',
+  q:'In its metro area a septic company competes with about forty owner-operators, none with more than five trucks.\n\nWhich box does this affect, and how would you score it?',
+  options:['Competitors · Concentration · high score', 'Competitors · Concentration · low score', 'Customers · Concentration · low score', 'Team · Concentration · high score'], answer:0,
+  why:'Competition spread across many small players, with no giant, means Competitors · Concentration scores high.'},
+ {id:'dd-comp_sust', type:'criterion', node:'dd-comp_sust', lesson:'cell-comp_sust', format:'mc',
+  q:'A medical-waste hauler holds one of only four state permits issued in its region.\n\nWhich box does this affect, and how would you score it?',
+  options:['Competitors · Sustainability · high score', 'Competitors · Sustainability · low score', 'Suppliers · Sustainability · low score', 'Customers · Power · low score'], answer:0,
+  why:'A permit that is hard to get keeps competitors at bay for years, so Competitors · Sustainability scores high.'},
+ {id:'dd-comp_power', type:'criterion', node:'dd-comp_power', lesson:'cell-comp_power', format:'mc',
+  q:'A competitor priced 8% lower for one quarter, and the business lost a third of its accounts.\n\nWhich box does this affect, and how would you score it?',
+  options:['Competitors · Power · low score', 'Competitors · Power · high score', 'Suppliers · Power · low score', 'Team · Sustainability · low score'], answer:0,
+  why:'Customers left over a small price cut, so competitors hold the leverage: Competitors · Power scores low.'},
+ {id:'dd-comp_planz', type:'criterion', node:'dd-comp_planz', lesson:'cell-comp_planz', format:'mc',
+  q:'A national chain is opening nearby, and the business has already moved its top sixty accounts onto three-year agreements.\n\nWhich box does this affect, and how would you score it?',
+  options:['Competitors · Plan Z · high score', 'Competitors · Plan Z · low score', 'Suppliers · Plan Z · high score', 'Team · Concentration · low score'], answer:0,
+  why:'The best customers are locked in before the new competitor arrives. That is a ready fallback, so Competitors · Plan Z scores high.'},
+ {id:'dd-team_conc', type:'criterion', node:'dd-team_conc', lesson:'cell-team_conc', format:'mc',
+  q:'The owner personally prices every bid over $15k from judgment he has never written down.\n\nWhich box does this affect, and how would you score it?',
+  options:['Team · Concentration · low score', 'Team · Concentration · high score', 'Customers · Concentration · low score', 'Suppliers · Power · low score'], answer:0,
+  why:'Key know-how lives in one person, which is key person risk, so Team · Concentration scores low.'},
+ {id:'dd-team_sust', type:'criterion', node:'dd-team_sust', lesson:'cell-team_sust', format:'mc',
+  q:'The foreman of eleven years has signed a two-year retention bonus that starts at closing.\n\nWhich box does this affect, and how would you score it?',
+  options:['Team · Sustainability · high score', 'Team · Sustainability · low score', 'Customers · Sustainability · high score', 'Competitors · Plan Z · low score'], answer:0,
+  why:'A long-tenured key person with a reason to stay after the sale makes the team durable, so Team · Sustainability scores high.'},
+ {id:'dd-team_power', type:'criterion', node:'dd-team_power', lesson:'cell-team_power', format:'mc',
+  q:'The lead salesperson has no agreement in place, and the three largest accounts call her cell directly.\n\nWhich box does this affect, and how would you score it?',
+  options:['Team · Power · low score', 'Team · Power · high score', 'Suppliers · Power · low score', 'Competitors · Concentration · high score'], answer:0,
+  why:'She could walk out with the biggest customers, so she holds the leverage: Team · Power scores low.'},
+ {id:'dd-team_planz', type:'criterion', node:'dd-team_planz', lesson:'cell-team_planz', format:'mc',
+  q:'Every route has two drivers trained on it, and the office manager’s tasks are written down step by step.\n\nWhich box does this affect, and how would you score it?',
+  options:['Team · Plan Z · high score', 'Team · Plan Z · low score', 'Customers · Plan Z · high score', 'Suppliers · Concentration · low score'], answer:0,
+  why:'If someone quit, a trained backup or written steps could cover the work next morning, so Team · Plan Z scores high.'},
+ {id:'dd-supp_conc', type:'criterion', node:'dd-supp_conc', lesson:'cell-supp_conc', format:'mc',
+  q:'The business buys one patented chemical from a single manufacturer, and there is no licensed alternative.\n\nWhich box does this affect, and how would you score it?',
+  options:['Suppliers · Concentration · low score', 'Suppliers · Concentration · high score', 'Customers · Concentration · low score', 'Team · Power · low score'], answer:0,
+  why:'Depending on a single source with no alternative is a single point of failure, so Suppliers · Concentration scores low.'},
+ {id:'dd-supp_sust', type:'criterion', node:'dd-supp_sust', lesson:'cell-supp_sust', format:'mc',
+  q:'Its main material has had three shortages in two years, each one doubling the price for months.\n\nWhich box does this affect, and how would you score it?',
+  options:['Suppliers · Sustainability · low score', 'Suppliers · Sustainability · high score', 'Competitors · Sustainability · low score', 'Customers · Power · high score'], answer:0,
+  why:'Supply that keeps running short or spiking in price will not hold up over time, so Suppliers · Sustainability scores low.'},
+ {id:'dd-supp_power', type:'criterion', node:'dd-supp_power', lesson:'cell-supp_power', format:'mc',
+  q:'The business is its distributor’s largest account in the state and renegotiates pricing every year.\n\nWhich box does this affect, and how would you score it?',
+  options:['Suppliers · Power · high score', 'Suppliers · Power · low score', 'Customers · Power · low score', 'Team · Plan Z · high score'], answer:0,
+  why:'The supplier needs this account, so the business holds the leverage: Suppliers · Power scores high.'},
+ {id:'dd-supp_planz', type:'criterion', node:'dd-supp_planz', lesson:'cell-supp_planz', format:'mc',
+  q:'A second supplier is already approved and gets ten percent of orders so the account stays active.\n\nWhich box does this affect, and how would you score it?',
+  options:['Suppliers · Plan Z · high score', 'Suppliers · Plan Z · low score', 'Team · Plan Z · high score', 'Competitors · Power · low score'], answer:0,
+  why:'If the main supplier cut you off, the backup is already set up, so Suppliers · Plan Z scores high.'},
+ /* ── Double Diamond: the big picture ─────────────────────────────────── */
+ {id:'dd-what', type:'concept', node:'dd-what', lesson:'dd-how', format:'mc',
+  q:'How is the Double Diamond different from the Industry Scorecard?',
+  options:['It is the deeper grade of one target, looking for the pillar that could break the deal', 'It is the quick filter you use to compare industries', 'It replaces the deal model and sets the price', 'It only scores the industry, not the business'], answer:0,
+  why:'The scorecard is the quick, early filter. The Double Diamond is the deeper evaluation of a target you are serious about, pillar by pillar.'},
+ {id:'dd-go', type:'concept', node:'dd-go', lesson:'dd-how', format:'mc',
+  q:'When is Go Forward YES?',
+  options:['When the Total is 80%+ and the lowest pillar is 60%+', 'When the Total is 80%+, whatever the pillars score', 'When every pillar earns an A', 'When the Total is 60%+ and no pillar gets an F'], answer:0,
+  why:'Both tests must pass: Total at least 80% and the Lowest pillar at least 60%. One weak pillar can sink a deal even when the average looks strong.'},
+ {id:'a-go-case', type:'concept', node:'a-go-case', lesson:'dd-how', format:'mc',
   q:'Customers 95%, Competitors 90%, Team 90%, Suppliers 55%. The Total is 82.5%. Go Forward?',
-  options:['NO — Suppliers is below 60%','YES — the Total is above 80%','YES — three of four groups are A grades','NO — the Total has to be above 90%'], answer:0,
-  why:'Both tests must pass. The Total clears 80%, but the Lowest group, Suppliers at 55%, is under 60%, so the answer is NO until that side is fixed or explained.'},
- {id:'a-grade', type:'concept', node:'dd-grade', lesson:'dd-how', format:'mc',
-  q:'A group scores 31.5 out of 40. What is its percentage and grade?',
-  options:['78.75% — C','78.75% — B','31.5% — F','63% — D'], answer:0,
-  why:'31.5 ÷ 40 = 78.75%. Grades are A at 90% or more, B at 80%, C at 70%, D at 60%, and F below that, so 78.75% is a C.'},
- {id:'a-planz', type:'definition', node:'dd-planz', lesson:'row-planz', format:'mc',
-  q:'The fourth question asked of every group, “if the worst happens here, what is your fallback?”, is called Plan ______.', options:['Z', 'B', 'X', 'Exit'], answer:0,
-  why:'Plan Z. It is the fallback for the worst case: how you would replace lost customers, respond to a new competitor, cover for a key employee, or switch suppliers.'},
- {id:'a-groups', type:'definition', node:'dd-groups', lesson:'row-conc', format:'mc',
-  q:'The Double Diamond scores four groups: customers, competitors, team and ______.', options:['suppliers', 'lenders', 'investors', 'regulators'], answer:0,
-  why:'Suppliers. The four groups are the outside and inside parties a business depends on: who pays it, who competes with it, who works in it, and who it buys from.'},
- {id:'a-row-sust', type:'concept', node:'dd-sust', lesson:'row-sust', format:'mc',
-  q:'Which of the four questions asks whether something will last for years?',
-  options:['Sustainability','Concentration','Power','Plan Z'], answer:0,
-  why:'Sustainability. Concentration asks whether you depend on just one, Power asks who has the leverage, and Plan Z asks for the fallback.'},
- {id:'a-row-power', type:'concept', node:'dd-power', lesson:'row-power', format:'mc',
-  q:'A supplier can raise prices whenever it likes and the business has to accept. Which question scores low?',
-  options:['Power','Concentration','Sustainability','Plan Z'], answer:0,
-  why:'Power. It asks who holds the leverage. Here the supplier does, so Suppliers · Power gets a low score.'},
+  options:['NO: Suppliers is below 60%', 'YES: the Total is above 80%', 'YES: three of four pillars are A grades', 'NO: the Total has to be above 90%'], answer:0,
+  why:'The Total clears 80%, but the Lowest pillar, Suppliers at 55%, is under 60%. So the answer is NO until that pillar is fixed or explained.'},
+ {id:'dd-conc', type:'concept', node:'dd-conc', lesson:'row-conc', format:'mc',
+  q:'In the Double Diamond, what earns a high Concentration score?',
+  options:['The pillar is spread out: no single customer, person or supplier it depends on', 'The business focuses on one strong partner', 'Most revenue comes from your best customers', 'One or two giants lead the market'], answer:0,
+  why:'More spread means safer, and a higher score. Concentration is the risk of depending on one customer, one person or one supplier.'},
+ {id:'dd-sust', type:'concept', node:'dd-sust', lesson:'row-sust', format:'mc',
+  q:'Sustainability asks whether a pillar will hold up over time. Which fact supports a high Team · Sustainability score?',
+  options:['Key employees average nine years at the company and have retention bonuses', 'The work is spread across twelve people', 'Employees cannot take customers with them', 'Every role has a trained backup'], answer:0,
+  why:'Sustainability is about lasting: a long-tenured team with reasons to stay after the sale. The other facts answer Concentration, Power and Plan Z.'},
+ {id:'dd-power', type:'concept', node:'dd-power', lesson:'row-power', format:'mc',
+  q:'When do you hold the Power over a supplier?',
+  options:['When you are an important account to a supplier that has real competitors', 'When the supplier is the only one that makes what you need', 'When the supplier sets prices once a year', 'When you buy from the supplier every week'], answer:0,
+  why:'Power goes to the side that needs the other less. Being a meaningful customer to a supplier with competitors lets you negotiate.'},
+ {id:'dd-planz', type:'concept', node:'dd-planz', lesson:'row-planz', format:'mc',
+  q:'Why does the Double Diamond score Plan Z for every pillar?',
+  options:['Diligence can turn up a bad surprise, so you need a fallback ready for each pillar', 'To estimate what you could sell the business for', 'To decide how big the bank loan can be', 'To grade whether the seller is honest'], answer:0,
+  why:'Plan Z is your worst-case fallback. Diligence can force you to rethink a deal, so you plan for it, and a strong Plan Z is part of your downside protection.'},
  /* ── Industry Scorecard: score the situation ───────────────────────────── */
  {id:'cs-custconc', type:'criterion', node:'card-custconc-s', lesson:'card-custconc', format:'mc',
   q:'A landscaping company does 45% of its sales with one property manager.\n\nWhich check does this affect, and how would you score it?',
@@ -490,7 +539,7 @@ const AUTHORED_MIXED = AUTHORED.map((it) => {
   return { ...it, options, answer: options.indexOf(right) };
 });
 
-export const ITEMS = [].concat(criterionScenarioItems(), AUTHORED_MIXED);
+export const ITEMS = AUTHORED_MIXED.slice();
 
 export function itemsForLesson(id) { return ITEMS.filter((i) => i.lesson === id); }
 export function itemsForTrack(track) {

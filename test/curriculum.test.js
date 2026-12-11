@@ -41,7 +41,7 @@ ok('every cloze prompt actually has a blank', cloze.every((i) => i.q.includes('_
    cloze.filter((i) => !i.q.includes('______')).map((i) => i.id));
 
 console.log('— distractor quality: MC options must be competitive —');
-const scen = ITEMS.filter((i) => i.id.startsWith('sc-'));
+const scen = ITEMS.filter((i) => /^dd-(cust|comp|team|supp)_/.test(i.id));
 ok('all 16 Diamond boxes get a scenario item', scen.length === 16, scen.length);
 ok('the correct option is not always in the same slot',
    new Set(scen.map((i) => i.answer)).size >= 3, Array.from(new Set(scen.map((i) => i.answer))));
