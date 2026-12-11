@@ -32,7 +32,7 @@ export function renderHome() {
     '<div class="sectitle">How it works</div>' +
     '<div class="hm-steps">' +
       '<button class="hm-step" data-go="companies">' +
-        '<div class="hm-vis"><span class="hm-input">Cascade Septic &amp; Drain<b>+</b></span></div>' +
+        '<div class="hm-vis"><span class="hm-input"><span style="color:var(--tx3)">Company name</span><b>+</b></span></div>' +
         '<h3>Add a company</h3><p>Name the business you&rsquo;re looking at.</p></button>' +
       '<button class="hm-step" data-go="dd">' +
         '<div class="hm-vis"><span class="hm-dots">' + DOTS + '</span></div>' +
@@ -45,7 +45,6 @@ export function renderHome() {
     '<section class="hm-answer">' +
       '<div><h2>Get a clear answer.</h2><p>Buy it, or walk away. And the most you should pay.</p></div>' +
       '<div class="hm-verdict" aria-label="Example result">' +
-        '<span class="hm-tag">Example</span>' +
         '<b class="hm-go">Go forward</b>' +
         '<div class="hm-nums"><span><b>83%</b>Diamond</span><span><b>79%</b>Scorecard</span><span><b>28%</b>Return</span></div>' +
       '</div>' +
