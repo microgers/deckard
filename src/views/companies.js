@@ -4,6 +4,7 @@
  * the same companies in a narrow column; this is the full-width history, and it
  * is where "All companies" leads.
  */
+import { art } from '../art.js';
 import { $, esc, pct } from '../ui.js';
 import { state, SEED_ID } from '../store.js';
 import { projMetrics } from './metrics.js';
@@ -26,7 +27,7 @@ export function renderCompanies() {
   let h = '<div class="co-head"><p class="tiny">' + ids.length + (ids.length === 1 ? ' company' : ' companies') +
     (ready ? ' &middot; ' + ready + ' with a finished report' : '') + '</p>' +
     '<button class="btn" id="conew">+ New company</button></div>';
-  if (!ids.length) h += '<div class="empty">No companies yet. Add the first one to start rating it.</div>';
+  if (!ids.length) h += '<div class="empty">No companies yet. Add the first one to start rating it.<div class="co-emptyart">' + art('shop') + '</div></div>';
   h += '<div class="co-grid">' + ids.map((id) => {
     const p = state.companies[id], mm = projMetrics(p), sp = stageProgress(p);
     const irrCls = mm.irr == null ? '' : mm.irr < 0 ? ' down' : mm.irr < 0.15 ? ' warn' : ' up';

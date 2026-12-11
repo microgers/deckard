@@ -1,3 +1,4 @@
+import { art } from './art.js';
 import './styles.css';
 import { $, $$, esc, markScrollers } from './ui.js';
 import { state, loadLocal, saveLocal, connectCloud, disconnectCloud, activeCompany, ensureCompany, clearLearning, clearCompanies, queueProfilePush, flushNow } from './store.js';
@@ -177,6 +178,7 @@ function boot() {
   initScorecard({ onChange: refreshDependents, nav: go });
   initModel({ onChange: refreshDependents, nav: go });
 
+  $$('[data-art]').forEach((e) => { e.innerHTML = art(e.dataset.art); });
   $$('[data-go]').forEach((b) => b.addEventListener('click', () => go(b.dataset.go)));
   // The Rate sub-tabs are re-rendered whenever a score changes, so they are
   // handled by delegation instead of per-button listeners.

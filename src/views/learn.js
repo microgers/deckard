@@ -13,6 +13,7 @@ import { TRACKS, LESSONS, ITEMS, lessonsByTrack, lessonById, itemsForLesson, ite
 import { newCard, review, autoGrade, isDue, buildSession, retentionForecast, GRADE } from '../srs.js';
 import { state, saveLocal, queueSrsPush, queueProfilePush, logReview, flushNow } from '../store.js';
 import { FLOW } from '../data/flow.js';
+import { art } from '../art.js';
 import { SC } from '../data/scorecard.js';
 import { openModal } from '../modal.js';
 
@@ -59,25 +60,6 @@ const STATUS_LABEL = { new: 'Not started', learning: 'Learning', known: 'Holding
    Each track is presented as a course: a picture, a one-line promise, what you
    will learn, its lessons in order and a quiz. Progress counts two things a
    learner can actually do: open a lesson, and answer one of its questions. */
-const ART = {
-  flow: '<path d="M20 112c40 0 40-34 80-34s40 34 80 34 40-60 80-60 30 20 40 20" fill="none" stroke="var(--brand)" stroke-width="5" stroke-linecap="round"/>' +
-        '<circle cx="20" cy="112" r="9" fill="var(--brand)"/><circle cx="100" cy="78" r="7" fill="var(--raise)" stroke="var(--brand)" stroke-width="4"/>' +
-        '<circle cx="180" cy="112" r="7" fill="var(--raise)" stroke="var(--brand)" stroke-width="4"/><circle cx="260" cy="52" r="7" fill="var(--raise)" stroke="var(--brand)" stroke-width="4"/>' +
-        '<path d="M292 40v34M292 40l20 8-20 8" fill="var(--up)" stroke="var(--up)" stroke-width="3" stroke-linejoin="round"/>',
-  core: '<circle cx="92" cy="80" r="42" fill="none" stroke="var(--brand)" stroke-width="5"/><path d="M92 54v52M104 66c-3-5-8-7-13-7-8 0-13 4-13 10 0 14 27 6 27 20 0 6-6 10-14 10-6 0-11-3-14-8" fill="none" stroke="var(--brand)" stroke-width="5" stroke-linecap="round"/>' +
-        '<rect x="170" y="88" width="24" height="34" rx="5" fill="var(--line2)"/><rect x="204" y="66" width="24" height="56" rx="5" fill="var(--warn)"/><rect x="238" y="40" width="24" height="82" rx="5" fill="var(--up)"/>',
-  operator: '<circle cx="110" cy="54" r="20" fill="none" stroke="var(--brand)" stroke-width="5"/><path d="M74 124c0-22 16-36 36-36s36 14 36 36" fill="none" stroke="var(--brand)" stroke-width="5" stroke-linecap="round"/>' +
-        '<path d="M196 122h70M196 98h56M196 74h42M196 50h28" stroke="var(--line2)" stroke-width="9" stroke-linecap="round"/><path d="M196 50h28" stroke="var(--up)" stroke-width="9" stroke-linecap="round"/>',
-  diamond: '<path d="M112 28l48 52-48 52-48-52Z" fill="none" stroke="var(--brand)" stroke-width="5" stroke-linejoin="round"/><path d="M208 28l48 52-48 52-48-52Z" fill="var(--up)" opacity=".9"/>' +
-        '<path d="M88 80h48M112 54v52" stroke="var(--brand)" stroke-width="3" opacity=".5"/>',
-  scorecard: '<rect x="96" y="22" width="128" height="116" rx="12" fill="none" stroke="var(--brand)" stroke-width="5"/>' +
-        '<path d="M116 54l8 8 14-16M116 86l8 8 14-16M116 118l8 8 14-16" fill="none" stroke="var(--up)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>' +
-        '<path d="M154 56h50M154 88h50M154 120h34" stroke="var(--line2)" stroke-width="7" stroke-linecap="round"/>',
-  model: '<path d="M40 126h240" stroke="var(--line2)" stroke-width="4" stroke-linecap="round"/><path d="M48 110l56-22 48 10 58-44 62-22" fill="none" stroke="var(--up)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>' +
-        '<circle cx="272" cy="32" r="9" fill="var(--up)"/><path d="M48 126v-16M104 126V88M152 126V98M210 126V54" stroke="var(--line2)" stroke-width="3" stroke-dasharray="4 5"/>'
-};
-const art = (k) => '<svg viewBox="0 0 320 160" role="img" aria-hidden="true">' + ART[k] + '</svg>';
-
 const COURSES = [
   { id: 'flow', name: 'Start here: the ETA flow', tag: 'How buying a business works, start to finish.',
     points: ['The 18 steps from choosing a path to running the business', 'What an NDA, an LOI and due diligence are', 'Where the scorecards and the deal model fit'] },

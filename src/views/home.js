@@ -3,6 +3,7 @@
  * someone who has never bought a business. It carries no account state: the
  * user's companies live on the Companies page and in the rail.
  */
+import { art, journey } from '../art.js';
 import { $ } from '../ui.js';
 import { state, SEED_ID } from '../store.js';
 
@@ -19,7 +20,7 @@ export function renderHome() {
   const box = $('#homeintro'); if (!box) return;
   const hasExample = !!state.companies[SEED_ID];
   box.innerHTML =
-    '<section class="hm-hero">' +
+    '<section class="hm-hero"><div>' +
       '<div class="kicker"><span class="dotb"></span>Buying a small business</div>' +
       '<h1 class="hm-h1">Should you <span>buy it?</span></h1>' +
       '<p class="hm-sub">Deckard tells you if a business is worth buying, and what to pay.</p>' +
@@ -27,18 +28,20 @@ export function renderHome() {
         '<button class="btn hm-cta" id="hmadd">Rate a company</button>' +
         (hasExample ? '<button class="btn ghost hm-cta" id="hmex">See an example</button>' : '') +
       '</div>' +
-    '</section>' +
+    '</div><div class="hm-heroart">' + art('shop') + '</div></section>' +
+
+    '<div class="hm-jr">' + journey() + '</div>' +
 
     '<div class="sectitle">How it works</div>' +
     '<div class="hm-steps">' +
       '<button class="hm-step" data-go="companies">' +
-        '<div class="hm-vis"><span class="hm-input"><span style="color:var(--tx3)">Company name</span><b>+</b></span></div>' +
+        '<div class="hm-vis hm-art">' + art('companies') + '</div>' +
         '<h3>Add a company</h3><p>Name the business you&rsquo;re looking at.</p></button>' +
       '<button class="hm-step" data-go="dd">' +
-        '<div class="hm-vis"><span class="hm-dots">' + DOTS + '</span></div>' +
+        '<div class="hm-vis hm-art">' + art('diamond') + '</div>' +
         '<h3>Score it</h3><p>Customers, competitors, team, suppliers.</p></button>' +
       '<button class="hm-step" data-go="irr">' +
-        '<div class="hm-vis hm-chart">' + CHART + '<b>28%<small>a year</small></b></div>' +
+        '<div class="hm-vis hm-art">' + art('model') + '</div>' +
         '<h3>Price it</h3><p>Enter the numbers. See your return.</p></button>' +
     '</div>' +
 
