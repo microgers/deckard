@@ -23,7 +23,7 @@
 import { $, esc } from '../ui.js';
 import { state, activeCompany } from '../store.js';
 import { stageProgress } from '../progress.js';
-import { CRIT_A, CRIT_B, aggregate } from '../data/criteria.js';
+import { projMetrics } from './metrics.js';
 
 let nav = () => {};
 export function initHub(opts = {}) { nav = opts.nav || nav; }
@@ -72,22 +72,30 @@ export function renderHub() {
     '<div class="btnrow" style="margin:0 0 14px"><button class="btn ghost sm" id="hubback">&larr; All companies</button></div>' +
     '<div class="kicker"><span class="dotb"></span>Company' + (updated ? ' &middot; updated ' + esc(updated) : '') + '</div>' +
     '<h1 class="big hubname">' + esc(p.name) + '</h1>' +
-    '<p class="lede">Three stages, in the order that saves you money. Work them at your own pace &mdash; everything here is saved as you go.</p>' +
+    '<p class="lede">Use these in any order. Everything is saved as you go.</p>' +
     '</div>';
 
-  h += '<div class="sectitle">Stages</div><div class="hublist">';
+  h += '<div class="sectitle">Tools</div><div class="hublist">';
 
   /* ── Diamond ─────────────────────────────────────────────────────────────
      Purely derived: p.d holds a key only where a human pressed a scoring dot.
      At 16/16 the row stops counting and starts reporting — the two aggregate
      scores are the answer the counting was working towards. */
+  var mmH = projMetrics(p);
+  var cDone = sp.scorecard.done;
+  h += stageRow('hubsc', cDone ? MARK.done : sp.scorecard.n ? MARK.part : MARK.none,
+    'Industry Scorecard',
+    cDone ? 'All ' + sp.scorecard.of + ' scored' : sp.scorecard.n + ' of ' + sp.scorecard.of + ' scored',
+    cDone ? (mmH.sc.pct * 100).toFixed(0) + '%' : sp.scorecard.n ? sp.scorecard.n + ' / ' + sp.scorecard.of : '&mdash;',
+    cDone ? 'var(--up)' : sp.scorecard.n ? 'var(--warn)' : 'var(--tx3)');
+
   var dDone = sp.diamond.done;
   h += stageRow('hubdd', dDone ? MARK.done : sp.diamond.n ? MARK.part : MARK.none,
     'The Double Diamond',
-    dDone ? 'All ' + sp.diamond.of + ' scored' : sp.diamond.n + ' of ' + sp.diamond.of + ' scored',
-    dDone ? Math.round(aggregate(CRIT_A, p.d)) + ' / ' + Math.round(aggregate(CRIT_B, p.d))
-          : sp.diamond.n ? sp.diamond.n + ' / ' + sp.diamond.of : '&mdash;',
-    dDone ? 'var(--up)' : sp.diamond.n ? 'var(--warn)' : 'var(--tx3)');
+    dDone ? 'Go forward: ' + (mmH.dd.go ? 'YES' : 'NO') + ' &middot; total ' + (mmH.dd.total * 100).toFixed(1) + '%'
+          : sp.diamond.n + ' of ' + sp.diamond.of + ' scored',
+    dDone ? (mmH.dd.go ? 'YES' : 'NO') : sp.diamond.n ? sp.diamond.n + ' / ' + sp.diamond.of : '&mdash;',
+    dDone ? (mmH.dd.go ? 'var(--up)' : 'var(--down)') : sp.diamond.n ? 'var(--warn)' : 'var(--tx3)');
 
   /* ── Model ───────────────────────────────────────────────────────────────
      "Reviewed", never "changed": the inputs are pre-filled, so a user who drags
@@ -108,11 +116,11 @@ export function renderHub() {
      back value from partial work, and a locked row would be the app deciding the
      user has not earned a look at their own scores. When there is nothing in it
      yet the row says so plainly instead of pretending to be a gate. */
-  var anyWork = sp.diamond.n > 0 || sp.model.n > 0 || mDone;
+  var anyWork = sp.diamond.n > 0 || sp.scorecard.n > 0 || sp.model.n > 0 || mDone;
   var rReady = dDone && mDone;
   h += stageRow('hubreport', rReady ? MARK.done : anyWork ? MARK.part : MARK.none,
     'Report',
-    rReady ? 'The verdict, the sixteen scores and the full deal model.'
+    rReady ? 'Go Forward, both scorecards and the full deal model.'
            : anyWork ? 'Partial &mdash; shows what you have so far, marked incomplete.'
                      : 'Nothing to report yet.',
     rReady ? 'Ready' : anyWork ? 'Partial' : '&mdash;',
@@ -123,7 +131,7 @@ export function renderHub() {
   /* ── continue ───────────────────────────────────────────────────────────── */
   var contLabel = sp.next === 'report'
     ? 'Open the report'
-    : (!sp.diamond.n && !sp.model.n && !mDone) ? 'Score the Diamond' : 'Continue where I left off';
+    : (!sp.diamond.n && !sp.model.n && !mDone) ? 'Score the Double Diamond' : 'Continue where I left off';
   h += '<div class="btnrow hubcontinue" id="hubcontinue">' +
     '<button class="btn hubgo" id="hubnext">' + contLabel + '</button></div>';
 
@@ -132,6 +140,7 @@ export function renderHub() {
 
   var back = $('#hubback'); if (back) back.onclick = function () { nav('companies'); };
   var dd = $('#hubdd'); if (dd) dd.onclick = function () { nav('dd'); };
+  var scb = $('#hubsc'); if (scb) scb.onclick = function () { nav('sc'); };
   var irr = $('#hubirr'); if (irr) irr.onclick = function () { nav('irr'); };
   var rp = $('#hubreport'); if (rp) rp.onclick = function () { nav('report'); };
   // Read stageProgress again at click time, not from the closure: the rail can

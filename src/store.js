@@ -99,6 +99,17 @@ const FIELD_KEYS = ALL_FIELDS.map((f) => f.k);
  */
 export function normalizeCompany(c) {
   if (!c || typeof c !== 'object') return c;
+  // `g` is the 4×4 Double Diamond and `s` the Industry Scorecard. A company
+  // saved before they existed gets empty ones. Its old `d` scores are left in
+  // the document untouched: nothing reads them, and nothing deletes them.
+  if (!c.g || typeof c.g !== 'object' || Array.isArray(c.g)) c.g = {};
+  if (!c.s || typeof c.s !== 'object' || Array.isArray(c.s)) c.s = {};
+  if (!c.d || typeof c.d !== 'object' || Array.isArray(c.d)) c.d = {};
+  // The worked example is authored, so an example created by an older build is
+  // shown finished on the new tools too, exactly as a fresh install shows it.
+  if (c.id === SEED_ID && seedFill && !Object.keys(c.g).length && !Object.keys(c.s).length && !c.exFilled) {
+    c.g = { ...seedFill.g }; c.s = { ...seedFill.s }; c.exFilled = 1;
+  }
   if (c.prog && typeof c.prog === 'object' && !Array.isArray(c.prog)) {
     if (!c.prog.t || typeof c.prog.t !== 'object' || Array.isArray(c.prog.t)) c.prog.t = {};
     if (typeof c.prog.modelDone !== 'number') c.prog.modelDone = 0;
@@ -156,7 +167,7 @@ export function clearProgress(c) {
 export function newCompany(name = 'Untitled target', extra = {}) {
   const { id: fixedId, ...rest } = extra;
   const id = fixedId || uid();
-  const c = { id, name, d: {}, i: { ...DEF }, created: Date.now(), updated: Date.now(), ...rest };
+  const c = { id, name, d: {}, g: {}, s: {}, i: { ...DEF }, created: Date.now(), updated: Date.now(), ...rest };
   // After the spread, so an `extra` argument cannot inject a malformed prog.
   normalizeCompany(c);
   state.companies[id] = c; state.active = id;
@@ -175,7 +186,7 @@ export function dedupeIdentical() {
   const groups = new Map();
   Object.values(state.companies).forEach((c) => {
     if (!c || !c.id) return;
-    const k = c.name + '\u0000' + canon(c.d) + '\u0000' + canon(c.i);
+    const k = c.name + '\u0000' + canon(c.d) + '\u0000' + canon(c.g) + '\u0000' + canon(c.s) + '\u0000' + canon(c.i);
     if (!groups.has(k)) groups.set(k, []);
     groups.get(k).push(c);
   });
@@ -206,12 +217,15 @@ export function dedupeIdentical() {
   return removed;
 }
 export function activeCompany() { return state.companies[state.active] || null; }
+let seedFill = null;
+/** The example's scores, registered at boot so every ingress can apply them. */
+export function setSeed(seed) { seedFill = seed; }
 export function ensureCompany(seed) {
   if (Object.keys(state.companies).length) {
     if (!state.companies[state.active]) state.active = Object.keys(state.companies)[0];
     return normalizeCompany(activeCompany());
   }
-  return newCompany('Cascade Septic & Drain', seed ? { id: SEED_ID, d: { ...seed } } : { id: SEED_ID });
+  return newCompany('Cascade Septic & Drain', { id: SEED_ID });
 }
 export function touchCompany(id = state.active) {
   const c = state.companies[id];
@@ -456,6 +470,7 @@ function migrateOld() {
 
 /* ── boot ──────────────────────────────────────────────────────────────── */
 export function loadLocal(seed) {
+  if (seed) setSeed(seed);
   const l = readLocal();
   if (!l) migrateOld();
   if (l) Object.assign(state, {

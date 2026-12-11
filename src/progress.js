@@ -20,20 +20,30 @@
  * (an old document arriving from another device mid-render), because the only
  * thing worse than an unknown count is a TypeError in a list row.
  */
-import { ALL_CRIT } from './data/criteria.js';
+import { CELL_KEYS } from './data/diamond.js';
+import { SC_KEYS } from './data/scorecard.js';
 import { ALL_FIELDS } from './data/fields.js';
 
-export const DIAMOND_TOTAL = ALL_CRIT.length;   // 16
+export const DIAMOND_TOTAL = CELL_KEYS.length;   // 16
+export const SCORECARD_TOTAL = SC_KEYS.length;  // 16
 export const MODEL_TOTAL = ALL_FIELDS.length;   // 18
 
-const CRIT_KEYS = new Set(ALL_CRIT.map((c) => c.k));
+const CRIT_KEYS = new Set(CELL_KEYS);
+const CARD_KEYS = new Set(SC_KEYS);
 const FIELD_KEYS = new Set(ALL_FIELDS.map((f) => f.k));
 
 /** Criteria actually scored. Filtered so a stale key can never overcount. */
 export function scoredCount(c) {
-  const d = c && c.d;
+  const d = c && c.g;   // the 4×4 grid; `c.d` is the retired 0–5 scorecard, kept but unread
   if (!d || typeof d !== 'object') return 0;
   return Object.keys(d).filter((k) => CRIT_KEYS.has(k) && d[k] != null).length;
+}
+
+/** Industry Scorecard criteria scored. */
+export function cardCount(c) {
+  const s = c && c.s;
+  if (!s || typeof s !== 'object') return 0;
+  return Object.keys(s).filter((k) => CARD_KEYS.has(k) && s[k] != null).length;
 }
 
 /** Model inputs the user has reviewed — touched, not necessarily changed. */
@@ -58,7 +68,11 @@ export function touchedCount(c) {
 export function stageProgress(c) {
   const dn = scoredCount(c);
   const mn = touchedCount(c);
+  const cn = cardCount(c);
+  // The Scorecard is reported but never gates `next`: the tools can be used in
+  // any order, and the report is ready on the Diamond and the model alone.
+  const scorecard = { n: cn, of: SCORECARD_TOTAL, done: cn >= SCORECARD_TOTAL };
   const diamond = { n: dn, of: DIAMOND_TOTAL, done: dn >= DIAMOND_TOTAL };
   const model = { n: mn, of: MODEL_TOTAL, done: !!(c && c.prog && c.prog.modelDone > 0) };
-  return { diamond, model, next: !diamond.done ? 'dd' : !model.done ? 'irr' : 'report' };
+  return { diamond, scorecard, model, next: !diamond.done ? 'dd' : !model.done ? 'irr' : 'report' };
 }

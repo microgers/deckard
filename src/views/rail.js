@@ -167,7 +167,7 @@ function promptRename() {
 function duplicate() {
   const p = activeCompany(); if (!p) return;
   const n = newCompany(p.name + ' (copy)');
-  n.d = { ...p.d }; n.i = { ...p.i };
+  n.d = { ...p.d }; n.g = { ...p.g }; n.s = { ...p.s }; n.i = { ...p.i };
   // Carry the progress too, or a copy of a fully-worked deal reads "Model not
   // started" next to a full set of numbers.
   n.prog = { t: { ...(p.prog && p.prog.t) }, modelDone: (p.prog && p.prog.modelDone) || 0 };

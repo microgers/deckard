@@ -3,10 +3,12 @@ import { $, $$, esc, markScrollers } from './ui.js';
 import { state, loadLocal, saveLocal, connectCloud, disconnectCloud, activeCompany, ensureCompany, clearLearning, clearCompanies, queueProfilePush, flushNow } from './store.js';
 import { isConfigured, signInWithGoogle, signOutUser, watchAuth } from './firebase.js';
 import { initModal, openModal, closeModal } from './modal.js';
-import { DDSAMPLE, ALL_CRIT } from './data/criteria.js';
+import { DG_SAMPLE } from './data/diamond.js';
+import { SC_SAMPLE } from './data/scorecard.js';
 import { SAMPLE } from './data/questions.js';
 import { initAssess, renderQ, scoreA } from './views/assess.js';
 import { initDiamond, renderDD, scoreD, renderDdConfirm } from './views/diamond.js';
+import { initScorecard, renderSC } from './views/scorecard.js';
 import { initModel, renderInputs, runModel, syncPfromProject, syncEtype, resetModel, setEtype, renderIrrConfirm } from './views/model.js';
 import { initHome, renderHome } from './views/home.js';
 import { initRail, renderProjects } from './views/rail.js';
@@ -18,7 +20,7 @@ import { renderLearn, resetLearnView, finalizePending, openPrimer } from './view
 import { renderStrips } from './views/strip.js';
 import { touchCompany } from './store.js';
 
-const PANELS = ['home', 'companies', 'flow', 'hub', 'report', 'assess', 'dd', 'irr', 'learn', 'notes'];
+const PANELS = ['home', 'companies', 'flow', 'sc', 'hub', 'report', 'assess', 'dd', 'irr', 'learn', 'notes'];
 
 function go(id, opts) {
   if (!PANELS.includes(id)) id = 'home';
@@ -56,7 +58,7 @@ function renderAll() {
   $('#ddwho').textContent = p ? p.name : 'no company selected';
   $('#irrwho').textContent = p ? p.name : 'no company selected';
   renderQ(); scoreA();
-  renderDD(); scoreD();
+  renderDD(); scoreD(); renderSC();
   syncEtype(); renderInputs(); runModel();
   // The two end-of-stage bars. runModel() already refreshes the model's via its
   // onChange, but renderDD/scoreD do not call one — and switching company has to
@@ -141,7 +143,7 @@ async function handleAccountClick() {
 
 function boot() {
   initModal();
-  loadLocal(DDSAMPLE);
+  loadLocal({ g: DG_SAMPLE, s: SC_SAMPLE });
   applyTheme(state.prefs.theme || 'system');
 
   // Selecting a company re-renders everything that reads the active one.
@@ -163,6 +165,7 @@ function boot() {
   // whole tree — re-entering renderAll from inside a view's own render recurses.
   initAssess({ onChange: refreshDependents, queueProfile: () => { saveLocal(); queueProfilePush(); } });
   initDiamond({ onChange: refreshDependents, nav: go });
+  initScorecard({ onChange: refreshDependents, nav: go });
   initModel({ onChange: refreshDependents, nav: go });
 
   $$('[data-go]').forEach((b) => b.addEventListener('click', () => go(b.dataset.go)));
@@ -191,15 +194,20 @@ function boot() {
     $('#askyes').onclick = () => { fn(); closeModal(); };
   };
   const nAns = () => Object.keys(state.assessment).length;
-  const nScores = () => { const p = activeCompany(); return p ? Object.keys(p.d || {}).length : 0; };
+  const nScores = () => { const p = activeCompany(); return p ? Object.keys(p.g || {}).length : 0; };
+  const nCard = () => { const p = activeCompany(); return p ? Object.keys(p.s || {}).length : 0; };
+  const fillS = () => { const p = ensureCompany(); p.s = { ...SC_SAMPLE }; touchCompany(); renderAll(); };
+  const clearS = () => { const p = ensureCompany(); p.s = {}; touchCompany(); renderAll(); };
   const fillA = () => { SAMPLE.forEach((v, i) => (state.assessment[i] = v)); saveLocal(); queueProfilePush(); renderAll(); };
   const clearA = () => { state.assessment = {}; saveLocal(); queueProfilePush(); renderAll(); };
-  const fillD = () => { const p = ensureCompany(); p.d = { ...DDSAMPLE }; touchCompany(); renderAll(); };
-  const clearD = () => { const p = ensureCompany(); p.d = {}; touchCompany(); renderAll(); };
+  const fillD = () => { const p = ensureCompany(); p.g = { ...DG_SAMPLE }; touchCompany(); renderAll(); };
+  const clearD = () => { const p = ensureCompany(); p.g = {}; touchCompany(); renderAll(); };
   $('#afill').addEventListener('click', () => (nAns() ? ask('Replace your answers?', 'This overwrites the ' + nAns() + ' answers you have given with a sample profile.', 'Replace', fillA) : fillA()));
   $('#aclear').addEventListener('click', () => { if (nAns()) ask('Clear your answers?', 'This removes all ' + nAns() + ' of your assessment answers.', 'Clear answers', clearA); });
   $('#dfill').addEventListener('click', () => (nScores() ? ask('Replace these scores?', 'This overwrites the ' + nScores() + ' scores on ' + esc((activeCompany() || {}).name) + ' with the example scores.', 'Replace', fillD) : fillD()));
   $('#dclear').addEventListener('click', () => { if (nScores()) ask('Clear these scores?', 'This removes all ' + nScores() + ' scores on ' + esc((activeCompany() || {}).name) + '.', 'Clear scores', clearD); });
+  $('#sfill').addEventListener('click', () => (nCard() ? ask('Replace these scores?', 'This overwrites the ' + nCard() + ' scorecard scores on ' + esc((activeCompany() || {}).name) + ' with the example scores.', 'Replace', fillS) : fillS()));
+  $('#sclear').addEventListener('click', () => { if (nCard()) ask('Clear these scores?', 'This removes all ' + nCard() + ' scorecard scores on ' + esc((activeCompany() || {}).name) + '.', 'Clear scores', clearS); });
   $('#ireset').addEventListener('click', () => ask('Reset the model?', 'This puts every assumption for ' + esc((activeCompany() || {}).name || 'this company') + ' back to the worked example.', 'Reset', () => { resetModel(); renderAll(); }));
   $$('#etype button').forEach((b) => b.addEventListener('click', () => { setEtype(b.dataset.t); renderAll(); }));
   $('#resetall').addEventListener('click', () => {
@@ -210,7 +218,7 @@ function boot() {
     $('#wipeyes').onclick = () => {
       clearCompanies();
       state.assessment = {}; clearLearning();
-      ensureCompany(DDSAMPLE); touchCompany(); queueProfilePush();
+      ensureCompany(); touchCompany(); queueProfilePush();
       saveLocal(); renderAll(); closeModal(); go('home');
     };
   });

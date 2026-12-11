@@ -800,7 +800,7 @@ button.logo{cursor:pointer;color:inherit;background:none;border:0;padding:0}
 /* ── Flow: the ETA process as a walk down a corridor ───────────────────── */
 .hm-more{grid-template-columns:repeat(2,1fr)}
 @media (max-width:860px){ .hm-more{grid-template-columns:1fr} }
-@media (max-width:720px){ .mainnav button[data-go="flow"]{display:none} }
+@media (max-width:720px){ .mainnav button[data-go="flow"],.mainnav button[data-go="notes"]{display:none} }
 /* The saved-companies rail steps aside so the corridor has the whole width. */
 body[data-panel="flow"] .rail{display:none}
 body[data-panel="flow"] .shell{grid-template-columns:minmax(0,1fr)}
@@ -894,3 +894,63 @@ body[data-panel="flow"] .shell{grid-template-columns:minmax(0,1fr)}
   .fl-ctl .btn{min-width:0;flex:1}
   .fl-exit{flex:0 0 auto;padding:0 6px}
 }
+
+/* ═══ Double Diamond grid and Industry Scorecard ═══ */
+.gwrap .crithead{flex-wrap:wrap;row-gap:4px}
+.crithead .sc small{font-size:12.5px;font-weight:600;color:var(--tx3);letter-spacing:0;margin-left:5px}
+.crithead .sc.up{color:var(--up)}.crithead .sc.warn{color:var(--warn)}.crithead .sc.down{color:var(--down)}
+.gbox{padding:16px 20px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:minmax(150px,1fr) minmax(0,2fr) auto;gap:18px;align-items:center}
+.gbox:last-child{border-bottom:0}
+.gr{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--tx3)}
+.gqq{font-size:14.5px;font-weight:600;line-height:1.35;margin-top:3px}
+.gchips{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:4px}
+.schips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.gchips button,.schips button,.ghalf{height:38px;border-radius:9px;border:1px solid var(--line);background:var(--surf);color:var(--tx2);
+  font:inherit;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums;cursor:pointer;padding:0;transition:background .12s,color .12s,border-color .12s}
+.gchips button:hover,.schips button:hover,.ghalf:hover:not(:disabled){border-color:var(--brand);color:var(--tx)}
+.gchips button[aria-pressed="true"],.schips button[aria-pressed="true"],.ghalf[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#fff}
+.ghalf{width:46px;font-size:13px}.ghalf:disabled{opacity:.35;cursor:default}
+.gends{display:flex;justify-content:space-between;gap:14px;font-size:11.5px;color:var(--tx3);margin-top:6px;line-height:1.35}
+.gends span:last-child{text-align:right}
+.gside{display:flex;align-items:center;gap:10px}
+.gval{font-family:var(--dsp);font-weight:800;font-size:24px;min-width:44px;text-align:right;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.gval.none{color:var(--tx3)}
+.ddres{display:flex;gap:30px;flex-wrap:wrap;align-items:center}
+.ddgo{flex:1 1 240px;min-width:0}
+.ddgo>b{font-family:var(--dsp);font-weight:800;font-size:clamp(54px,9vw,84px);line-height:1;letter-spacing:-.04em;display:block}
+.ddgo.yes>b{color:var(--up)}.ddgo.no>b{color:var(--down)}
+.ddgo p{color:var(--tx2);font-size:14.5px;line-height:1.5;margin-top:8px}
+.ddtl{display:flex;gap:26px;margin-top:14px;flex-wrap:wrap}
+.ddtl span{font-size:12px;color:var(--tx3);display:flex;flex-direction:column}
+.ddtl b{font-family:var(--dsp);font-size:24px;font-weight:800;color:var(--tx);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.ddgroups{flex:1 1 300px;min-width:0;display:grid;gap:14px}
+.ddg{display:grid;grid-template-columns:40px 1fr;gap:4px 12px;align-items:center}
+.ddgl{grid-row:span 2;width:40px;height:40px;border-radius:11px;display:grid;place-items:center;font-family:var(--dsp);font-weight:800;font-size:20px;background:var(--surf);border:1px solid var(--line)}
+.ddgl.up{color:var(--up)}.ddgl.warn{color:var(--warn)}.ddgl.down{color:var(--down)}
+.ddgn{display:flex;justify-content:space-between;gap:10px;font-size:14px}
+.ddgn span{color:var(--tx3);font-size:12.5px;font-variant-numeric:tabular-nums}
+.scrow{padding:16px 20px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;align-items:center}
+.scrow:last-child{border-bottom:0}
+.scn{font-size:15px;font-weight:700}
+.scask{font-size:13px;color:var(--tx2);line-height:1.45;margin-top:5px}
+.sctag{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--brand);border:1px solid var(--line);border-radius:6px;padding:2px 6px;margin-right:7px;vertical-align:1px}
+.sctag.self{color:var(--warn)}
+.scres{display:grid;gap:14px}
+.scpct{font-family:var(--dsp);font-weight:800;font-size:clamp(44px,8vw,68px);line-height:1;letter-spacing:-.04em;display:block}
+.scpct.up{color:var(--up)}.scpct.warn{color:var(--warn)}.scpct.down{color:var(--down)}
+.scres p{color:var(--tx2);font-size:14.5px;margin-top:8px}
+@media (max-width:860px){
+  .gbox{grid-template-columns:1fr auto;gap:10px 14px}
+  .gbox .gq{grid-column:1/-1}
+  .scrow{grid-template-columns:1fr;gap:12px}
+}
+@media (max-width:720px){
+  .gbox{grid-template-columns:1fr;padding:15px 14px}
+  .gside{justify-content:space-between}
+  .gchips{gap:3px}.gchips button{height:44px;font-size:13px;border-radius:8px}
+  .schips button,.ghalf{height:44px}
+  .scrow{padding:15px 14px}
+}
+.ddres .track,.scres .track{height:6px;border-radius:99px;background:var(--line);overflow:hidden;display:block}
+.ddres .tf,.scres .tf{display:block;height:100%;border-radius:99px;background:var(--brand)}
+.ddg .track{grid-column:2}

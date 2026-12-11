@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="Deckard — a buy-side workbench for small-business acquisitions: operator readiness, a two-diamond target scorecard, a levered IRR model, and a spaced-repetition curriculum.">
+<meta name="description" content="Deckard — a buy-side workbench for small-business acquisitions: operator readiness, the Double Diamond and Industry Scorecard, a levered IRR model, and a spaced-repetition curriculum.">
 <title>Deckard</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -24,6 +24,7 @@
     <button data-go="home"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 10.6 12 3.4l8.8 7.2V20a.9.9 0 0 1-.9.9h-5.2v-6h-5.4v6H4.1a.9.9 0 0 1-.9-.9Z"/></svg><span class="nl">Home</span></button>
     <button data-go="companies"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.4 20.6V8.2l6-3.4v15.8M9.4 20.6V10l5.6-2.4 5.6 2.4v10.6M2.4 20.6h19.2"/></svg><span class="nl"><span class="nlw">Companies</span><span class="nls">Saved</span></span></button>
     <button data-go="assess"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 11.6a4.1 4.1 0 1 0 0-8.2 4.1 4.1 0 0 0 0 8.2M4.3 20.6c0-3.7 3.4-5.6 7.7-5.6s7.7 1.9 7.7 5.6"/></svg><span class="nl">Operator</span></button>
+    <button data-go="sc"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3.6h14v16.8H5ZM8.4 8h7.2M8.4 12h7.2M8.4 16h4.2"/></svg><span class="nl"><span class="nlw">Scorecard</span><span class="nls">Score</span></span></button>
     <button data-go="dd"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.6 12 6.9 6.6 11.2 12l-4.3 5.4ZM12.8 12l4.3-5.4L21.4 12l-4.3 5.4Z"/></svg><span class="nl">Diamond</span></button>
     <button data-go="irr"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 20.4h17.6M7 20.4v-6.2M12 20.4V7.6M17 20.4v-9.4"/></svg><span class="nl">Model</span></button>
     <button data-go="learn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.4 5h5.2A3.4 3.4 0 0 1 12 8.4 3.4 3.4 0 0 1 15.4 5h5.2v12.6h-5.2A3.4 3.4 0 0 0 12 21a3.4 3.4 0 0 0-3.4-3.4H3.4ZM12 8.4V21"/></svg><span class="nl">Learn</span></button>
@@ -95,7 +96,7 @@
     <div class="hero">
       <div class="kicker"><span class="dotb"></span><span id="ddwho">no company selected</span></div>
       <h1 class="big">The Double Diamond</h1>
-      <p class="lede">Diamond I scores the business. Diamond II scores the deal. Each clears at 70, and both must clear.</p>
+      <p class="lede">Four groups: customers, competitors, team, suppliers. Four questions each. Score every box 0 to 10, where 10 is best for you.</p>
       <div class="btnrow"><button class="btn ghost sm" data-modal="primer-d">Read the primer</button></div>
     </div>
     <div class="stagestrip" id="dstrip"></div>
@@ -149,6 +150,24 @@
 
 
   <!-- ═══ LEARN ═══ -->
+  <!-- ═══ INDUSTRY SCORECARD ═══ -->
+  <section class="panel" id="p-sc">
+    <div class="hero">
+      <div class="kicker"><span class="dotb"></span><span id="scwho">no company selected</span></div>
+      <h1 class="big">Industry Scorecard</h1>
+      <p class="lede">Sixteen quick checks. Score each 1 to 5, where 5 is best for you. Some you ask the owner, some you find out yourself.</p>
+      <div class="btnrow"><button class="btn ghost sm" data-modal="primer-s">Read the primer</button></div>
+    </div>
+    <div class="stagestrip" id="sstrip"></div>
+    <div id="sres"></div>
+    <div id="scboard"></div>
+    <div class="btnrow">
+      <button class="btn ghost sm" id="sfill">Load the example scores</button>
+      <button class="btn danger sm" id="sclear">Clear scores</button>
+    </div>
+    <div id="scconfirm"></div>
+  </section>
+
   <!-- ═══ FLOW ═══ -->
   <section class="panel" id="p-flow">
     <div id="flowroot"></div>
@@ -158,7 +177,7 @@
     <div class="hero">
       <div class="kicker"><span class="dotb"></span>Learn &amp; retain</div>
       <h1 class="big">Every concept, and a quiz that makes it stick</h1>
-      <p class="lede">Fifty-three concepts covering every criterion, every model input and every number the model produces &mdash; taught, then tested on a schedule built to survive months, not minutes.</p>
+      <p class="lede">Every Double Diamond box, every Scorecard check, every model input and every number the model produces &mdash; taught, then tested on a schedule built to survive months, not minutes.</p>
     </div>
     <button class="flowcard" id="learnflow" type="button">
       <span><b>New here? Walk the ETA flow</b><span>Every step of buying a business, in plain words. About five minutes.</span></span>
@@ -190,7 +209,7 @@
     <div class="sectitle">On the frameworks</div>
     <div class="prose">
       <p>&ldquo;Double Diamond&rdquo; names two different things. In design it is the UK Design Council&rsquo;s model of the innovation process &mdash; Discover, Define, Develop, Deliver &mdash; where each diamond diverges then converges. In acquisition entrepreneurship, practitioners use the same diverge/converge shape as a scorecard for rating targets.</p>
-      <p>The scorecard here is the acquisition reading, built from criteria standard across buy-side screening: customer fragmentation, revenue recurrence, management depth, capex intensity, owner dependence, financeability, quality of earnings, transition risk. It is an independent implementation of a common approach, not a reproduction of any particular practitioner&rsquo;s proprietary scorecard &mdash; if you are working from a specific published framework, use its weights rather than these.</p>
+      <p>The Double Diamond and the Industry Scorecard here follow the spreadsheets used in class: the same boxes, the same scales and the same formulas, including the Go Forward rule (Total at least 80%, Lowest at least 60%). The plain-language question and the low and high descriptions beside each box were written for this app to make scoring easier; they are a guide, not part of the original sheets.</p>
       <p>The ownership ladder in the Operator Assessment follows the same logic: the distinction between an employee, an equity employee, an owner, and an owner-operator is a common framing in the literature, and the four capacities scored here were chosen because they are the ones an SBA personal guarantee puts to the test.</p>
     </div>
     <div class="sectitle">Limits &mdash; read before you rely on this</div>

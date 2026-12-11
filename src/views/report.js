@@ -11,34 +11,34 @@ import { $, el, esc, money, dollars, pct, markScrollers } from '../ui.js';
 import { model } from '../engine.js';
 import { stageProgress } from '../progress.js';
 import { state, activeCompany } from '../store.js';
-import { CRIT_A, CRIT_B, ALL_CRIT, aggregate, hardStops, PASS_MARK } from '../data/criteria.js';
-import { diamondSVG } from './diamond.js';
+import { GROUPS, cellsOf, rowOf, scoreDiamond } from '../data/diamond.js';
+import { SC, scoreCard } from '../data/scorecard.js';
+import { scResultHtml } from './scorecard.js';
+import { ddResultHtml } from './diamond.js';
 import { cashChart } from './model.js';
 
 let nav = () => {};
 export function initReport(opts = {}) { nav = opts.nav || nav; }
 
-function verdictFor(A, B, stops) {
-  if (stops.length) return { v: 'Hard stop', c: 'bad', s: 'A critical criterion scored 0 or 1. Resolve the flag or walk — these do not average away.' };
-  if (A >= PASS_MARK && B >= PASS_MARK) return { v: 'Pursue', c: 'ok', s: 'Both diamonds clear. Price it, then get a letter of intent and a quality-of-earnings engagement.' };
-  if (A >= PASS_MARK) return { v: 'Restructure the deal', c: 'mid', s: 'The business is worth owning; the terms are not there yet. Push on price, seller financing and transition.' };
-  if (B >= PASS_MARK) return { v: 'Don’t be seduced by the terms', c: 'mid', s: 'Good terms on a business with structural problems. Cheap money increases what you lose.' };
-  return { v: 'Pass', c: 'bad', s: 'Neither diamond clears. Passing costs you nothing but the hours already spent.' };
+function gridTable(scores) {
+  return '<div class="crlist">' + GROUPS.map(function (g) {
+    return cellsOf(g.k).map(function (c) {
+      var v = scores[c.k];
+      var col = v == null ? 'var(--tx3)' : v <= 3 ? 'var(--down)' : v <= 6 ? 'var(--warn)' : 'var(--up)';
+      return '<div class="crrow"><div class="crmain"><b>' + esc(g.n) + ' &middot; ' + esc(rowOf(c.r).n) + '</b>' +
+        '<span class="crsaid">' + esc(c.q) + '</span></div><div class="crw"></div>' +
+        '<div class="crs" style="color:' + col + '">' + (v == null ? '&mdash;' : (v % 1 ? v.toFixed(1) : v) + '<span>/10</span>') + '</div></div>';
+    }).join('');
+  }).join('') + '</div>';
 }
-
-function critTable(list, scores) {
-  var rows = list.map(function (c) {
-    var s = scores[c.k];
-    var col = s == null ? 'var(--tx3)' : s <= 1 ? 'var(--down)' : s <= 2 ? 'var(--warn)' : 'var(--up)';
-    return '<div class="crrow">' +
-      '<div class="crmain"><b>' + esc(c.n) + '</b>' +
-      (c.crit ? ' <span title="critical" style="color:var(--down)">&#9670;</span>' : '') +
-      '<span class="crsaid">' + (s == null ? 'not scored' : '&ldquo;' + esc(c.a[s]) + '&rdquo;') + '</span></div>' +
-      '<div class="crw">' + c.w.toFixed(1) + '&times;</div>' +
-      '<div class="crs" style="color:' + col + '">' + (s == null ? '&mdash;' : s + '<span>/5</span>') + '</div>' +
-      '</div>';
-  }).join('');
-  return '<div class="crlist">' + rows + '</div>';
+function cardTable(scores) {
+  return '<div class="crlist">' + SC.map(function (c) {
+    var v = scores[c.k];
+    var col = v == null ? 'var(--tx3)' : v <= 2 ? 'var(--down)' : v === 3 ? 'var(--warn)' : 'var(--up)';
+    return '<div class="crrow"><div class="crmain"><b>' + esc(c.n) + '</b>' +
+      '<span class="crsaid">' + esc(c.ask || c.find) + '</span></div><div class="crw"></div>' +
+      '<div class="crs" style="color:' + col + '">' + (v == null ? '&mdash;' : v + '<span>/5</span>') + '</div></div>';
+  }).join('') + '</div>';
 }
 
 export function renderReport() {
@@ -50,18 +50,14 @@ export function renderReport() {
     return;
   }
 
-  var scored = Object.keys(p.d).length;
-  var complete = scored === ALL_CRIT.length;
+  var D = scoreDiamond(p.g), S = scoreCard(p.s);
+  var scored = D.n, complete = D.complete;
   // Every figure the engine produces is derived from p.i, which is pre-filled from
   // DEF the moment a company is born — so the model renders just as confidently for
   // a company nobody has opened as for one that was worked for an hour. Gating on
   // the user's own confirmation is the only thing that separates the two.
   var modelRun = stageProgress(p).model.done;
   var full = complete && modelRun;
-  var A = complete ? aggregate(CRIT_A, p.d) : null;
-  var B = complete ? aggregate(CRIT_B, p.d) : null;
-  var stops = hardStops(p.d);
-
   var m = null, err = null;
   try { m = model(p.i); if (m.error) { err = m.error; m = null; } } catch (e) { err = 'ERR'; }
   var r = m ? m.irr : null;
@@ -86,7 +82,7 @@ export function renderReport() {
     '<div class="heroline">' +
     (modelRun ? '<span class="bignum ' + irrCls + '">' + irrTxt + '</span>' : '<span class="bignum">&mdash;</span>') +
     '<span class="delta">' + (modelRun ? 'modelled equity IRR' : 'deal model not run yet') +
-    (complete ? ' &middot; diamonds ' + Math.round(A) + ' / ' + Math.round(B) : ' &middot; ' + scored + ' of ' + ALL_CRIT.length + ' criteria scored') + '</span></div>' +
+    (complete ? ' &middot; Double Diamond ' + (D.total * 100).toFixed(1) + '% &middot; go forward ' + (D.go ? 'YES' : 'NO') : ' &middot; ' + scored + ' of 16 Diamond boxes scored') + '</span></div>' +
     '<div style="margin-top:12px"><span class="pill ' + (full ? 'ok' : 'mid') + '">' + (full ? 'Complete' : 'Partial') + '</span></div>' +
     '</div>';
 
@@ -111,29 +107,17 @@ export function renderReport() {
       : '<b>The capital stack does not balance.</b> The loan and seller note fund more than the purchase price, leaving no equity cheque. Open the Model to fix it.') + '</div>';
   }
 
-  /* ── diamond ────────────────────────────────────────────────────────── */
+  /* ── double diamond ─────────────────────────────────────────────────── */
   h += '<div class="sectitle">The Double Diamond</div>';
-  if (complete) {
-    var vd = verdictFor(A, B, stops);
-    h += '<div class="card" style="display:flex;gap:30px;flex-wrap:wrap;align-items:center">' +
-      '<div style="flex:1 1 300px;min-width:0">' + diamondSVG(A, B) +
-      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;text-align:center;margin-top:6px">' +
-      '<div><div class="bignum" style="font-size:34px;color:var(--brand)">' + Math.round(A) + '</div></div>' +
-      '<div><div class="bignum" style="font-size:34px;color:var(--warn)">' + Math.round(B) + '</div></div></div></div>' +
-      '<div style="flex:1 1 250px;min-width:0">' +
-      '<div class="kicker" style="margin-bottom:5px">Verdict</div>' +
-      '<h3 style="font-size:24px;font-weight:800;margin-bottom:9px">' + vd.v + '</h3>' +
-      '<p style="color:var(--tx2);font-size:14.5px;line-height:1.55">' + vd.s + '</p>' +
-      '<div style="margin-top:12px"><span class="pill ' + vd.c + '">Composite ' + Math.round((A + B) / 2) + ' / 100</span></div></div></div>';
-    if (stops.length) {
-      h += '<div class="note bad" style="margin-top:16px"><b>Hard stops:</b> ' +
-        stops.map(function (s) { return esc(s.n) + ' (' + s.v + '/5)'; }).join(', ') + '.</div>';
-    }
-  } else {
-    h += '<div class="note"><b>' + (ALL_CRIT.length - scored) + ' criteria still unscored.</b> The verdict appears when all sixteen are in.</div>';
-  }
-  h += '<div class="sectitle">Diamond I &mdash; the business</div>' + critTable(CRIT_A, p.d);
-  h += '<div class="sectitle">Diamond II &mdash; the deal</div>' + critTable(CRIT_B, p.d);
+  h += complete ? ddResultHtml(D, p.name)
+    : '<div class="note"><b>' + (D.of - D.n) + ' of 16 boxes still unscored.</b> Go Forward appears when all sixteen are in.</div>';
+  h += gridTable(p.g);
+
+  /* ── industry scorecard ─────────────────────────────────────────────── */
+  h += '<div class="sectitle">Industry Scorecard</div>';
+  h += S.complete ? scResultHtml(S, p.name)
+    : '<div class="note"><b>' + (S.of - S.n) + ' of 16 still unscored.</b> Running total ' + S.total + ' of ' + S.max + '.</div>';
+  h += cardTable(p.s);
 
   /* ── deal model ─────────────────────────────────────────────────────── */
   if (m && modelRun) {

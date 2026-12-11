@@ -1,5 +1,6 @@
 import { LESSONS, ITEMS, TRACKS, lessonById, lessonsByTrack, itemsForTrack } from '../src/data/curriculum.js';
-import { ALL_CRIT, CRIT_A, CRIT_B, DDSAMPLE, aggregate, hardStops, PASS_MARK } from '../src/data/criteria.js';
+import { CELLS, GROUPS, DG_SAMPLE, scoreDiamond, grade } from '../src/data/diamond.js';
+import { SC, SC_SAMPLE, scoreCard } from '../src/data/scorecard.js';
 import { ALL_FIELDS, OUTPUTS } from '../src/data/fields.js';
 import { QS, DIMS, SAMPLE, scoreAssessment } from '../src/data/questions.js';
 let fails = 0;
@@ -7,8 +8,9 @@ const ok = (n, c, m) => { if (c) console.log('  PASS', n); else { console.log(' 
 
 console.log('— coverage: every node in the app is taught —');
 const lessonNodes = new Set(LESSONS.map((l) => l.node).filter(Boolean));
-ok('every criterion has a lesson', ALL_CRIT.every((c) => lessonNodes.has(c.k)),
-   ALL_CRIT.filter((c) => !lessonNodes.has(c.k)).map((c) => c.k));
+ok('every Double Diamond box has a lesson', CELLS.every((c) => lessonNodes.has(c.k)),
+   CELLS.filter((c) => !lessonNodes.has(c.k)).map((c) => c.k));
+ok('every Scorecard criterion has a lesson', SC.every((c) => lessonNodes.has('card-' + c.k)));
 ok('every model input has a lesson', ALL_FIELDS.every((f) => lessonNodes.has(f.k)),
    ALL_FIELDS.filter((f) => !lessonNodes.has(f.k)).map((f) => f.k));
 ok('every model output has a lesson', OUTPUTS.every((o) => lessonNodes.has(o.k)),
@@ -40,30 +42,43 @@ ok('every cloze prompt actually has a blank', cloze.every((i) => i.q.includes('_
 
 console.log('— distractor quality: MC options must be competitive —');
 const scen = ITEMS.filter((i) => i.id.startsWith('sc-'));
-ok('all 16 criteria get a scenario item', scen.length === 16, scen.length);
-ok('scenario distractors come from the same diamond', scen.every((i) => {
-  const c = ALL_CRIT.find((x) => x.n === i.options[i.answer]);
-  const sameDiamond = (CRIT_A.includes(c) ? CRIT_A : CRIT_B).map((x) => x.n);
-  return i.options.every((o) => sameDiamond.includes(o));
-}));
+ok('all 16 Diamond boxes get a scenario item', scen.length === 16, scen.length);
 ok('the correct option is not always in the same slot',
    new Set(scen.map((i) => i.answer)).size >= 3, Array.from(new Set(scen.map((i) => i.answer))));
-const hs = ITEMS.filter((i) => i.id.startsWith('hs-'));
-ok('one hard-stop item per critical criterion', hs.length === ALL_CRIT.filter((c) => c.crit).length, hs.length);
-ok('hard-stop distractors are all non-critical', hs.every((i) =>
-  i.options.filter((o) => ALL_CRIT.find((c) => c.n === o && c.crit)).length === 1));
+const cq = ITEMS.filter((i) => i.id.startsWith('cq-'));
+ok('all 16 Scorecard criteria get an item', cq.length === 16, cq.length);
+ok('every lesson has at least one item', LESSONS.every((l) => ITEMS.some((i) => i.lesson === l.id)),
+   LESSONS.filter((l) => !ITEMS.some((i) => i.lesson === l.id)).map((l) => l.id));
 
-console.log('— scorecard maths —');
-ok('example target clears both diamonds', aggregate(CRIT_A, DDSAMPLE) >= PASS_MARK && aggregate(CRIT_B, DDSAMPLE) >= PASS_MARK,
-   Math.round(aggregate(CRIT_A, DDSAMPLE)) + '/' + Math.round(aggregate(CRIT_B, DDSAMPLE)));
-ok('displayed score matches the branch it triggers',
-   Math.round(aggregate(CRIT_A, DDSAMPLE)) >= PASS_MARK === (aggregate(CRIT_A, DDSAMPLE) >= PASS_MARK));
-ok('a 0 on a critical criterion is a hard stop', hardStops({ ...DDSAMPLE, books: 0 }).length === 1);
-ok('a 1 on a critical criterion is also a hard stop', hardStops({ ...DDSAMPLE, books: 1 }).length === 1);
-ok('a 1 on a non-critical criterion is not', hardStops({ ...DDSAMPLE, price: 1 }).length === 0);
-ok('anchors run worst to best on every criterion', ALL_CRIT.every((c) => c.a.length === 6));
-ok('five criteria are critical', ALL_CRIT.filter((c) => c.crit).length === 5);
-ok('weights span 1.0 to 1.5', Math.min(...ALL_CRIT.map((c) => c.w)) === 1.0 && Math.max(...ALL_CRIT.map((c) => c.w)) === 1.5);
+console.log('— Double Diamond maths: the course spreadsheet, cell for cell —');
+const near = (a, b) => Math.abs(a - b) < 1e-9;
+const R = scoreDiamond(DG_SAMPLE);
+ok('four groups of four boxes', GROUPS.length === 4 && CELLS.length === 16);
+ok('group scores 37.5 / 35 / 31.5 / 29', R.groups.map((g) => g.sum).join() === '37.5,35,31.5,29', R.groups.map((g) => g.sum));
+ok('group percentages 93.75 / 87.5 / 78.75 / 72.5',
+   near(R.groups[0].pct, 0.9375) && near(R.groups[1].pct, 0.875) && near(R.groups[2].pct, 0.7875) && near(R.groups[3].pct, 0.725));
+ok('grades A / B / C / C', R.groups.map((g) => g.grade).join('') === 'ABCC', R.groups.map((g) => g.grade));
+ok('Total 83.13%', (R.total * 100).toFixed(2) === '83.13', R.total);
+ok('Lowest 72.50% (Suppliers)', (R.lowest * 100).toFixed(2) === '72.50' && R.lowestGroup === 'Suppliers');
+ok('Go Forward YES', R.go === true);
+ok('grade cut-offs', ['A','B','C','D','F'].join() === [grade(0.9), grade(0.8), grade(0.7), grade(0.6), grade(0.5999)].join() && grade(0.8999) === 'B');
+const all = (v) => Object.fromEntries(CELLS.map((c) => [c.k, v]));
+ok('Total exactly 80% and Lowest 80% is YES', scoreDiamond(all(8)).go === true);
+ok('Total just under 80% is NO', scoreDiamond({ ...all(8), cust_conc: 7.5 }).go === false);
+const weak = { ...all(10), supp_conc: 5, supp_sust: 5, supp_power: 5, supp_planz: 5 };
+ok('a strong Total with one group under 60% is NO', scoreDiamond(weak).total >= 0.8 && scoreDiamond(weak).go === false);
+ok('a group at exactly 60% still passes the Lowest test',
+   scoreDiamond({ ...all(10), supp_conc: 6, supp_sust: 6, supp_power: 6, supp_planz: 6 }).go === true);
+ok('an unfinished grid gives no verdict', scoreDiamond({ cust_conc: 9 }).go === null && !scoreDiamond({ cust_conc: 9 }).complete);
+ok('an empty or missing grid does not throw', scoreDiamond(undefined).n === 0 && scoreDiamond({}).go === null);
+
+console.log('— Industry Scorecard maths —');
+ok('sixteen criteria', SC.length === 16);
+ok('every criterion has a question to answer it', SC.every((c) => (c.ask || c.find) && c.lo && c.hi && c.teach));
+ok('all fives is 80 of 80, 100%', scoreCard(Object.fromEntries(SC.map((c) => [c.k, 5]))).total === 80 && scoreCard(Object.fromEntries(SC.map((c) => [c.k, 5]))).pct === 1);
+ok('all ones is 16 of 80, 20%', scoreCard(Object.fromEntries(SC.map((c) => [c.k, 1]))).pct === 0.2);
+ok('example totals 63 of 80, 78.75%', scoreCard(SC_SAMPLE).total === 63 && near(scoreCard(SC_SAMPLE).pct, 0.7875));
+ok('incomplete is flagged', !scoreCard({ team: 3 }).complete && scoreCard({ team: 3 }).total === 3);
 
 console.log('— assessment —');
 ok('twelve statements', QS.length === 12);

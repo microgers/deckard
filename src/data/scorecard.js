@@ -1,0 +1,100 @@
+/**
+ * The Industry Scorecard, from the course spreadsheet: sixteen criteria, each
+ * scored 1 (low) to 5 (high), where 5 is the best case for the buyer.
+ *
+ *   Total = sum of the sixteen            (out of 80)
+ *   Score = Total / (5 × 16)
+ *
+ * `ask` is the sheet's "Ask the Owner" question and `find` its "Find out
+ * yourself" question, word for word where the sheet has one. The sheet leaves
+ * four criteria without a question (Franchiseable, Permitting/License, Barriers
+ * to Entry, CapEx); those, and every lo/hi description and teaching note, are
+ * written here.
+ */
+export const SC_MAX = 5;
+
+export const SC = [
+  { k: 'custconc', n: 'Customer Concentration',
+    ask: 'What customer holds the highest amount of revenue %? What % is it?',
+    lo: 'One customer is most of the revenue', hi: 'No customer is more than a few percent',
+    teach: 'How much of the revenue depends on the largest customer. A high score means revenue is spread across many customers, so losing any one of them would not sink the business.' },
+  { k: 'growth', n: 'Industry Growth',
+    find: 'What does AI say about the growth of this industry over the next 10 years?',
+    lo: 'Shrinking', hi: 'Growing steadily for years',
+    teach: 'Whether the industry as a whole is getting bigger or smaller. You will own this for years, so a growing industry lifts even an average operator, and a shrinking one drags on a great one.' },
+  { k: 'team', n: 'Team',
+    ask: 'How many employees do you currently have?',
+    lo: 'It is just the owner', hi: 'A full team that runs the week without the owner',
+    teach: 'Whether there are people in place to run the business once the seller leaves. A capable team that stays is the difference between buying a business and buying yourself a job.' },
+  { k: 'skill', n: 'Skill Set Alignment',
+    ask: 'What skills, licenses, or experience does a new owner need to run the business?',
+    lo: 'Needs skills or licenses you do not have', hi: 'Matches what you already know how to do',
+    teach: 'How well what the business needs from its owner matches what you can actually do. If it needs a license or trade skill you lack, you depend on someone else from day one.' },
+  { k: 'supplier', n: 'Supplier Power',
+    ask: 'If you lost your main supplier, how easily could you replace them?',
+    lo: 'One supplier, impossible to replace', hi: 'Many suppliers, easy to switch',
+    teach: 'How much control suppliers have over the business. A high score means suppliers are easy to replace, so they cannot dictate prices or terms.' },
+  { k: 'compete', n: 'Competitive Landscape',
+    ask: 'Who are your top competitors?',
+    lo: 'Dominated by a few strong competitors', hi: 'Few serious competitors in the area',
+    teach: 'Who else is going after the same customers and how strong they are. A market with no dominant player leaves room for a well-run business to win.' },
+  { k: 'disrupt', n: 'Threat of Disruption',
+    ask: 'What could realistically make customers stop needing your service?',
+    lo: 'Technology or regulation could replace it soon', hi: 'Hard to imagine customers not needing this',
+    teach: 'Whether something could make the service unnecessary. A high score means the need is durable: pipes still clog and lawns still grow no matter what software does.' },
+  { k: 'earnings', n: '5% Earnings Growth Prospects',
+    ask: 'How easily could a new owner grow profits by 5% a year?',
+    lo: 'No obvious way to grow', hi: 'Several clear, easy ways to grow',
+    teach: 'Whether a new owner could realistically grow profit by about five percent a year. Look for simple levers the seller never pulled: raising prices, basic marketing, adding a service.' },
+  { k: 'integrity', n: 'Seller Integrity',
+    find: 'What are the vibes of the seller from the initial call? Are they somebody who will be honest with us and easy to work with based off what you have seen?',
+    lo: 'Evasive, stories keep changing', hi: 'Open, consistent, easy to work with',
+    teach: 'Whether you can trust the seller. Everything you know about the business comes from them at first, and you will depend on them through the handover.' },
+  { k: 'sellerfin', n: 'Seller Financing',
+    find: 'Are they willing to seller finance? Do they have any concerns or expectations?',
+    lo: 'All cash at close, no exceptions', hi: 'Happy to finance part of the price',
+    teach: 'Whether the seller will let you pay part of the price over time. It lowers the cash you need, and a seller who agrees is showing they believe the business will keep performing.' },
+  { k: 'fragment', n: 'Industry Fragmentation',
+    find: 'How many of these types of businesses exist around the country?',
+    lo: 'A handful of large companies', hi: 'Thousands of small independent businesses',
+    teach: 'Whether the industry is made of many small businesses or a few big ones. Fragmented industries have more businesses to buy, less powerful competitors, and room to grow by acquiring others.' },
+  { k: 'franchise', n: 'Franchiseable',
+    find: 'Could this business be copied into a new location or territory with a playbook?',
+    lo: 'Only works because of this owner in this place', hi: 'A repeatable system that could open anywhere',
+    teach: 'Whether the business runs on a repeatable system instead of one person’s talent. If it could be copied to a new location, it can scale, and it is easier to hand to a new owner.' },
+  { k: 'recurring', n: 'Recurring Revenue',
+    ask: 'Is there additional action needed by current customers to keep using your services?',
+    lo: 'Every sale starts from zero', hi: 'Customers are billed automatically until they cancel',
+    teach: 'How much revenue comes back without being sold again. A high score means customers keep paying unless they take action to stop.' },
+  { k: 'permit', n: 'Permitting/License',
+    find: 'What permits or licenses does the business need, and do they transfer to a new owner?',
+    lo: 'Depends on a license that will not transfer to you', hi: 'Licenses transfer cleanly, or none are needed',
+    teach: 'Whether the permits and licenses the business needs will carry over to you. A license held personally by the seller can stop a deal or leave you unable to operate.' },
+  { k: 'barriers', n: 'Barriers to Entry',
+    find: 'How hard would it be for someone new to start competing with this business tomorrow?',
+    lo: 'Anyone with a truck could start tomorrow', hi: 'Takes years, licenses or big money to enter',
+    teach: 'How hard it is for a newcomer to start competing. High barriers such as licenses, equipment, reputation and route density protect the profits you are paying for.' },
+  { k: 'capex', n: 'CapEx',
+    ask: 'What equipment will need replacing in the next few years, and what will it cost?',
+    lo: 'Heavy, constant spending on equipment', hi: 'Little equipment to buy or replace',
+    teach: 'How much money has to go back into equipment, vehicles and buildings. CapEx is profit that never reaches you, so lighter is better.',
+    term: ['CapEx', 'Capital expenditures: money spent on long-lasting things like trucks and machines.'] }
+];
+
+export const SC_KEYS = SC.map((c) => c.k);
+
+/** A plausible finished scorecard for the worked example. 63 of 80, 78.75%. */
+export const SC_SAMPLE = {
+  custconc: 4, growth: 4, team: 3, skill: 4, supplier: 4, compete: 4, disrupt: 5, earnings: 4,
+  integrity: 4, sellerfin: 4, fragment: 5, franchise: 3, recurring: 4, permit: 4, barriers: 4, capex: 3
+};
+
+/** =SUM(B2:B17) and =B18/(5*16). */
+export function scoreCard(scores) {
+  let total = 0, n = 0;
+  SC.forEach((c) => {
+    const v = scores && scores[c.k];
+    if (typeof v === 'number' && isFinite(v)) { total += Math.max(1, Math.min(SC_MAX, v)); n += 1; }
+  });
+  return { n, of: SC.length, complete: n === SC.length, total, max: SC_MAX * SC.length, pct: total / (SC_MAX * SC.length) };
+}
