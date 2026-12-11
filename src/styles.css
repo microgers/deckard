@@ -1078,3 +1078,5 @@ body[data-panel="flow"] .shell{grid-template-columns:minmax(0,1fr)}
   .chero{grid-template-columns:1fr}.chero-a{order:-1;padding:14px}
   .lnav .btn{flex:1 1 auto}
 }
+
+.hm-foot{margin-top:34px;text-align:center;color:var(--tx3)}
