@@ -182,3 +182,59 @@ export function journey() {
     '</g></g>';
   return h + '</svg>';
 }
+
+/** A blocky worker in a hard hat, standing at the origin of `g`. `arm` adds a raised arm group class. */
+function worker(g, vest, armCls) {
+  return '<g class="uc-leg1">' + g.box(0, 0, 0, 0.42, 0.5, 0.75, 'slate') + '</g><g class="uc-leg2">' + g.box(0.58, 0, 0, 0.42, 0.5, 0.75, 'slate') + '</g>' +
+    g.box(-0.05, -0.05, 0.75, 1.1, 0.6, 1.0, vest) + g.face([[-0.05, 0.55, 1.15], [1.05, 0.55, 1.15], [1.05, 0.55, 1.32], [-0.05, 0.55, 1.32]], C.yellow[0]) +
+    g.box(0.15, 0, 1.85, 0.7, 0.55, 0.6, 'white') +
+    g.box(0.02, -0.1, 2.42, 0.96, 0.75, 0.16, 'yellow') + g.box(0.18, 0.02, 2.56, 0.64, 0.5, 0.26, 'yellow') +
+    (armCls ? '<g class="' + armCls + '">' + g.box(1.05, 0.05, 1.45, 0.3, 0.4, 0.95, vest) + g.box(1.0, 0.0, 2.35, 0.5, 0.5, 0.22, 'slate') + '</g>' : '');
+}
+
+/** The "still under construction" banner art: a crane, a rising building and a small crew at work. */
+export function construction() {
+  let h = '<svg viewBox="0 0 580 220" role="img" aria-label="A small crew building Deckard" class="uc-svg">';
+  h += '<defs><pattern id="ucstripe" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="16" fill="#F5B81F"/><rect x="8" width="8" height="16" fill="#1A1D24"/></pattern></defs>';
+  h += '<path d="M10 206H570" stroke="var(--line2)" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 13"/>';
+  // crane: a striped mast, a long jib and a hoist that lowers a block onto the building
+  const cr = iso(48, 206, 12);
+  h += shadow(58, 207, 30);
+  for (let k = 0; k < 13; k++) h += cr.box(0, 0, k, 1, 1, 1, k % 2 ? 'yellow' : 'orange');
+  h += cr.box(-2.4, 0, 12.4, 1.5, 1, 0.7, 'slate') + cr.box(-2.2, 0.15, 13, 11.6, 0.7, 0.6, 'yellow') + cr.box(0.1, 0.1, 13.6, 0.8, 0.8, 0.9, 'blue');
+  const tip = cr.P(8.6, 0.5, 13);
+  h += '<g class="uc-hoist"><rect class="uc-cable" x="' + (tip[0] - 1) + '" y="' + tip[1] + '" width="2" height="16" fill="#B4BDCA"/>' +
+    '<g class="uc-load"><path d="M' + (tip[0] - 7) + ' ' + (tip[1] + 22) + 'L' + tip[0] + ' ' + (tip[1] + 16) + 'L' + (tip[0] + 7) + ' ' + (tip[1] + 22) + '" stroke="#B4BDCA" stroke-width="2" fill="none"/>' +
+    iso(tip[0] - 9, tip[1] + 36, 12).box(0, 0, 0, 1.5, 1.2, 1.1, 'yellow') + '</g></g>';
+  // the building rises one floor at a time
+  const b = iso(tip[0] - 16, 206, 15);
+  h += shadow(tip[0] + 2, 208, 58) + b.box(-0.5, -0.5, 0, 4.4, 3.2, 0.3, 'slate');
+  ['green', 'purple', 'pink', 'blue'].forEach((c, k) => {
+    const z = 0.3 + k * 1.1;
+    h += '<g class="uc-fl uc-f' + (k + 1) + '">' + b.box(0, 0, z, 3.4, 2.2, 1.1, c) +
+      b.face([[0.6, 2.2, z + 0.3], [1.4, 2.2, z + 0.3], [1.4, 2.2, z + 0.85], [0.6, 2.2, z + 0.85]], C[c][2]) +
+      b.face([[2.0, 2.2, z + 0.3], [2.8, 2.2, z + 0.3], [2.8, 2.2, z + 0.85], [2.0, 2.2, z + 0.85]], C[c][2]) + '</g>';
+  });
+  // a worker hammering at the base of the building, with sparks on each hit
+  h += '<g transform="translate(262 178)"><g class="uc-ham">' + worker(iso(0, 0, 21), 'orange', 'uc-arm') + '</g></g>' +
+    '<g class="uc-hit">' + spark(250, 150, 9, C.yellow[0]) + spark(238, 138, 6, C.orange[0]) + '</g>';
+  // a worker carrying a block back and forth
+  h += '<g transform="translate(330 182)"><g class="uc-carry"><g class="uc-bob"><ellipse cx="12" cy="20" rx="24" ry="6" fill="#000" opacity=".22"/>' +
+    worker(iso(0, 0, 21), 'green') + iso(-2, -58, 15).box(0, 0, 0, 1.6, 1.2, 0.9, 'blue') + '</g></g></g>';
+  // a striped barrier and two cones
+  const cone = (x) => '<polygon points="' + x + ',168 ' + (x - 15) + ',204 ' + (x + 15) + ',204" fill="' + C.orange[1] + '"/>' +
+    '<polygon points="' + (x - 7) + ',186 ' + (x + 7) + ',186 ' + (x + 9.5) + ',193 ' + (x - 9.5) + ',193" fill="#fff"/>' +
+    '<rect x="' + (x - 19) + '" y="202" width="38" height="6" rx="2" fill="' + C.orange[2] + '"/>';
+  h += '<rect x="476" y="152" width="5" height="54" fill="#8A94A8"/><rect x="556" y="152" width="5" height="54" fill="#8A94A8"/>' +
+    '<rect x="468" y="144" width="100" height="18" rx="3" fill="url(#ucstripe)"/>' + cone(500) + cone(540);
+  h += '<g class="uc-pop">' + spark(196, 40, 7, C.pink[0]) + spark(420, 64, 6, C.blue[0]) + spark(310, 30, 5, C.green[0]) + '</g>';
+  return h + '</svg>';
+}
+
+/** The banner shown at the top of the main pages. */
+export function constructionBanner() {
+  return '<div class="uc"><div class="uc-txt"><span class="uc-tag">Under construction</span>' +
+    '<b>Deckard is still being built.</b>' +
+    '<p>Our crew is adding to it every day, so some pages may change or look unfinished.</p></div>' +
+    '<div class="uc-art">' + construction() + '</div></div>';
+}

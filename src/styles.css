@@ -1370,3 +1370,42 @@ body[data-panel="flow"] .shell{grid-template-columns:minmax(0,1fr)}
 .fx-now .dg3-t,.fx-now .dg3-t>div,.fx-now .dg3-t b,.fx-now .dg3-go{transition:none !important}
 @media (max-width:600px){.dg3-t{width:96%;gap:3px}.dg-rl{padding-left:6px}.dg3-go{gap:4px}.dg3-go span{padding:4px 7px}}
 @media (prefers-reduced-motion:reduce){.dg3-t,.dg3-t>div,.dg3-t b{transition:none !important}.dg-c.cur{animation:none}}
+
+/* ═══ Under-construction banner ═══ */
+.uc{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);align-items:center;gap:18px;margin:6px 0 26px;
+  padding:22px 22px 14px 26px;border-radius:22px;background:var(--surf);border:1px solid var(--line);overflow:hidden}
+.uc::before{content:"";position:absolute;left:0;right:0;top:0;height:8px;
+  background:repeating-linear-gradient(-45deg,#F5B81F 0 14px,#1A1D24 14px 28px)}
+.uc-tag{display:inline-block;padding:5px 12px;border-radius:99px;background:#F5B81F;color:#1A1D24;font-family:var(--dsp);font-weight:800;
+  font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+.uc-txt b{display:block;margin-top:12px;font-family:var(--dsp);font-weight:800;font-size:clamp(22px,2.8vw,32px);line-height:1.08;letter-spacing:-.03em}
+.uc-txt p{margin-top:8px;color:var(--tx2);font-size:15px;line-height:1.45;max-width:38ch}
+.uc-svg{display:block;width:100%;height:auto;overflow:visible}
+.uc-svg g{transform-box:fill-box}
+.uc-hoist{animation:uc-swing 6s ease-in-out infinite;transform-origin:50% 0}
+.uc-cable{transform-box:fill-box;transform-origin:50% 0;animation:uc-cable 6s ease-in-out infinite}
+.uc-load{animation:uc-load 6s ease-in-out infinite}
+@keyframes uc-cable{0%,100%{transform:scaleY(1)}45%,60%{transform:scaleY(2.2)}}
+@keyframes uc-load{0%,100%{transform:translateY(0)}45%,60%{transform:translateY(19.2px)}}
+@keyframes uc-swing{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
+.uc-fl{transform-origin:50% 100%;opacity:0;animation:uc-f1 10s ease-out infinite both}
+.uc-f2{animation-name:uc-f2}.uc-f3{animation-name:uc-f3}.uc-f4{animation-name:uc-f4}
+@keyframes uc-f1{0%,4%{opacity:0;transform:translateY(-30px)}10%,92%{opacity:1;transform:none}100%{opacity:0;transform:none}}
+@keyframes uc-f2{0%,24%{opacity:0;transform:translateY(-30px)}30%,92%{opacity:1;transform:none}100%{opacity:0;transform:none}}
+@keyframes uc-f3{0%,44%{opacity:0;transform:translateY(-30px)}50%,92%{opacity:1;transform:none}100%{opacity:0;transform:none}}
+@keyframes uc-f4{0%,64%{opacity:0;transform:translateY(-30px)}70%,92%{opacity:1;transform:none}100%{opacity:0;transform:none}}
+.uc-arm{transform-origin:20% 90%;animation:uc-arm .7s ease-in infinite}
+@keyframes uc-arm{0%,100%{transform:rotate(-55deg)}55%{transform:rotate(25deg)}70%{transform:rotate(20deg)}}
+.uc-hit{transform-box:fill-box;transform-origin:50% 50%;animation:uc-hit .7s ease-out infinite}
+@keyframes uc-hit{0%,50%{opacity:0;transform:scale(.3)}62%{opacity:1;transform:scale(1.15)}100%{opacity:0;transform:scale(.8)}}
+.uc-carry{animation:uc-carry 7s ease-in-out infinite}
+@keyframes uc-carry{0%,6%{transform:translateX(0)}46%,54%{transform:translateX(80px)}94%,100%{transform:translateX(0)}}
+.uc-bob{animation:uc-bob .5s ease-in-out infinite}
+@keyframes uc-bob{50%{transform:translateY(-3px)}}
+.uc-leg1,.uc-leg2{transform-origin:50% 0;animation:jr-leg .5s ease-in-out infinite}
+.uc-leg2{animation-direction:reverse}
+.uc-ham .uc-leg1,.uc-ham .uc-leg2{animation:none}
+.uc-pop{transform-box:fill-box;animation:uc-twinkle 2.4s ease-in-out infinite}
+@keyframes uc-twinkle{50%{opacity:.25}}
+@media (max-width:760px){.uc{grid-template-columns:1fr;padding:22px 18px 10px}.uc-txt p{max-width:none}}
+@media (prefers-reduced-motion:reduce){.uc-svg *{animation:none !important}.uc-fl{opacity:1}}
