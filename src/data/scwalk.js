@@ -11,8 +11,8 @@ const gem = (x, y, z, s, c) => [x, y, z, s, s, s, c, 45, 0, 45];
 const shop = (x, z, w, h, roof) => [[x, 0, z, w, h, w * 0.85, 'white'], [x, h, z, w + 0.45, 0.45, w * 0.85 + 0.45, roof]];
 
 const BIG = [
-  { t: 'What the scorecard is', short: 'What it is', say: 'A quick first check on a business.',
-    more: 'Sixteen questions about the business and its industry. You score each one from 1 to 5. It takes a few minutes, usually around your first call with the seller.',
+  { t: 'What the scorecard is', short: 'What it is', say: 'Sixteen checks on the industry and the deal.',
+    more: 'Growth, competition, your fit, the seller and more, each scored 1 to 5. You fill it in early, around your first call with the seller, before the deeper Double Diamond.',
     scene: [...shop(-2.2, 0, 3.3, 2.4, 'purple'), [-2.2, 0, 1.45, 0.85, 1.4, 0.1, 'blue'],
       [1.1, 0, 0.6, 0.7, 0.5, 0.9, 'orange'], [1.95, 0, 0.6, 0.7, 1.0, 0.9, 'orange'], [2.8, 0, 0.6, 0.7, 1.5, 0.9, 'yellow'],
       [3.65, 0, 0.6, 0.7, 2.0, 0.9, 'green'], [4.5, 0, 0.6, 0.7, 2.5, 0.9, 'green']] },

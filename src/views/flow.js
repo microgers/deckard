@@ -33,7 +33,7 @@ const DECKS = {
   sc: {
     key: 'sc', store: 'scwalk', motion: 'down', steps: SCWALK,
     scene: (i) => (i < 0 ? SC_INTRO : i >= SCWALK.length ? SC_DONE : SCWALK[i].scene),
-    title: { kicker: 'Course', h: 'The Industry', accent: 'Scorecard', say: 'A quick first check on any business.',
+    title: { kicker: 'Course', h: 'The Industry', accent: 'Scorecard', say: 'Is this business, in this industry, worth a closer look?',
       more: () => 'What it is, why we use it, and all sixteen things it checks, one at a time. About eight minutes.',
       phases: [['The big picture', 'Steps 1&ndash;3'], ['The 16 checks', 'Steps 4&ndash;19'], ['Quiz', 'At the end']] },
     done: { h: 'That&rsquo;s the whole scorecard.', say: 'Sixteen checks, one percentage, one quick decision.', quiz: 'scorecard' },
