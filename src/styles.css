@@ -362,7 +362,7 @@ td .tt{display:none}
      leaves the top bar entirely and becomes a fixed bottom tab bar — six equal columns,
      icon over label, nothing to scroll. main.js still only reads dataset.go. */
   .mainnav{position:fixed;left:0;right:0;bottom:0;z-index:60;display:grid;
-    grid-template-columns:repeat(6,1fr);gap:0;overflow:visible;background:var(--bg);
+    grid-template-columns:repeat(5,1fr);gap:0;overflow:visible;background:var(--bg);
     border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
   .mainnav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
     min-height:56px;padding:6px 2px;border-radius:0;font-size:10.5px;font-weight:600}
@@ -1128,4 +1128,52 @@ body[data-panel="flow"] .shell{grid-template-columns:minmax(0,1fr)}
   .heroart{width:132px;margin:-6px 0 4px 12px}
   .hm-jr{padding:16px 8px 8px;margin-bottom:28px}
   .jr-label{font-size:30px}
+}
+
+/* ═══ Flow: the 3D stage ═══ */
+.fl.fx{grid-template-columns:minmax(0,1fr) 280px}
+.fl-introart{max-width:230px;margin:0 auto 6px}
+.fx-card{border:1px solid var(--line);border-radius:26px;background:var(--surf);overflow:hidden}
+.fx-stage{position:relative;overflow:hidden;height:clamp(250px,40vh,400px);perspective:1100px;perspective-origin:50% 46%;
+  background:radial-gradient(ellipse 70% 60% at 50% 62%,color-mix(in srgb,var(--up) 13%,var(--bg)) 0,var(--bg) 70%)}
+.fx-floor{position:absolute;left:50%;top:86%;width:3200px;height:3200px;margin:-1600px 0 0 -1600px;transform:rotateX(90deg);
+  background-image:linear-gradient(var(--line2) 2px,transparent 2px),linear-gradient(90deg,var(--line2) 2px,transparent 2px);
+  background-size:140px 140px;transition:background-position 1s cubic-bezier(.55,0,.15,1);
+  -webkit-mask-image:radial-gradient(circle at 50% 50%,#000 0,#000 16%,transparent 46%);mask-image:radial-gradient(circle at 50% 50%,#000 0,#000 16%,transparent 46%)}
+.fx-gates,.fx-dolly,.fx-bob{position:absolute;inset:0;transform-style:preserve-3d}
+.fx-gates{transition:transform 1s cubic-bezier(.55,0,.15,1)}
+.fx-gate{position:absolute;inset:3% -4% 6%;border:4px solid var(--gc);border-radius:22px;opacity:0;
+  box-shadow:0 0 34px -4px var(--gc),inset 0 0 34px -10px var(--gc);transition:opacity .9s ease-in}
+.fx-gate span{position:absolute;left:50%;top:-4px;transform:translate(-50%,-50%);padding:2px 16px;border-radius:99px;background:var(--gc);
+  color:#0B0C0E;font-family:var(--dsp);font-weight:800;font-size:26px;line-height:1.3;font-variant-numeric:tabular-nums}
+.fx-bob{animation:fx-bob 4.6s ease-in-out infinite}
+@keyframes fx-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+.fx-hold{position:absolute;left:50%;top:74%;width:0;height:0;transform-style:preserve-3d;transform:rotateX(-22deg) rotateY(-32deg)}
+.fx-disc{position:absolute;left:0;top:0;border-radius:50%;transform:translateY(3px) rotateX(90deg);
+  background:radial-gradient(circle,color-mix(in srgb,var(--up) 26%,var(--surf2)) 0,var(--surf2) 58%,var(--line2) 59%,var(--surf2) 62%,transparent 63%)}
+.vx{position:absolute;left:0;top:0;width:0;height:0;transform-style:preserve-3d;
+  transform:translate3d(0px,0px,0px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale3d(.001,.001,.001);
+  transition:transform .95s cubic-bezier(.6,0,.2,1)}
+.vx i{position:absolute;left:-50px;top:-50px;width:100px;height:100px;background-color:var(--f,#888);transition:background-color .7s}
+.vx i:nth-child(1){transform:translateZ(50px)}
+.vx i:nth-child(2){transform:rotateY(180deg) translateZ(50px);background-color:var(--s,#666)}
+.vx i:nth-child(3){transform:rotateY(90deg) translateZ(50px);background-color:var(--s,#666)}
+.vx i:nth-child(4){transform:rotateY(-90deg) translateZ(50px)}
+.vx i:nth-child(5){transform:rotateX(90deg) translateZ(50px);background-color:var(--t,#aaa)}
+.vx i:nth-child(6){transform:rotateX(-90deg) translateZ(50px);background-color:var(--s,#666)}
+.fx-fog{position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(to bottom,var(--bg) 0,transparent 16%),linear-gradient(to top,var(--surf) 0,transparent 12%)}
+.fx-now .vx,.fx-now .vx i,.fx-now .fx-gates,.fx-now .fx-gate,.fx-now .fx-floor{transition:none !important}
+.fx-cap{text-align:center;padding:14px 26px 20px;min-height:222px}
+.fx-cap .fl-num{font-size:40px}
+.fx-cap h2{font-family:var(--dsp);font-weight:800;letter-spacing:-.03em;line-height:1.08;font-size:clamp(25px,3.3vw,36px);margin-top:6px}
+.fx-cap .fl-say{margin-top:10px}
+@media (max-width:900px){
+  .fl.fx{grid-template-columns:1fr}
+  .fx-stage{height:clamp(220px,34vh,300px)}
+  .fx-gate span{font-size:18px;padding:1px 11px}
+  .fx-cap{padding:16px 16px 20px;min-height:0}
+}
+@media (prefers-reduced-motion:reduce){
+  .vx,.vx i,.fx-gates,.fx-gate,.fx-floor{transition:none !important}.fx-bob{animation:none}
 }

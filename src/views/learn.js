@@ -98,7 +98,7 @@ function courseProgress(id) {
 }
 const pbar = (v) => '<span class="cbar"><i style="width:' + Math.round(v * 100) + '%"></i></span>';
 function openCourse(id) {
-  if (id === 'flow') { const b = document.querySelector('#mainnav [data-go="flow"]'); if (b) b.click(); return; }
+  if (id === 'flow') { document.dispatchEvent(new CustomEvent('deckard:go', { detail: 'flow' })); return; }
   view = { mode: 'track', track: id }; renderLearn(); window.scrollTo({ top: 0, behavior: 'instant' });
 }
 

@@ -6,7 +6,7 @@
  * family of chunky 3D objects. Colours are fixed (not theme variables) because
  * the three tones of each colour are what make a block look solid.
  */
-const C = {
+export const PALETTE = {
   green:  ['#4BEA98', '#19BE6B', '#0E8E4F'],
   yellow: ['#FFE066', '#F5B81F', '#C88A07'],
   purple: ['#B49BFF', '#7C5CF2', '#5536C6'],
@@ -16,6 +16,7 @@ const C = {
   white:  ['#FFFFFF', '#DCE2EA', '#B4BDCA'],
   slate:  ['#566074', '#3A4252', '#272D39']
 };
+const C = PALETTE;
 
 /** An isometric drawing surface: origin (ox, oy) on screen, `s` pixels per unit. */
 function iso(ox, oy, s) {

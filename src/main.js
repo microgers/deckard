@@ -43,7 +43,7 @@ function go(id, opts) {
   }
   document.body.dataset.panel = id;
   PANELS.forEach((p) => $('#p-' + p).classList.toggle('on', p === id));
-  $$('#mainnav button').forEach((b) => b.setAttribute('aria-current', (b.dataset.go === id || (b.dataset.go === 'rate' && RATE_GROUP.includes(id))) ? 'true' : 'false'));
+  $$('#mainnav button').forEach((b) => b.setAttribute('aria-current', (b.dataset.go === id || (b.dataset.go === 'rate' && RATE_GROUP.includes(id)) || (b.dataset.go === 'learn' && id === 'flow')) ? 'true' : 'false'));
   if (RATE.includes(id)) state.prefs.rateTab = id;
   state.prefs.panel = id; saveLocal();
   renderRateTabs();
@@ -163,6 +163,7 @@ function boot() {
   initHome({ nav: go, open: openCompany });
   initCompanies({ open: openCompany, select: selectCompany });
   initFlow({ nav: go });
+  document.addEventListener('deckard:go', (e) => go(e.detail));
   initReport({ nav: go });
   initHub({ nav: go });
   // A company opens at its hub, not at its report: the report is one stage of the
