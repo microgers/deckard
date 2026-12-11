@@ -8,7 +8,7 @@ import { DG_CLASS } from './data/diamond.js';
 import { SC_SAMPLE } from './data/scorecard.js';
 import { SAMPLE } from './data/questions.js';
 import { initAssess, renderQ, scoreA } from './views/assess.js';
-import { renderIndustries } from './views/industries.js';
+import { renderAtlas } from './views/atlas.js';
 import { initDiamond, renderDD, scoreD, renderDdConfirm } from './views/diamond.js';
 import { initScorecard, renderSC } from './views/scorecard.js';
 import { initModel, renderInputs, runModel, syncPfromProject, syncEtype, resetModel, setEtype, renderIrrConfirm } from './views/model.js';
@@ -53,7 +53,7 @@ function go(id, opts) {
   if (id === 'hub') renderHub();
   if (id === 'report') renderReport();
   if (id === 'flow') renderFlow();
-  if (id === 'ind') renderIndustries();
+  if (id === 'ind') renderAtlas();
   // A hidden panel measures zero, so the views' own calls cannot tell whether their
   // tables overflow until the panel is on screen. Re-ask once it is.
   markScrollers();
