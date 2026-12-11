@@ -1663,3 +1663,14 @@ body:not([data-panel="flow"]) > .fl-ctl{display:none}
 .pf-av{position:relative;overflow:hidden;width:84px;height:84px;border-radius:99px;margin-bottom:18px;
   background:var(--surf2);display:grid;place-items:center;font-size:34px;font-weight:600;color:var(--tx)}
 .pf-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+
+/* ===== Signing in without leaving the site =====
+   While Google's account chooser is up, the button that opened it shows a small
+   white spinner and "Signing in…". No colour, no glow. */
+.signing{cursor:progress}
+.btn.signing,.btn.signing:hover{opacity:.85}
+.signspin{display:inline-block;width:12px;height:12px;margin-right:7px;vertical-align:-1px;
+  border:1.6px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;
+  animation:signspin .8s linear infinite}
+@keyframes signspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.signspin{animation-duration:2.4s}}

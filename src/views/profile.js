@@ -21,7 +21,7 @@ export function renderProfile() {
         '<div class="btnrow"><button class="btn" id="pfsignin">Sign in</button>' +
         '<button class="btn ghost" data-pfgo="companies">My Companies</button></div>' +
       '</div>';
-    $('#pfsignin').onclick = () => signIn();
+    $('#pfsignin').onclick = (e) => signIn(e);
   } else {
     const who = (u.name || u.email || 'Account').trim();
     const initial = esc(who[0].toUpperCase());

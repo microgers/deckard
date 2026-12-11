@@ -2,7 +2,7 @@ import { art, constructionBanner } from './art.js';
 import './styles.css';
 import { $, $$, esc, markScrollers } from './ui.js';
 import { state, loadLocal, saveLocal, connectCloud, disconnectCloud, activeCompany, ensureCompany, clearLearning, clearCompanies, queueProfilePush, flushNow } from './store.js';
-import { isConfigured, signInWithGoogle, signOutUser, watchAuth } from './firebase.js';
+import { isConfigured, signInWithGoogle, signOutUser, watchAuth, prepareSignIn } from './firebase.js';
 import { initModal, openModal, closeModal } from './modal.js';
 import { DG_CLASS } from './data/diamond.js';
 import { SC_SAMPLE } from './data/scorecard.js';
@@ -137,32 +137,67 @@ function confirmSignOut() {
   $('#signout').onclick = async () => { await signOutUser(); closeModal(); };
 }
 
-async function handleAccountClick() {
+// While a sign-in is in flight the button that started it reads "Signing in…"
+// with a small spinner, and further clicks are ignored. Google's account chooser
+// appears over the page; the page itself never goes away.
+let signing = null;
+function setSigning(btn) {
+  const target = btn.querySelector('.nl') || btn;   // the phone tab bar keeps its icon
+  signing = { btn, target, html: target.innerHTML };
+  target.innerHTML = '<span class="signspin" aria-hidden="true"></span>Signing in…';
+  btn.classList.add('signing');
+  btn.disabled = true; btn.setAttribute('aria-busy', 'true');
+}
+function clearSigning() {
+  if (!signing) return;
+  const { btn, target, html } = signing; signing = null;
+  target.innerHTML = html;
+  btn.classList.remove('signing');
+  btn.disabled = false; btn.removeAttribute('aria-busy');
+}
+
+async function handleAccountClick(e, opts = {}) {
   if (!isConfigured) {
     openModal('Sign-in is not configured',
       '<p style="color:var(--tx2)">This build has no Firebase project attached, so Google sign-in is switched off and your work is saved in this browser only.</p>' +
       '<p style="color:var(--tx2);margin-top:12px">To turn it on: create a Firebase project, enable the Google provider under Authentication, copy the web config into a <code>.env</code> file, and redeploy. The README walks through it in about ten minutes.</p>');
     return;
   }
-  if (state.user) {
-    go('profile');
-  } else {
-    try { await signInWithGoogle(); }
-    catch (e) {
-      const code = (e && e.code) || '';
-      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return;
-      const why = code === 'auth/popup-blocked'
-        ? 'Your browser blocked the Google sign-in window. Allow pop-ups for this site, then try again.'
-        : code === 'auth/network-request-failed'
-          ? 'The sign-in could not reach Google. Check your connection and try again.'
-          : code === 'auth/unauthorized-domain'
-            ? 'This address is not on the list of sites allowed to sign in. The site owner needs to add it under Authentication → Settings → Authorized domains.'
-            : 'Something went wrong while signing in. Your work is still saved on this device.';
-      openModal('Could not sign in',
-        '<p style="color:var(--tx2)">' + why + '</p>' + (code ? '<p class="tiny" style="margin-top:10px">' + code + '</p>' : ''),
-        '<button class="btn ghost sm" data-close>Not now</button><button class="btn sm" id="signretry">Try again</button>');
-      $('#signretry').onclick = () => { closeModal(); handleAccountClick(); };
+  if (state.user) { go('profile'); return; }
+  if (signing) return;   // one attempt at a time
+  const src = e && e.currentTarget && e.currentTarget.nodeType === 1 ? e.currentTarget : null;
+  const btn = src && !src.closest('#modal') ? src : $('#signin');
+  setSigning(btn);
+  try {
+    await signInWithGoogle({ popup: !!opts.popup });
+    clearSigning();
+  } catch (err) {
+    clearSigning();
+    const code = (err && err.code) || '';
+    if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return;
+    if (code === 'gis/needs-click') {
+      // Google's in-page chooser could not show (no Google account signed in to
+      // this browser, or the browser is pausing it after it was closed), and the
+      // original click is too old for the browser to allow Google's window.
+      // One more click on this button opens it.
+      openModal('Sign in with Google',
+        '<p>Continue to choose your Google account. Your work on this device stays as it is.</p>',
+        '<button class="btn ghost sm" data-close>Not now</button><button class="btn sm" id="signgo">Continue with Google</button>');
+      $('#signgo').onclick = (ev) => { closeModal(); handleAccountClick(ev, { popup: true }); };
+      return;
     }
+    const why = code === 'auth/popup-blocked'
+      ? 'Your browser blocked the Google sign-in window. Allow pop-ups for this site, then try again.'
+      : code === 'auth/network-request-failed'
+        ? 'The sign-in could not reach Google. Check your connection and try again.'
+        : code === 'auth/unauthorized-domain'
+          ? 'This address is not on the list of sites allowed to sign in. The site owner needs to add it under Authentication → Settings → Authorized domains.'
+          : 'Something went wrong while signing in. Your work is still saved on this device.';
+    openModal('Could not sign in',
+      '<p style="color:var(--tx2)">' + why + '</p>' + (code ? '<p class="tiny" style="margin-top:10px">' + code + '</p>' : ''),
+      '<button class="btn ghost sm" data-close>Not now</button><button class="btn sm" id="signretry">Try again</button>');
+    // The retry click is fresh, so it may open Google's window directly.
+    $('#signretry').onclick = (ev) => { closeModal(); handleAccountClick(ev, { popup: true }); };
   }
 }
 
@@ -212,6 +247,13 @@ function boot() {
   $('#signin').addEventListener('click', handleAccountClick);
   $('#signup').addEventListener('click', handleAccountClick);
   $('#navme').addEventListener('click', handleAccountClick);
+  // Reaching for a sign-in button warms Firebase and Google's sign-in script.
+  ['#signin', '#signup', '#navme', '#acct'].forEach((s) => {
+    const b = $(s); if (!b) return;
+    const warm = () => { if (!state.user) prepareSignIn(); };
+    b.addEventListener('pointerenter', warm, { once: true });
+    b.addEventListener('focus', warm, { once: true });
+  });
   initProfile({ signIn: handleAccountClick, signOut: confirmSignOut });
   $('#homelink').addEventListener('click', () => { go('home'); window.scrollTo(0, 0); });
 
