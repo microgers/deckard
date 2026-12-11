@@ -13,11 +13,12 @@ import { initRail, renderProjects } from './views/rail.js';
 import { initReport, renderReport } from './views/report.js';
 import { initHub, renderHub } from './views/hub.js';
 import { initCompanies, renderCompanies } from './views/companies.js';
+import { initFlow, renderFlow } from './views/flow.js';
 import { renderLearn, resetLearnView, finalizePending, openPrimer } from './views/learn.js';
 import { renderStrips } from './views/strip.js';
 import { touchCompany } from './store.js';
 
-const PANELS = ['home', 'companies', 'hub', 'report', 'assess', 'dd', 'irr', 'learn', 'notes'];
+const PANELS = ['home', 'companies', 'flow', 'hub', 'report', 'assess', 'dd', 'irr', 'learn', 'notes'];
 
 function go(id, opts) {
   if (!PANELS.includes(id)) id = 'home';
@@ -36,6 +37,7 @@ function go(id, opts) {
   if (id === 'learn') { resetLearnView(); renderLearn(); }
   if (id === 'hub') renderHub();
   if (id === 'report') renderReport();
+  if (id === 'flow') renderFlow();
   // A hidden panel measures zero, so the views' own calls cannot tell whether their
   // tables overflow until the panel is on screen. Re-ask once it is.
   markScrollers();
@@ -147,6 +149,8 @@ function boot() {
   const openCompany = (id, panel) => { selectCompany(id); go(panel || 'hub'); };
   initHome({ nav: go, open: openCompany });
   initCompanies({ open: openCompany, select: selectCompany });
+  initFlow({ nav: go });
+  $('#learnflow').addEventListener('click', () => go('flow'));
   initReport({ nav: go });
   initHub({ nav: go });
   // A company opens at its hub, not at its report: the report is one stage of the
