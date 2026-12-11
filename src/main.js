@@ -18,12 +18,13 @@ import { initReport, renderReport } from './views/report.js';
 import { initHub, renderHub } from './views/hub.js';
 import { initCompanies, renderCompanies } from './views/companies.js';
 import { initFlow, renderFlow } from './views/flow.js';
+import { initProfile, renderProfile } from './views/profile.js';
 import { renderLearn, resetLearnView, restoreLearnView, finalizePending, openPrimer, startSession } from './views/learn.js';
 import { itemsForTrack } from './data/curriculum.js';
 import { renderStrips, renderRateTabs } from './views/strip.js';
 import { touchCompany } from './store.js';
 
-const PANELS = ['home', 'ind', 'companies', 'flow', 'sc', 'hub', 'report', 'assess', 'dd', 'irr', 'learn', 'notes'];
+const PANELS = ['home', 'ind', 'companies', 'profile', 'flow', 'sc', 'hub', 'report', 'assess', 'dd', 'irr', 'learn', 'notes'];
 
 /* Scorecard, Double Diamond and the deal model are three views of one job:
    rating the selected company. The top bar has a single "Rate" entry and the
@@ -45,7 +46,12 @@ function go(id, opts) {
   }
   document.body.dataset.panel = id;
   PANELS.forEach((p) => $('#p-' + p).classList.toggle('on', p === id));
-  $$('#mainnav button').forEach((b) => b.setAttribute('aria-current', (b.dataset.go === id || (b.dataset.go === 'rate' && RATE_GROUP.includes(id)) || (b.dataset.go === 'learn' && id === 'flow')) ? 'true' : 'false'));
+  // The phone's Profile tab has no data-go (signed out it starts sign-in instead), so
+  // it is matched by data-tab.
+  $$('#mainnav button').forEach((b) => {
+    const t = b.dataset.go || b.dataset.tab;
+    b.setAttribute('aria-current', (t === id || (t === 'rate' && RATE_GROUP.includes(id)) || (t === 'learn' && id === 'flow')) ? 'true' : 'false');
+  });
   if (RATE.includes(id)) state.prefs.rateTab = id;
   state.prefs.panel = id; saveLocal();
   renderRateTabs();
@@ -54,6 +60,7 @@ function go(id, opts) {
   if (id === 'report') renderReport();
   if (id === 'flow') renderFlow();
   if (id === 'ind') renderAtlas();
+  if (id === 'profile') renderProfile();
   // A hidden panel measures zero, so the views' own calls cannot tell whether their
   // tables overflow until the panel is on screen. Re-ask once it is.
   markScrollers();
@@ -87,6 +94,12 @@ function renderAll() {
 function renderAccount() {
   const a = $('#acct'), av = $('#acctav'), lb = $('#acctlbl');
   const signedIn = !!state.user;
+  // Signed out: "Sign in" and "Sign up" pills. Signed in: only the round picture.
+  a.hidden = !signedIn;
+  $('#signin').hidden = signedIn;
+  $('#signup').hidden = signedIn;
+  $('#navmelbl').textContent = signedIn ? 'Profile' : 'Sign in';
+  renderProfile();
   a.classList.toggle('synced', signedIn && state.sync === 'cloud');
   a.classList.toggle('avonly', signedIn);
   a.classList.toggle('out', !signedIn);
@@ -115,6 +128,15 @@ function renderAccount() {
   }
 }
 
+// Sign out asks first, as it always has. The local copy on this device stays.
+function confirmSignOut() {
+  openModal('Sign out?',
+    '<p style="color:var(--tx2)">' + esc(state.user && state.user.email || '') + '</p>' +
+    '<p style="color:var(--tx2);margin-top:12px">Your work syncs to this account. Signing out leaves the local copy on this device untouched.</p>',
+    '<button class="btn ghost sm" data-close>Cancel</button><button class="btn danger sm" id="signout">Sign out</button>');
+  $('#signout').onclick = async () => { await signOutUser(); closeModal(); };
+}
+
 async function handleAccountClick() {
   if (!isConfigured) {
     openModal('Sign-in is not configured',
@@ -123,11 +145,7 @@ async function handleAccountClick() {
     return;
   }
   if (state.user) {
-    openModal('Signed in',
-      '<p style="color:var(--tx2)">' + (state.user.email || '') + '</p>' +
-      '<p style="color:var(--tx2);margin-top:12px">Your work syncs to this account. Signing out leaves the local copy on this device untouched.</p>',
-      '<button class="btn ghost sm" data-close>Close</button><button class="btn danger sm" id="signout">Sign out</button>');
-    $('#signout').onclick = async () => { await signOutUser(); closeModal(); };
+    go('profile');
   } else {
     try { await signInWithGoogle(); }
     catch (e) {
@@ -191,6 +209,10 @@ function boot() {
   window.addEventListener('pagehide', leaving);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') leaving(); });
   $('#acct').addEventListener('click', handleAccountClick);
+  $('#signin').addEventListener('click', handleAccountClick);
+  $('#signup').addEventListener('click', handleAccountClick);
+  $('#navme').addEventListener('click', handleAccountClick);
+  initProfile({ signIn: handleAccountClick, signOut: confirmSignOut });
   $('#homelink').addEventListener('click', () => { go('home'); window.scrollTo(0, 0); });
 
   // Anything that overwrites work asks first — but only when there is work to

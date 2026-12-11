@@ -18,16 +18,18 @@
     <span>Deckard</span>
   </button>
   <nav class="mainnav" id="mainnav">
-    <button data-go="home"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 10.6 12 3.4l8.8 7.2V20a.9.9 0 0 1-.9.9h-5.2v-6h-5.4v6H4.1a.9.9 0 0 1-.9-.9Z"/></svg><span class="nl">Home</span></button>
+    <button data-go="home" class="mobonly"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 10.6 12 3.4l8.8 7.2V20a.9.9 0 0 1-.9.9h-5.2v-6h-5.4v6H4.1a.9.9 0 0 1-.9-.9Z"/></svg><span class="nl">Home</span></button>
     <button data-go="ind"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM15.6 8.4l-2 5.2-5.2 2 2-5.2Z"/></svg><span class="nl">Discover</span></button>
     <button data-go="rate"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.6l6.1-.8Z"/></svg><span class="nl">Rate</span></button>
     <button data-go="learn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.4 5h5.2A3.4 3.4 0 0 1 12 8.4 3.4 3.4 0 0 1 15.4 5h5.2v12.6h-5.2A3.4 3.4 0 0 0 12 21a3.4 3.4 0 0 0-3.4-3.4H3.4ZM12 8.4V21"/></svg><span class="nl">Learn</span></button>
     <button data-go="assess"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 11.6a4.1 4.1 0 1 0 0-8.2 4.1 4.1 0 0 0 0 8.2M4.3 20.6c0-3.7 3.4-5.6 7.7-5.6s7.7 1.9 7.7 5.6"/></svg><span class="nl">Operator</span></button>
-    <button data-go="companies"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.4 20.6V8.2l6-3.4v15.8M9.4 20.6V10l5.6-2.4 5.6 2.4v10.6M2.4 20.6h19.2"/></svg><span class="nl"><span class="nlw">My Companies</span><span class="nls">Mine</span></span></button>
+    <button class="mobonly" id="navme" data-tab="profile"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 12.6a3 3 0 1 0 0-6 3 3 0 0 0 0 6M6.3 18.4c1.1-2 3.2-3.1 5.7-3.1s4.6 1.1 5.7 3.1"/></svg><span class="nl" id="navmelbl">Sign in</span></button>
   </nav>
   <div class="topr">
-    <button class="acct" id="acct">
-      <span class="av" id="acctav">·</span><span class="who" id="acctlbl">Sign in</span>
+    <button class="btn ghost sm hdrbtn" id="signin" type="button">Sign in</button>
+    <button class="btn sm hdrbtn" id="signup" type="button">Sign up</button>
+    <button class="acct" id="acct" type="button" hidden>
+      <span class="av" id="acctav">·</span><span class="who" id="acctlbl"></span>
     </button>
   </div>
 </div></header>
@@ -49,6 +51,11 @@
       <p class="lede">All 1,057 official U.S. industries, each screened for whether a person could buy a small business in it. Search for a trade, or filter down to what fits you.</p>
     </div>
     <div id="atroot"></div>
+  </section>
+
+  <!-- ═══ PROFILE (placeholder; the full page comes later) ═══ -->
+  <section class="panel" id="p-profile">
+    <div id="pfroot"></div>
   </section>
 
   <!-- ═══ COMPANIES ═══ -->
