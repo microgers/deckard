@@ -1,5 +1,5 @@
 import { $, el, esc, pct } from '../ui.js';
-import { state, activeCompany } from '../store.js';
+import { state, activeCompany, SEED_ID } from '../store.js';
 import { projMetrics } from './metrics.js';
 import { stageProgress } from '../progress.js';
 import { scoreAssessment as assessScore } from '../data/questions.js';
@@ -24,16 +24,46 @@ export function initHome(opts = {}) { nav = opts.nav || nav; }
  * middle branch exists so gating the IRR does not also hide a diamond verdict
  * the user really did earn.
  */
+/**
+ * What the site is, before anything about one company. Home used to open on the
+ * worked example's IRR, which told a first-time visitor nothing about what
+ * Deckard does and looked like someone else's data.
+ */
+function renderIntro(){
+  var box=$("#homeintro"); if(!box) return;
+  var steps=[
+    {go:"assess",n:"1",t:"Rate yourself",s:"Twelve questions on whether you are built to own and run a business."},
+    {go:"dd",n:"2",t:"Rate the business",s:"Score sixteen criteria on the Double Diamond: the business, then the deal."},
+    {go:"irr",n:"3",t:"Price the deal",s:"Build the IRR model to see what return is left at the asking price."},
+    {go:"learn",n:"+",t:"Learn the method",s:"Lessons on every part, with quizzes that come back until they stick."}
+  ];
+  box.innerHTML='<div class="intro">'+
+    '<div class="kicker"><span class="dotb"></span>For buying a small business</div>'+
+    '<h1 class="big">Is this business worth buying, and at what price?</h1>'+
+    '<p class="lede">Deckard takes one company through three checks and gives you a clear verdict and a price. '+
+    'Every company you rate is saved, so you can come back and update it as you learn more.</p>'+
+    '<div class="introsteps">'+steps.map(function(s,i){
+      return '<button class="introstep" data-i="'+i+'"><span class="in">'+s.n+'</span><b>'+s.t+'</b><span>'+s.s+'</span></button>';
+    }).join('')+'</div>'+
+    '<div class="btnrow"><button class="btn" id="introadd">Rate a company</button>'+
+    (state.user?'':'<button class="btn ghost" id="introsign">Sign in to save across devices</button>')+'</div></div>';
+  Array.prototype.forEach.call(box.querySelectorAll(".introstep"),function(b){ b.onclick=function(){ nav(steps[+b.dataset.i].go) }; });
+  $("#introadd").onclick=function(){ $("#newproj").click() };
+  if($("#introsign")) $("#introsign").onclick=function(){ $("#acct").click() };
+}
+
 function renderHome(){
+  renderIntro();
   var p=activeCompany(), mm=p?projMetrics(p):null, r=assessScore(state.assessment);
   var sp=p?stageProgress(p):null;
+  var isEx=!!(p&&p.id===SEED_ID);
   var h="";
   if(p&&mm&&mm.irr!=null){
     var cls=mm.irr<0?"down":mm.irr<0.15?"warn":"up";
     h='<div class="kicker"><span class="dotb"></span>'+esc(p.name)+'</div>'+
       '<div class="heroline"><span class="bignum '+cls+'">'+pct(mm.irr,1)+'</span>'+
       '<span class="delta">modelled equity IRR'+(mm.a!=null?' &middot; Business '+Math.round(mm.a)+' &middot; Deal '+Math.round(mm.b):'')+'</span></div>'+
-      '<p class="lede" style="margin-top:14px">Three gates between you and owning a business, in the order that saves you money. '+
+      '<p class="lede" style="margin-top:14px">'+
       (mm.a!=null&&mm.a>=70&&mm.b>=70?'This one clears both diamonds &mdash; price it, then get a letter of intent.':
        mm.a!=null?'Open Diamond to see where this one loses points.':'Score the sixteen criteria in Diamond to get a verdict on this one.')+'</p>';
   } else if(p&&mm&&mm.a!=null){
@@ -49,15 +79,22 @@ function renderHome(){
                          :'This one does not clear both diamonds. Open Diamond to see where it loses points before you spend time on the price.')+'</p>';
   } else if(p){
     h='<div class="kicker"><span class="dotb"></span>'+esc(p.name)+'</div>'+
-      '<h1 class="big">Three gates between you and owning a business.</h1>'+
-      '<p class="lede">Most people who want to buy a small business start with the spreadsheet. That&rsquo;s the third question. Work them in order &mdash; the cheapest deal to kill is the one you kill before diligence.</p>';
+      '<p class="lede" style="margin-top:0">Nothing scored on this one yet. Start with the Double Diamond; the cheapest deal to kill is the one you kill before diligence.</p>';
   } else {
-    h='<div class="kicker"><span class="dotb"></span>Entrepreneurship through acquisition</div>'+
-      '<h1 class="big">Three gates between you and owning a business.</h1>'+
-      '<p class="lede">Most people who want to buy a small business start with the spreadsheet. That&rsquo;s the third question. Work them in order &mdash; the cheapest deal to kill is the one you kill before diligence.</p>'+
+    h='<p class="lede" style="margin-top:0">No company yet.</p>'+
       '<div class="btnrow"><button class="btn" id="startnew">Add your first company</button></div>';
   }
+  // The seeded company is a finished example, not the visitor's own work. Say so.
+  if(isEx){
+    h=h.replace('<span class="dotb"></span>','<span class="dotb"></span>Worked example &middot; ')+
+      '<p class="tiny exnote">This company comes pre-filled so you can see what a finished rating looks like. Press <b>Rate a company</b> to start your own.</p>';
+  }
+  var nco=Object.keys(state.companies).length;
+  h+='<div class="btnrow" style="margin-top:16px">'+(p?'<button class="btn ghost sm" id="heroopen">Open '+esc(p.name)+'</button>':'')+
+     '<button class="btn ghost sm railjump" id="railjump">Saved companies ('+nco+')</button></div>';
   $("#homehero").innerHTML=h;
+  if($("#heroopen")) $("#heroopen").onclick=function(){ nav("hub") };
+  $("#railjump").onclick=function(){ var r=document.querySelector(".rail"); if(r) r.scrollIntoView({behavior:"smooth",block:"start"}) };
   if($("#startnew")) $("#startnew").onclick=function(){ $("#newproj").click() };
 
   renderProgress(p, sp, r);

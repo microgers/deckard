@@ -172,6 +172,7 @@ function boot() {
   window.addEventListener('pagehide', leaving);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') leaving(); });
   $('#acct').addEventListener('click', handleAccountClick);
+  $('#homelink').addEventListener('click', () => { go('home'); window.scrollTo(0, 0); });
 
   // Anything that overwrites work asks first — but only when there is work to
   // overwrite, so an empty page is never interrupted by a pointless question.

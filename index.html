@@ -13,13 +13,13 @@
 </head>
 <body>
 <header class="top"><div class="in">
-  <div class="logo">
+  <button class="logo" id="homelink" type="button" aria-label="Deckard home">
     <svg width="26" height="16" viewBox="0 0 52 32" aria-hidden="true">
       <path d="M3 16 13 3 23 16 13 29Z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" opacity=".5"/>
       <path d="M29 16 39 3 49 16 39 29Z" fill="currentColor"/>
     </svg>
     <span>Deckard</span>
-  </div>
+  </button>
   <nav class="mainnav" id="mainnav">
     <button data-go="home"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 10.6 12 3.4l8.8 7.2V20a.9.9 0 0 1-.9.9h-5.2v-6h-5.4v6H4.1a.9.9 0 0 1-.9-.9Z"/></svg><span class="nl">Home</span></button>
     <button data-go="assess"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 11.6a4.1 4.1 0 1 0 0-8.2 4.1 4.1 0 0 0 0 8.2M4.3 20.6c0-3.7 3.4-5.6 7.7-5.6s7.7 1.9 7.7 5.6"/></svg><span class="nl">Operator</span></button>
@@ -43,6 +43,8 @@
 
   <!-- ═══ HOME ═══ -->
   <section class="panel" id="p-home">
+    <div id="homeintro"></div>
+    <div class="sectitle" id="homewhere">Where you are</div>
     <div class="hero" id="homehero"></div>
     <div id="homeprog"></div>
     <div class="sectitle">The three gates</div>
