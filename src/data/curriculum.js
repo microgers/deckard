@@ -208,21 +208,6 @@ function criterionScenarioItems() {
   });
 }
 
-/** Scorecard question → which criterion it scores. */
-function scorecardItems() {
-  return SC.map((c) => {
-    const pool = SC.filter((x) => x.k !== c.k);
-    const distract = shuffleStable(pool, c.k + 'cd').slice(0, 3).map((x) => x.n);
-    const options = shuffleStable([c.n].concat(distract), c.k + 'cdopt');
-    return {
-      id: 'cq-' + c.k, type: 'criterion', node: 'card-' + c.k, lesson: 'card-' + c.k, format: 'mc',
-      q: 'On the Industry Scorecard, you ' + (c.ask ? 'ask the owner' : 'find out for yourself') + ':\n\n“' + (c.ask || c.find) + '”\n\nWhich criterion does the answer score?',
-      options, answer: options.indexOf(c.n),
-      why: c.n + ' — ' + c.teach
-    };
-  });
-}
-
 const AUTHORED = [
  /* ── core finance ─────────────────────────────────────────────────────── */
  {id:'a-sde1', type:'concept', node:'sde', lesson:'core-sde', format:'mc',
@@ -373,13 +358,6 @@ const AUTHORED = [
   q:'A supplier can raise prices whenever it likes and the business has to accept. Which question scores low?',
   options:['Power','Concentration','Sustainability','Plan Z'], answer:0,
   why:'Power. It asks who holds the leverage. Here the supplier does, so Suppliers · Power gets a low score.'},
- {id:'a-card-total', type:'definition', node:'card-total', lesson:'card-how', format:'cloze',
-  q:'The Industry Scorecard has sixteen criteria scored 1 to 5, so the highest possible total is ______.', answers:['80','eighty'],
-  why:'16 × 5 = 80. The Score is the total divided by 80, shown as a percentage.'},
- {id:'a-card-pct', type:'concept', node:'card-pct', lesson:'card-how', format:'mc',
-  q:'A business totals 60 on the Industry Scorecard. What is its Score?',
-  options:['75%','60%','80%','48%'], answer:0,
-  why:'Score is the Total divided by the 80 points available. 60 ÷ 80 = 75%.'},
  /* ── Industry Scorecard: score the situation ───────────────────────────── */
  {id:'cs-custconc', type:'criterion', node:'card-custconc-s', lesson:'card-custconc', format:'mc',
   q:'A landscaping company does 45% of its sales with one property manager.\n\nWhich check does this affect, and how would you score it?',
@@ -445,7 +423,7 @@ const AUTHORED = [
   q:'The trucks and machines wear out fast, and the business spends about 20% of revenue every year replacing them.\n\nWhich check does this affect, and how would you score it?',
   options:['CapEx · low score', 'CapEx · high score', 'Supplier Power · low score', 'Team · high score'], answer:0,
   why:'Heavy, constant spending on equipment eats the cash you would otherwise keep, so CapEx scores low.'},
- /* ── Industry Scorecard: the big picture and key terms ──────────────────── */
+ /* ── Industry Scorecard: the big picture ───────────────────────────────── */
  {id:'cb-filter', type:'definition', node:'card-filter', lesson:'card-how', format:'cloze',
   q:'The Industry Scorecard is a ______, not a final answer: it tells you whether a business deserves more of your time.', answers:['filter','screen','first filter'],
   why:'A filter. It is quick and early. A good score earns the business a closer look, not a yes.'},
@@ -456,26 +434,6 @@ const AUTHORED = [
  {id:'cb-scale', type:'definition', node:'card-scale', lesson:'card-how', format:'cloze',
   q:'Each check is scored from 1 to 5, where 1 is bad for you and ______ is great for you.', answers:['5','five'],
   why:'5 is great for you, 1 is bad for you, whichever way the check is worded. Low concentration is good, so it scores 5.'},
- {id:'cb-pct2', type:'concept', node:'card-pct2', lesson:'card-how', format:'mc',
-  q:'A business totals 48 out of 80 on the Industry Scorecard. What is its Score?',
-  options:['60%','48%','64%','75%'], answer:0,
-  why:'Score is the Total divided by the 80 points available. 48 ÷ 80 = 60%.'},
- {id:'cb-use', type:'concept', node:'card-use', lesson:'card-how', format:'mc',
-  q:'Which is the Industry Scorecard actually for?',
-  options:['Deciding whether a business deserves more of your time','Setting the final purchase price','Replacing due diligence','Getting approved for a bank loan'], answer:0,
-  why:'It is a quick first filter. Price comes from the deal model, and due diligence comes much later.'},
- {id:'cr-conc', type:'definition', node:'card-custconc-r', lesson:'card-custconc', format:'cloze',
-  q:'When one customer brings in most of the revenue, the business has high customer ______.', answers:['concentration'],
-  why:'Customer concentration. High concentration is risky, so it scores low.'},
- {id:'cr-recur', type:'definition', node:'card-recurring-r', lesson:'card-recurring', format:'cloze',
-  q:'Revenue that is billed automatically until the customer cancels is called ______ revenue.', answers:['recurring'],
-  why:'Recurring revenue. It is the steadiest kind, so it scores high.'},
- {id:'cr-sfin', type:'definition', node:'card-sellerfin-r', lesson:'card-sellerfin', format:'cloze',
-  q:'When the seller lends you part of the price and you pay it back over time, that is seller ______.', answers:['financing','finance','note'],
-  why:'Seller financing, usually written as a seller note.'},
- {id:'cr-capex', type:'definition', node:'card-capex-r', lesson:'card-capex', format:'cloze',
-  q:'Money a business spends buying or replacing equipment is called ______ (short name).', answers:['capex','cap ex','capital expenditure','capital expenditures'],
-  why:'CapEx, short for capital expenditure. Heavy CapEx scores low.'},
  /* ── typed recall for lessons that had no item of their own ───────────── */
  {id:'r-control', type:'concept', node:'control', lesson:'op-control', format:'cloze',
   q:'There is no version of an SBA-financed acquisition where you hold the upside and someone else carries the ______.', answers:['downside','down side','risk'],
@@ -535,7 +493,7 @@ const AUTHORED_MIXED = AUTHORED.map((it) => {
   return { ...it, options, answer: options.indexOf(right) };
 });
 
-export const ITEMS = [].concat(criterionScenarioItems(), scorecardItems(), AUTHORED_MIXED);
+export const ITEMS = [].concat(criterionScenarioItems(), AUTHORED_MIXED);
 
 export function itemsForLesson(id) { return ITEMS.filter((i) => i.lesson === id); }
 export function itemsForTrack(track) {

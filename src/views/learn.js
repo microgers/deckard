@@ -10,7 +10,7 @@
  */
 import { $, $$, el, esc, md, pct } from '../ui.js';
 import { TRACKS, LESSONS, ITEMS, lessonsByTrack, lessonById, itemsForLesson, itemsForTrack } from '../data/curriculum.js';
-import { newCard, review, autoGrade, isDue, buildSession, retentionForecast, GRADE } from '../srs.js';
+import { newCard, review, autoGrade, isDue, buildSession, interleave, GRADE } from '../srs.js';
 import { state, saveLocal, queueSrsPush, queueProfilePush, logReview, flushNow } from '../store.js';
 import { FLOW } from '../data/flow.js';
 import { art } from '../art.js';
@@ -195,7 +195,7 @@ function renderTrack(root) {
     '<div class="sectitle">What you&rsquo;ll learn</div><ul class="clearn">' + c.points.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>' +
     '<div class="sectitle">Lessons</div><div id="lessonlist"></div>';
   $('#back').onclick = () => show({ mode: 'tracks' });
-  $('#quiztrack').onclick = () => startSession(itemsForTrack(c.id), { course: true });
+  $('#quiztrack').onclick = () => startSession(itemsForTrack(c.id), { course: c.id });
   $('#cstart').onclick = () => show({ mode: 'lesson', track: c.id, lesson: (next || ls[0]).id });
   const list = $('#lessonlist');
   ls.forEach((l, i) => {
@@ -229,171 +229,154 @@ function renderLesson(root) {
   const open = (id) => show({ mode: 'lesson', track: l.track, lesson: id });
   $('#back').onclick = () => show({ mode: 'track', track: l.track });
   if ($('#prev')) $('#prev').onclick = () => open(all[i - 1].id);
-  if ($('#quizthis')) $('#quizthis').onclick = () => startSession(its);
-  $('#next').onclick = () => { if (last) { view = { mode: 'track', track: l.track }; startSession(itemsForTrack(l.track), { course: true }); } else open(all[i + 1].id); };
+  if ($('#quizthis')) $('#quizthis').onclick = () => startSession(its, { fixed: true, title: l.title });
+  $('#next').onclick = () => { if (last) { view = { mode: 'track', track: l.track }; startSession(itemsForTrack(l.track), { course: l.track }); } else open(all[i + 1].id); };
 }
 
 /* ── quiz session ──────────────────────────────────────────────────────── */
-/** opts.course: a whole-course quiz. It may introduce up to 20 new questions at once
- *  instead of 5, and when little is due it tops up with the questions coming due
- *  soonest, so pressing "Quiz me" on a course always gives a real round. */
+/**
+ * A quiz. With opts.course it is that course's quiz: every question in the
+ * course, once each, so the count is fixed and the same every time. opts.fixed
+ * does the same for any list (a lesson, or the questions just missed). With
+ * neither, it is the Daily review: what spaced repetition says is due, plus a
+ * few new ones. Every answer is graded and scheduled either way.
+ */
 export function startSession(pool, opts = {}) {
   const items = pool || ITEMS;
-  const built = buildSession(items, state.srs, { maxItems: 20, maxNew: opts.course ? 20 : 5 });
-  let queue = built.queue;
-  if (opts.course && queue.length < 12) {
-    const have = new Set(queue.map((q) => q.id)), due = (it) => (state.srs[it.id] || {}).due || 0;
-    queue = queue.concat(items.filter((it) => !have.has(it.id)).sort((a, b) => due(a) - due(b)).slice(0, 20 - queue.length));
+  let queue;
+  if (opts.course || opts.fixed) queue = interleave(shuffled(items));
+  else {
+    queue = buildSession(items, state.srs, { maxItems: 20, maxNew: 5 }).queue;
+    if (!queue.length) queue = items.slice(0, 12);
   }
-  if (!queue.length) queue = (pool || ITEMS).slice(0, 12);
-  session = { queue, i: 0, answered: 0, right: 0, missed: {}, relearn: [], relearnCount: {}, startedAt: Date.now(),
-               confidence: null, phase: 'ask', chosen: null, correct: null, shown: Date.now() };
+  const c = opts.course && courseById(opts.course);
+  session = { queue, i: 0, answered: 0, right: 0, missed: {}, results: [], streak: 0, startedAt: Date.now(),
+    course: opts.course || null, title: c ? c.name : (opts.title || 'Daily review'), pool: items, fixed: !!(opts.course || opts.fixed),
+    phase: 'ask', chosen: null, correct: null, committed: false, shown: Date.now() };
+  bindQuizKeys();
   renderLearn();
 }
 export function inSession() { return !!session; }
 
+function shuffled(list) {
+  const a = list.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+/** A to D (or 1 to 4) picks an answer; Enter moves on once the answer is shown. */
+let keysBound = false;
+function bindQuizKeys() {
+  if (keysBound) return; keysBound = true;
+  document.addEventListener('keydown', (e) => {
+    if (!session || document.body.dataset.panel !== 'learn' || e.metaKey || e.ctrlKey || e.altKey) return;
+    if ($('#modal') && $('#modal').classList.contains('on')) return;
+    const t = (e.target && e.target.tagName) || '';
+    if (session.phase === 'ask' && !/^(INPUT|TEXTAREA)$/.test(t)) {
+      const k = 'abcd'.indexOf(e.key.toLowerCase()), n = '1234'.indexOf(e.key), pick = k >= 0 ? k : n;
+      const b = pick >= 0 && $('#qcard [data-opt="' + pick + '"]');
+      if (b) { e.preventDefault(); b.click(); }
+    } else if (session.phase === 'feedback' && e.key === 'Enter' && t !== 'BUTTON') {
+      e.preventDefault(); nextQuestion();
+    }
+  });
+}
+
+const QUIZ_ART = { core: 'core', scorecard: 'scorecard', diamond: 'diamond', model: 'model', operator: 'operator' };
+
 function renderSession(root) {
-  if (session.i >= session.queue.length) {
-    if (session.relearn.length) { session.queue = session.queue.concat(session.relearn); session.relearn = []; }
-    else return renderDone(root);
-  }
-  const item = session.queue[session.i];
-  const total = session.queue.length;
+  if (session.i >= session.queue.length) return renderDone(root);
+  const item = session.queue[session.i], total = session.queue.length;
+  const segs = session.queue.map((_, k) => '<i class="' +
+    (k < session.results.length ? (session.results[k] ? 'ok' : 'no') : k === session.i ? 'now' : '') + '"></i>').join('');
   root.innerHTML =
-    '<div class="qmeta"><span>' + (session.i + 1) + ' of ' + total + '</span>' +
-      '<span class="qbar"><i style="width:' + ((session.i / total) * 100) + '%"></i></span>' +
-      '<button id="endsession" style="color:var(--tx3);font-size:12px">End session</button></div>' +
-    '<div class="quizcard" id="qcard"></div>';
-  // Ending early still counts what was answered, and says so, rather than
-  // dropping back to the overview as if nothing had happened.
+    '<div class="qz-head">' +
+      '<div class="qz-t"><span class="qz-art">' + art(QUIZ_ART[session.course] || 'companies') + '</span>' +
+        '<div><b>' + esc(session.title) + (session.course ? ' quiz' : '') + '</b><span id="qzcount">Question ' + (session.i + 1) + ' of ' + total + '</span></div></div>' +
+      '<div class="qz-r"><span id="qzstreak"></span><button id="endsession" class="qz-end">End quiz</button></div>' +
+    '</div>' +
+    '<div class="qz-segs" id="qzsegs">' + segs + '</div>' +
+    '<div class="quizcard qz-card qz-in" id="qcard"></div>';
+  streakChip();
+  // Ending early still counts what was answered, and says so.
   $('#endsession').onclick = () => {
-    finalizePending();
-    if (session && session.answered) { session.i = session.queue.length; session.relearn = []; renderDone(root); }
+    if (session && session.answered) { session.ended = true; renderDone(root); }
     else { session = null; renderLearn(); }
   };
   drawItem(item);
 }
 
+function streakChip() {
+  const s = $('#qzstreak'); if (!s) return;
+  s.innerHTML = session.streak >= 3 ? '<span class="qz-streak">' + session.streak + ' in a row</span>' : '';
+}
+
 function drawItem(item) {
-  const c = $('#qcard');
-  const conf = session.phase === 'ask'
-    ? '<div class="confid"><span>Before you answer &mdash; how sure are you?</span>' +
-      ['unsure|Not sure', 'fairly|Fairly sure', 'certain|Certain'].map((x) => {
-        const [k, l] = x.split('|');
-        return '<button data-conf="' + k + '" aria-pressed="' + (session.confidence === k ? 'true' : 'false') + '">' + l + '</button>';
-      }).join('') + '</div>'
-    : '';
+  const c = $('#qcard'), done = session.phase !== 'ask';
   let body;
   if (item.format === 'cloze') {
-    body = '<input class="clozein" id="clozein" placeholder="type your answer" autocomplete="off" ' +
-      (session.phase === 'ask' ? '' : 'disabled') + ' value="' + (session.chosen ? esc(session.chosen) : '') + '">' +
-      (session.phase === 'ask' ? '<div class="btnrow"><button class="btn sm" id="submitcloze">Check</button></div>' : '');
+    body = '<div class="qz-cloze"><input class="clozein' + (done ? (session.correct ? ' right' : ' wrong') : '') + '" id="clozein" placeholder="Type your answer" autocomplete="off" ' +
+      (done ? 'disabled' : '') + ' value="' + (session.chosen ? esc(session.chosen) : '') + '">' +
+      (done ? '' : '<button class="btn" id="submitcloze">Check</button>') + '</div>';
   } else {
     body = '<div class="choices">' + item.options.map((o, i) => {
-      let cls = 'choice';
-      if (session.phase !== 'ask') {
-        if (i === item.answer) cls += ' right';
-        else if (i === session.chosen) cls += ' wrong';
+      let cls = 'choice c' + i, key = 'ABCD'[i];
+      if (done) {
+        if (i === item.answer) { cls += ' right'; key = '&#10003;'; }
+        else if (i === session.chosen) { cls += ' wrong'; key = '&#10005;'; }
+        if (i === session.chosen) cls += ' picked';
       }
-      return '<button class="' + cls + '" data-opt="' + i + '"' + (session.phase !== 'ask' ? ' disabled' : '') + '>' +
-        '<span class="key">' + 'ABCD'[i] + '</span><span>' + esc(o) + '</span></button>';
+      return '<button class="' + cls + '" data-opt="' + i + '"' + (done ? ' disabled' : '') + '>' +
+        '<span class="key">' + key + '</span><span>' + esc(o) + '</span></button>';
     }).join('') + '</div>';
   }
-  c.innerHTML = conf + '<div class="quizq">' + md(item.q) + '</div>' + body +
-    (session.phase === 'ask' ? '' : feedbackBlock(item));
+  c.innerHTML = '<div class="quizq">' + md(item.q) + '</div>' + body + (done ? feedbackBlock(item) : '');
 
-  // Saying how sure you are redraws the whole card, which destroys the chip you
-  // just pressed and drops focus on <body> — so the next Space pages the
-  // document down instead of acting. learn.js does not route through
-  // keepInPlace(), so the restore that lives there does not reach this; put it
-  // back by identity, on the chip that replaced the one you pressed.
-  // Positionally nothing moves (the answers below hold at 0.0px), so this is
-  // focus only and preventScroll keeps it that way.
-  $$('[data-conf]', c).forEach((b) => (b.onclick = () => {
-    const k = b.dataset.conf;
-    session.confidence = k; drawItem(item);
-    // Cloze is the exception. The redraw above ends by focusing #clozein, which
-    // is where a learner who is about to type the answer needs to be; pulling
-    // focus back to the chip would swallow every keystroke until they clicked
-    // the field again. So on a cloze item the redraw's own choice stands.
-    if (item.format === 'cloze') return;
-    const again = $('#qcard [data-conf="' + k + '"]');
-    if (again) again.focus({ preventScroll: true });
-  }));
-  // Deliberately NOT done after answer() or grade(): those replace the card or
-  // advance to a different item on purpose, and restoring focus by position
-  // there would leave a live Space sitting on a control the learner never chose.
   $$('[data-opt]', c).forEach((b) => (b.onclick = () => answer(item, Number(b.dataset.opt))));
   if ($('#submitcloze')) {
     const go = () => answer(item, $('#clozein').value.trim());
     $('#submitcloze').onclick = go;
-    $('#clozein').onkeydown = (e) => { if (e.key === 'Enter') go(); };
+    $('#clozein').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } };
     $('#clozein').focus();
   }
-  if (session.phase !== 'ask') {
-    $$('[data-grade]', c).forEach((b) => (b.onclick = () => grade(item, Number(b.dataset.grade))));
+  if (done) {
+    $('#qnext').onclick = nextQuestion;
     const lb = $('#tolesson', c);
-    // In a dialog, so reading the concept does not throw the session away.
+    // In a dialog, so reading the concept does not throw the quiz away.
     if (lb) lb.onclick = () => { const l = lessonById(item.lesson); if (l) openModal(l.title, lessonHtml(l)); };
-    // The rating decides when this comes back; make sure it is on screen.
+    if (session.correct) burst($(item.format === 'cloze' ? '.qz-cloze' : '.choice.right', c), 14);
+    $('#qnext').focus({ preventScroll: true });
     requestAnimationFrame(() => {
-      const g = $('.grades', c); if (!g) return;
-      const r = g.getBoundingClientRect();
-      if (r.bottom > window.innerHeight - 76) g.scrollIntoView({ block: 'end', behavior: 'smooth' });
+      const n = $('#qnext'); if (!n) return;
+      if (n.getBoundingClientRect().bottom > window.innerHeight - 76) n.scrollIntoView({ block: 'end', behavior: 'smooth' });
     });
   }
 }
 
-function feedbackBlock(item) {
-  const good = session.correct;
-  const confidentWrong = !good && session.confidence === 'certain';
-  return '<div class="feedback' + (good ? '' : ' miss') + '">' +
-    '<div class="fh"><span>' + (good ? 'Correct' : confidentWrong ? 'Worth a second look' : 'Not quite') + '</span>' +
-    '<button id="tolesson" style="color:var(--brand);font-weight:600;font-size:13px">Read the concept &rarr;</button></div>' +
-    '<div>' + md(item.why) + '</div>' +
-    (confidentWrong ? '<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">You were certain and it was wrong. That is the most correctable kind of error — and the most likely to come back, so this one returns later in the session and again sooner than usual.</div>' : '') +
-    '</div>' +
-    gradeButtons();
-}
-
-function whenLabel(d) {
-  if (d <= 1) return 'tomorrow';
-  if (d < 14) return 'in ' + d + ' days';
-  if (d < 60) return 'in ' + Math.round(d / 7) + ' weeks';
-  return 'in ' + Math.round(d / 30) + ' months';
-}
-
-/**
- * Only ever offer a rating the scheduler will honour.
- *
- * `grade()` forces a missed item to Again, and caps an unsure-but-correct
- * answer at Hard. The old block printed all four buttons regardless, so on a
- * wrong answer every button did exactly the same thing — the UI asked a
- * question and then threw the answer away, which is unreadable rather than
- * merely redundant. Each button now states its own consequence in days,
- * because the effect of a rating is on timing, not on a score.
- */
-function gradeButtons() {
-  if (!session.correct) {
-    return '<div class="grades g1">' +
-      '<button data-grade="' + GRADE.AGAIN + '"><b>Got it — keep going</b>' +
-      '<span>this one comes back before the session ends</span></button>' +
-      '</div>';
+/** Little coloured squares that fly out of an element. Decoration only. */
+const SPARK = ['#4BEA98', '#A98BFF', '#FF7DB5', '#5EB0FF', '#FFC93C', '#FF8A3D'];
+function burst(host, n) {
+  if (!host || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  for (let k = 0; k < n; k++) {
+    const s = document.createElement('i');
+    s.className = 'qz-spark';
+    const a = Math.random() * Math.PI * 2, d = 50 + Math.random() * 70;
+    s.style.cssText = '--x:' + (8 + Math.random() * 84) + '%;--c:' + SPARK[k % SPARK.length] + ';--dx:' + Math.round(Math.cos(a) * d) + 'px;--dy:' +
+      Math.round(Math.sin(a) * d * 0.6) + 'px;--r:' + Math.round(Math.random() * 360) + 'deg';
+    host.appendChild(s);
+    setTimeout(() => s.remove(), 900);
   }
+}
 
-  // Only the ratings the scheduler will honour: grade() caps an unsure-but-
-  // correct answer at Hard, so Good and Easy are not offered there.
-  const opts = session.confidence === 'unsure'
-    ? [[GRADE.AGAIN, 'Still shaky'], [GRADE.HARD, 'Right, but a struggle']]
-    : [[GRADE.AGAIN, 'Still shaky'], [GRADE.HARD, 'A struggle'],
-       [GRADE.GOOD, 'Knew it'], [GRADE.EASY, 'Instantly']];
-
-  return '<div class="grades g' + opts.length + '">' +
-    '<span class="ghint">How did recalling that feel? It sets how soon this one comes back.</span>' +
-    opts.map(function (o) {
-      return '<button data-grade="' + o[0] + '"><b>' + o[1] + '</b></button>';
-    }).join('') +
-    '</div>';
+function feedbackBlock(item) {
+  const good = session.correct, last = session.i === session.queue.length - 1;
+  return '<div class="feedback qz-fb' + (good ? '' : ' miss') + '">' +
+    '<div class="fh"><span>' + (good ? 'Correct' : 'Not quite') + '</span>' +
+    '<button id="tolesson" style="color:var(--brand);font-weight:600;font-size:13px">Read the concept &rarr;</button></div>' +
+    (!good && item.format === 'cloze' ? '<div class="qz-ans">Answer: <b>' + esc(item.answers[0]) + '</b></div>' : '') +
+    '<div>' + md(item.why) + '</div></div>' +
+    '<div class="qz-next"><button class="btn" id="qnext">' + (last ? 'See my results' : 'Next question') + '</button>' +
+    '<span class="tiny">or press Enter</span></div>';
 }
 
 function answer(item, value) {
@@ -405,93 +388,71 @@ function answer(item, value) {
     correct = item.answers.some((a) => norm === String(a).toLowerCase().trim());
   } else correct = value === item.answer;
   session.chosen = value; session.correct = correct; session.phase = 'feedback';
+  session.results[session.i] = correct;
+  session.streak = correct ? session.streak + 1 : 0;
+  commit(item);
+  const seg = $$('#qzsegs i')[session.i]; if (seg) seg.className = correct ? 'ok' : 'no';
+  streakChip();
   drawItem(item);
 }
 
-/**
- * An answer that was given but never rated — the learner reloaded, closed the
- * tab, left the panel or ended the session on the feedback screen. Record it
- * with the rating the scheduler would have assumed, so the work is not lost.
- */
-export function finalizePending() {
-  if (!session || session.phase !== 'feedback') return;
-  const item = session.queue[session.i]; if (!item) return;
-  commit(item, session.correct ? GRADE.GOOD : GRADE.AGAIN);
-  session.phase = 'done';
-}
+/** Kept for callers that leave mid-question; answers are recorded the moment they are given. */
+export function finalizePending() {}
 
-function commit(item, q) {
+function commit(item) {
+  if (session.committed) return;
   const latency = Date.now() - session.shown;
-  const confidentWrong = !session.correct && session.confidence === 'certain';
-  // The learner's button wins, but a wrong answer can never grade above Again,
-  // and an unsure-but-correct answer is capped at Hard — those are the fragile
-  // ones that feedback rescues and optimistic scheduling loses.
-  let g = q;
-  if (!session.correct) g = GRADE.AGAIN;
-  else if (session.confidence === 'unsure') g = Math.min(q, GRADE.HARD);
-  else g = q == null ? autoGrade(true, latency, 6000, session.confidence) : q;
-
-  state.srs[item.id] = review(state.srs[item.id] || newCard(item.id), g, Date.now(), { confidentWrong });
-  logReview({
-    item: item.id, node: item.node, type: item.type, grade: g,
-    correct: !!session.correct, confidence: session.confidence || null, latency, at: Date.now()
-  });
+  // Right answers are graded by how quickly they came; wrong ones come back soonest.
+  const g = session.correct ? autoGrade(true, latency, 6000, null) : GRADE.AGAIN;
+  state.srs[item.id] = review(state.srs[item.id] || newCard(item.id), g, Date.now(), {});
+  logReview({ item: item.id, node: item.node, type: item.type, grade: g, correct: !!session.correct, confidence: null, latency, at: Date.now() });
   saveLocal(); queueSrsPush();
   if (session.correct) session.right += 1; else session.missed[item.id] = item;
-  session.answered += 1;
+  session.answered += 1; session.committed = true;
 }
 
-function grade(item, q) {
-  commit(item, q);
-
-  // End on a success where possible: a missed item comes back later in the same
-  // session. Capped at two extra attempts — an item you cannot get today is not
-  // learned by grinding it now, it is learned by meeting it again tomorrow, and
-  // an uncapped loop would trap a struggling learner in a session with no exit.
-  if (!session.correct) {
-    const tries = session.relearnCount[item.id] || 0;
-    if (tries < 2 && !session.relearn.includes(item)) {
-      session.relearn.push(item);
-      session.relearnCount[item.id] = tries + 1;
-    }
-  }
-  session.i += 1; session.phase = 'ask'; session.confidence = null;
-  session.chosen = null; session.correct = null; session.shown = Date.now();
+function nextQuestion() {
+  if (!session || session.phase !== 'feedback') return;
+  session.i += 1; session.phase = 'ask';
+  session.chosen = null; session.correct = null; session.committed = false; session.shown = Date.now();
   renderLearn();
+  window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
 function renderDone(root) {
-  // renderDone clears `session` below, so the toggle at the top of renderLearn() has
-  // already run for the last time with a session in hand — the class has to come off here.
+  // renderDone clears `session` below, so the class has to come off here.
   $('#p-learn').classList.remove('insession');
-  const n = session.answered, right = session.right, missedItems = Object.values(session.missed);
+  const was = session, total = was.answered, right = was.right, missedItems = Object.values(was.missed);
   flushNow();
-  const nextDue = ITEMS.map((i) => state.srs[i.id]).filter((c) => c && c.due)
-    .sort((a, b) => a.due - b.due)[0];
-  const when = nextDue ? Math.max(1, Math.round((nextDue.due - Date.now()) / 864e5)) : 1;
-  const dueThen = ITEMS.filter((i) => { const c = state.srs[i.id]; return c && c.due && c.due <= Date.now() + when * 864e5; }).length;
-  const f = retentionForecast(ITEMS, state.srs, 90);
   session = null;
-  root.innerHTML = '<div class="card sessiondone">' +
-    '<div class="big">Session complete</div>' +
-    '<div class="donestats"><div><b class="up">' + right + '</b><span>right</span></div>' +
-      '<div><b' + (n - right ? ' class="warn"' : '') + '>' + (n - right) + '</b><span>missed</span></div>' +
-      '<div><b>' + f.held + ' / ' + f.total + '</b><span>holding at 90 days</span></div></div>' +
-    (missedItems.length ? '<p class="tiny" style="max-width:52ch;margin:0 auto 4px">Coming back sooner: ' +
-      missedItems.slice(0, 6).map((i) => esc((lessonById(i.lesson) || {}).title || i.node)).filter((t, k, a) => a.indexOf(t) === k).join(', ') + '.</p>' : '') +
-    '<div class="comeback"><div class="cb-k">Come back ' + whenLabel(when) + '</div>' +
-      '<div class="cb-v">About ' + Math.max(1, dueThen) + ' item' + (dueThen === 1 ? '' : 's') + ' will be due. Coming back then is the part that turns this into retention — the gap is doing the work, not the session you just finished.</div></div>' +
+  const p = total ? Math.round((right / total) * 100) : 0;
+  const tone = p >= 80 ? 'up' : p >= 60 ? 'warn' : 'down';
+  const head = p === 100 ? 'Perfect score' : p >= 80 ? 'Nicely done' : p >= 60 ? 'Getting there' : 'Worth another pass';
+  const topics = missedItems.map((i) => lessonById(i.lesson)).filter((l, k, a) => l && a.indexOf(l) === k);
+  root.innerHTML = '<div class="card sessiondone qz-done">' +
+    '<div class="qz-ring ' + tone + '" id="qzring"><svg viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="52"/><circle class="fg" cx="60" cy="60" r="52"/></svg>' +
+      '<div><b id="qzpct">0%</b><span>' + right + ' of ' + total + ' right</span></div></div>' +
+    '<div class="big">' + head + '</div>' +
+    '<p class="qz-sub">' + esc(was.title) + (was.course ? ' quiz' : '') + (was.ended ? ' &middot; ended after ' + total + ' of ' + was.queue.length : '') + '</p>' +
+    (topics.length ? '<div class="qz-missed"><div class="qz-mh">Go back over</div>' +
+      topics.map((l) => '<button data-les="' + esc(l.id) + '">' + esc(l.title) + '</button>').join('') + '</div>' +
+      '<p class="tiny" style="margin:0 auto 14px">The ones you missed come back sooner in your Daily review.</p>' : '') +
     '<div class="btnrow" style="justify-content:center">' +
-      (missedItems.length ? '<button class="btn" id="redo">Review what I missed</button>' : '') +
-      '<button class="btn' + (missedItems.length ? ' ghost sm' : '') + '" id="another">Another session</button>' +
-      '<button class="btn ghost sm" id="backtracks">Back to courses</button></div></div>';
-  $('#backtracks').onclick = () => { view = view.track ? { mode: 'track', track: view.track } : { mode: 'tracks' }; renderLearn(); };
-  $('#another').onclick = () => startSession();
-  if ($('#redo')) $('#redo').onclick = () => {
-    session = { queue: missedItems, i: 0, answered: 0, right: 0, missed: {}, relearn: [], relearnCount: {}, startedAt: Date.now(),
-                confidence: null, phase: 'ask', chosen: null, correct: null, shown: Date.now() };
-    renderLearn();
-  };
+      (missedItems.length ? '<button class="btn" id="redo">Retry the ' + missedItems.length + ' I missed</button>' : '') +
+      '<button class="btn' + (missedItems.length ? ' ghost' : '') + '" id="another">' + (was.fixed ? 'Retake the quiz' : 'Another review') + '</button>' +
+      '<button class="btn ghost" id="backtracks">Back to courses</button></div></div>';
+  $$('[data-les]', root).forEach((b) => (b.onclick = () => { const l = lessonById(b.dataset.les); if (l) openModal(l.title, lessonHtml(l)); }));
+  $('#backtracks').onclick = () => { view = { mode: 'tracks', track: null, lesson: null }; renderLearn(); };
+  $('#another').onclick = () => (was.fixed ? startSession(was.pool, { course: was.course, fixed: true, title: was.title }) : startSession());
+  if ($('#redo')) $('#redo').onclick = () => startSession(missedItems, { fixed: true, title: 'Missed questions' });
+  // The ring fills and the number counts up; a strong score gets a burst.
+  requestAnimationFrame(() => {
+    const fg = $('#qzring .fg'); if (fg) fg.style.strokeDashoffset = String(326.7 * (1 - p / 100));
+    const out = $('#qzpct'), t0 = performance.now();
+    const tick = (t) => { const f = Math.min(1, (t - t0) / 1000); if (out) out.textContent = Math.round(p * (1 - Math.pow(1 - f, 3))) + '%'; if (f < 1) requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+    if (p >= 80) setTimeout(() => burst($('#qzring'), 26), 700);
+  });
 }
 
 /* ── lessons in a dialog ───────────────────────────────────────────────── */
