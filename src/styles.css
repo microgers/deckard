@@ -362,7 +362,7 @@ td .tt{display:none}
      leaves the top bar entirely and becomes a fixed bottom tab bar — six equal columns,
      icon over label, nothing to scroll. main.js still only reads dataset.go. */
   .mainnav{position:fixed;left:0;right:0;bottom:0;z-index:60;display:grid;
-    grid-template-columns:repeat(7,1fr);gap:0;overflow:visible;background:var(--bg);
+    grid-template-columns:repeat(6,1fr);gap:0;overflow:visible;background:var(--bg);
     border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
   .mainnav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
     min-height:56px;padding:6px 2px;border-radius:0;font-size:10.5px;font-weight:600}
@@ -800,7 +800,7 @@ button.logo{cursor:pointer;color:inherit;background:none;border:0;padding:0}
 /* ── Flow: the ETA process as a walk down a corridor ───────────────────── */
 .hm-more{grid-template-columns:repeat(2,1fr)}
 @media (max-width:860px){ .hm-more{grid-template-columns:1fr} }
-@media (max-width:720px){ .mainnav button[data-go="flow"],.mainnav button[data-go="notes"]{display:none} }
+
 /* The saved-companies rail steps aside so the corridor has the whole width. */
 body[data-panel="flow"] .rail{display:none}
 body[data-panel="flow"] .shell{grid-template-columns:minmax(0,1fr)}
@@ -997,4 +997,33 @@ body[data-panel="flow"] .shell{grid-template-columns:minmax(0,1fr)}
   .qn{width:40px;height:40px;font-size:20px;border-radius:12px}
   .anstiles{grid-template-columns:repeat(2,minmax(0,1fr))}
   .rcpt{grid-template-columns:1fr}
+}
+
+/* ═══ Rate: one company, three ratings, one row of sub-tabs ═══ */
+.ratetabs{display:flex;align-items:center;gap:14px 20px;flex-wrap:wrap;margin-bottom:26px;padding-bottom:18px;border-bottom:1px solid var(--line)}
+.rt-co{display:flex;flex-direction:column;align-items:flex-start;text-align:left;min-width:0;max-width:100%}
+.rt-co span{font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--tx3)}
+.rt-co b{font-family:var(--dsp);font-size:18px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.rt-co:hover b{color:var(--brand)}
+.rt-tabs{display:flex;gap:4px;margin-left:auto;background:var(--surf);border:1px solid var(--line);border-radius:99px;padding:4px;max-width:100%;overflow-x:auto;scrollbar-width:none}
+.rt-tabs::-webkit-scrollbar{display:none}
+.rt-tabs button{display:flex;align-items:center;gap:8px;padding:8px 16px;border-radius:99px;font-size:14px;font-weight:600;color:var(--tx2);white-space:nowrap;min-height:40px}
+.rt-tabs button:hover{color:var(--tx)}
+.rt-tabs button[aria-selected="true"]{background:var(--raise);color:var(--tx);box-shadow:var(--shadow)}
+.rt-tabs i{font-style:normal;font-size:11.5px;font-weight:700;padding:2px 7px;border-radius:99px;background:var(--line);color:var(--tx2);font-variant-numeric:tabular-nums}
+.rt-tabs i.on{color:var(--brand)}.rt-tabs i.up{color:var(--up)}.rt-tabs i.down{color:var(--down)}
+@media (max-width:720px){
+  .ratetabs{margin-bottom:18px;padding-bottom:14px}
+  .rt-tabs{margin-left:0;width:100%}
+  .rt-tabs button{padding:8px 12px;font-size:13.5px}
+}
+.rt-s{display:none}
+#p-sc .hero>.kicker,#p-dd .hero>.kicker,#p-irr .hero>.kicker{display:none}
+@media (max-width:720px){
+  .rt-l{display:none}.rt-s{display:inline}
+  .rt-tabs button{flex:1 1 auto;justify-content:center;padding:8px 9px;gap:6px}
+}
+@media (max-width:520px){
+  .rt-tabs{display:grid;grid-template-columns:1fr 1fr;border-radius:18px;overflow:visible}
+  .rt-tabs button{border-radius:14px;min-height:44px}
 }

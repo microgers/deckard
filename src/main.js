@@ -17,12 +17,20 @@ import { initHub, renderHub } from './views/hub.js';
 import { initCompanies, renderCompanies } from './views/companies.js';
 import { initFlow, renderFlow } from './views/flow.js';
 import { renderLearn, resetLearnView, finalizePending, openPrimer } from './views/learn.js';
-import { renderStrips } from './views/strip.js';
+import { renderStrips, renderRateTabs } from './views/strip.js';
 import { touchCompany } from './store.js';
 
 const PANELS = ['home', 'companies', 'flow', 'sc', 'hub', 'report', 'assess', 'dd', 'irr', 'learn', 'notes'];
 
+/* Scorecard, Double Diamond and the deal model are three views of one job:
+   rating the selected company. The top bar has a single "Rate" entry and the
+   three (plus the report) are sub-tabs. 'rate' is not a panel: it resolves to
+   whichever of the three was open last. */
+const RATE = ['sc', 'dd', 'irr'];
+const RATE_GROUP = ['sc', 'dd', 'irr', 'report'];
+
 function go(id, opts) {
+  if (id === 'rate') id = RATE.includes(state.prefs.rateTab) ? state.prefs.rateTab : 'sc';
   if (!PANELS.includes(id)) id = 'home';
   // An answer given but not yet rated is still an answer: record it before the
   // quiz is torn down by leaving the panel.
@@ -34,8 +42,10 @@ function go(id, opts) {
   }
   document.body.dataset.panel = id;
   PANELS.forEach((p) => $('#p-' + p).classList.toggle('on', p === id));
-  $$('#mainnav button').forEach((b) => b.setAttribute('aria-current', b.dataset.go === id ? 'true' : 'false'));
+  $$('#mainnav button').forEach((b) => b.setAttribute('aria-current', (b.dataset.go === id || (b.dataset.go === 'rate' && RATE_GROUP.includes(id))) ? 'true' : 'false'));
+  if (RATE.includes(id)) state.prefs.rateTab = id;
   state.prefs.panel = id; saveLocal();
+  renderRateTabs();
   if (id === 'learn') { resetLearnView(); renderLearn(); }
   if (id === 'hub') renderHub();
   if (id === 'report') renderReport();
@@ -169,6 +179,9 @@ function boot() {
   initModel({ onChange: refreshDependents, nav: go });
 
   $$('[data-go]').forEach((b) => b.addEventListener('click', () => go(b.dataset.go)));
+  // The Rate sub-tabs are re-rendered whenever a score changes, so they are
+  // handled by delegation instead of per-button listeners.
+  document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-rtgo]'); if (b) go(b.dataset.rtgo); });
   // Two states, so every press visibly changes something. The old three-way
   // cycle had a "system" stop that looked identical to the one before it.
   $('#themebtn').addEventListener('click', () => {
