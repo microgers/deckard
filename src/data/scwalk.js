@@ -113,3 +113,10 @@ const board = (third) => [[0, 0, -0.4, 4.6, 5.2, 0.3, 'white'], [0, 5, -0.3, 1.7
   [-1.5, 1.4, -0.18, 0.72, 0.72, 0.16, third], [0.4, 1.6, -0.18, 2.4, 0.3, 0.1, 'slate']];
 export const SC_INTRO = [...board('yellow'), [3.6, 0.15, 1.2, 0.42, 0.42, 3.2, 'orange', 0, 25, 0]];
 export const SC_DONE = [...board('green'), gem(3.4, 1.2, 1.2, 1.3, 'yellow')];
+
+/** The chapter break into the 16 checks: one block per check, in a 4 by 4 grid. */
+const GRID_COLORS = ['green', 'purple', 'pink', 'blue', 'yellow', 'orange'];
+export const SC_GRID = Array.from({ length: 16 }, (_, k) => {
+  const r = Math.floor(k / 4), c = k % 4;
+  return [(c - 1.5) * 1.3, 0, (r - 1.5) * 1.3, 1, 0.55 + ((c + r) % 4) * 0.4, 1, GRID_COLORS[k % GRID_COLORS.length]];
+});

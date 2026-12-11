@@ -17,7 +17,7 @@ import { $, esc } from '../ui.js';
 import { state, saveLocal, queueProfilePush } from '../store.js';
 import { FLOW } from '../data/flow.js';
 import { SCENES, INTRO, POOL as FLOW_POOL } from '../data/flowscenes.js';
-import { SCWALK, SC_INTRO, SC_DONE } from '../data/scwalk.js';
+import { SCWALK, SC_INTRO, SC_DONE, SC_GRID } from '../data/scwalk.js';
 import { PALETTE } from '../art.js';
 
 const DECKS = {
@@ -36,11 +36,14 @@ const DECKS = {
     title: { kicker: 'Course', h: 'The Industry', accent: 'Scorecard', say: 'Is this business, in this industry, worth a closer look?',
       more: () => 'What it is, why we use it, and all sixteen things it checks, one at a time. About eight minutes.',
       phases: [['The big picture', 'Steps 1&ndash;3'], ['The 16 checks', 'Steps 4&ndash;19'], ['Quiz', 'At the end']] },
+    // Steps from `at` on are the 16 checks: a chapter of their own, with a break on the way in.
+    chapter: { at: 3, parts: ['The big picture', 'The 16 checks'], kicker: 'Part 2', h: 'The 16 checks',
+      say: 'Now the real thing. Score the business, one check at a time.', next: 'Start the 16 checks' },
     done: { h: 'That&rsquo;s the whole scorecard.', say: 'Sixteen checks, one percentage, one quick decision.', quiz: 'scorecard' },
     count: (n) => n + ' steps'
   }
 };
-const POOL = Math.max(FLOW_POOL, SC_INTRO.length, SC_DONE.length, ...SCWALK.map((s) => s.scene.length));
+const POOL = Math.max(FLOW_POOL, SC_GRID.length, SC_INTRO.length, SC_DONE.length, ...SCWALK.map((s) => s.scene.length));
 
 let nav = () => {}, quiz = () => {};
 export function initFlow(opts = {}) {
@@ -79,7 +82,8 @@ export function renderFlow() {
         Array.from({ length: N + 1 }, (_, k) => '<div class="fx-gate" data-k="' + k + '" style="--gc:' + PALETTE[GATE_COLORS[k % GATE_COLORS.length]][1] +
           ';transform:translateZ(' + (-k * GATE + 500) + 'px)"><span>' + (k < N ? k + 1 : '&#10003;') + '</span></div>').join('') + '</div>'
     : '<div class="fx-floor" id="fxfloor"></div><div class="fx-board"><ol class="fx-rows" id="fxrows">' +
-        d.steps.map((s, k) => '<li data-k="' + k + '"><i></i><span>' + esc(s.short || s.t) + '</span></li>').join('') + '</ol></div>';
+        d.steps.map((s, k) => '<li data-k="' + k + '"' + (d.chapter && k >= d.chapter.at ? ' class="ck"' : '') + '><i>' +
+          (d.chapter && k >= d.chapter.at ? '<b>' + (k - d.chapter.at + 1) + '</b>' : '') + '</i><span>' + esc(s.short || s.t) + '</span></li>').join('') + '</ol></div>';
   root.innerHTML =
     '<div class="fl fx fx-' + d.motion + '">' +
       '<div class="fl-main">' +
@@ -90,6 +94,7 @@ export function renderFlow() {
               Array.from({ length: POOL }, () => '<div class="vx"><i></i><i></i><i></i><i></i><i></i><i></i></div>').join('') +
             '</div></div></div>' +
             '<div class="fx-fog"></div>' +
+            (d.chapter ? '<div class="fx-chapter" id="fxchap"><div><span>' + d.chapter.kicker + '</span><b>' + d.chapter.h + '</b><em>' + d.chapter.say + '</em></div></div>' : '') +
           '</div>' +
           '<div class="fx-cap" id="fxcap" aria-live="polite"></div>' +
         '</div>' +
@@ -113,7 +118,7 @@ export function renderFlow() {
 /** Leave the title page and go to step i. */
 function begin(i) {
   const m = mem(); m.on = true; m.i = i; m.max = Math.max(m.max, Math.min(i, count() - 1)); saveLocal();
-  paint(1, i + 1);
+  paint(1, i + 1, -1);
 }
 
 function step(to) {
@@ -121,7 +126,7 @@ function step(to) {
   to = Math.max(0, Math.min(N, to));
   const from = pos(); if (to === from) return;
   const m = mem(); m.i = to; m.max = Math.max(m.max, Math.min(to, N - 1)); saveLocal();
-  paint(to > from ? 1 : -1, Math.abs(to - from));
+  paint(to > from ? 1 : -1, Math.abs(to - from), from);
 }
 
 function capHtml(i) {
@@ -147,8 +152,11 @@ function capHtml(i) {
         '<button class="btn' + (d.done.quiz ? ' ghost' : '') + '" data-fgo="learn">Back to Learn</button>' +
         '<button class="btn ghost" data-fre="1">Start over</button></div>';
   }
-  const s = d.steps[i];
-  return '<div class="fl-num">' + (i + 1) + '<small>of ' + N + '</small></div>' +
+  const s = d.steps[i], ch = d.chapter;
+  const num = !ch ? '<div class="fl-num">' + (i + 1) + '<small>of ' + N + '</small></div>'
+    : i < ch.at ? '<div class="fx-part">Part 1 &middot; ' + ch.parts[0] + '</div><div class="fl-num">' + (i + 1) + '<small>of ' + ch.at + '</small></div>'
+    : '<div class="fx-part ck">Part 2 &middot; ' + ch.parts[1] + '</div><div class="fl-num">' + (i - ch.at + 1) + '<small>of ' + (N - ch.at) + '</small></div>';
+  return num +
     '<h2>' + esc(s.t) + '</h2>' +
     '<p class="fl-say">' + esc(s.say) + '</p>' +
     '<p class="fl-more">' + esc(s.more) + '</p>' +
@@ -166,9 +174,9 @@ function unit() {
 }
 
 /** Put every block where step i's picture needs it. CSS transitions do the morph. */
-function scene(i) {
+function scene(i, override) {
   const hold = $('#fxhold'); if (!hold) return;
-  const sc = deck().scene(i), U = unit();
+  const sc = override || deck().scene(i), U = unit();
   const disc = $('#fxdisc'); disc.style.width = disc.style.height = (13.5 * U) + 'px'; disc.style.margin = (-6.75 * U) + 'px 0 0 ' + (-6.75 * U) + 'px';
   Array.prototype.forEach.call(hold.querySelectorAll('.vx'), (el, k) => {
     const b = sc[k];
@@ -212,11 +220,26 @@ function still(fn) {
   const root = $('#flowroot'); root.classList.add('fx-now'); fn(); void root.offsetWidth; root.classList.remove('fx-now');
 }
 
-let spin = null, push = null;
-/** dir: 1 forward, -1 back, 0 no motion (first paint, or a re-render). */
-function paint(dir, hops) {
+let spin = null, push = null, chapT = 0, chapA = null;
+/** dir: 1 forward, -1 back, 0 no motion (first paint, or a re-render). from: the position we left. */
+function paint(dir, hops, from) {
   const d = deck(), N = count(), i = pos(); if (!$('#fxstage')) return;
-  scene(i);
+  clearTimeout(chapT); if (chapA) { chapA.cancel(); chapA = null; } $('#fxstage').classList.remove('chap');
+  // Crossing into the checks: stop on a chapter card first. The blocks gather into
+  // a 4 by 4 grid, one per check, under a "Part 2" title, then become the first check.
+  const ch = d.chapter;
+  const chapter = ch && dir > 0 && from < ch.at && i >= ch.at && i < N && !calm();
+  if (chapter) {
+    scene(i, SC_GRID);
+    chapA = $('#fxchap').animate([
+      { opacity: 0, transform: 'scale(1.5)', filter: 'blur(10px)' },
+      { opacity: 1, transform: 'scale(1)', filter: 'blur(0px)', offset: 0.18 },
+      { opacity: 1, transform: 'scale(1)', filter: 'blur(0px)', offset: 0.74 },
+      { opacity: 0, transform: 'translateY(-36px) scale(.94)', filter: 'blur(4px)' }],
+      { duration: 2100, easing: 'ease-in-out' });
+    const st = $('#fxstage'); st.classList.add('chap');
+    chapT = setTimeout(() => { scene(pos()); chapT = setTimeout(() => st.classList.remove('chap'), 500); }, 1500);
+  } else scene(i);
   corridor(i);
 
   if (dir && !calm()) {
@@ -254,12 +277,13 @@ function paint(dir, hops) {
   Array.prototype.forEach.call(cap.querySelectorAll('[data-fbegin]'), (b) => { b.onclick = () => begin(+b.dataset.fbegin); });
   if (dir && !calm() && cap.animate) {
     cap.animate([{ opacity: 0, transform: 'translateY(' + (14 * dir) + 'px)' }, { opacity: 1, transform: 'none' }],
-      { duration: 420, delay: 260, easing: 'ease-out', fill: 'backwards' });
+      { duration: 420, delay: chapter ? 1650 : 260, easing: 'ease-out', fill: 'backwards' });
   }
 
   // The list, its fill, and the counters.
   const done = Math.min(i, N);
   $('#fllist').innerHTML = d.steps.map((s, k) =>
+    (ch && (k === 0 || k === ch.at) ? '<li class="fl-head">' + ch.parts[k ? 1 : 0] + '</li>' : '') +
     '<li><button class="' + (k === i ? 'cur' : k < i ? 'past' : '') + '" data-k="' + k + '"' + (k === i ? ' aria-current="step"' : '') + '>' +
     '<i></i><span>' + esc(s.short || s.t) + '</span></button></li>').join('');
   Array.prototype.forEach.call($('#fllist').querySelectorAll('button'), (b) => { b.onclick = () => (started() ? step(+b.dataset.k) : begin(+b.dataset.k)); });
@@ -270,7 +294,7 @@ function paint(dir, hops) {
   $('#flpct').textContent = i < 0 ? '' : Math.round((i >= N ? 1 : (i + 1) / N) * 100) + '%';
   $('#flback').disabled = i <= 0;
   $('#flctl').style.visibility = (i < 0 || i >= N) ? 'hidden' : '';
-  $('#flnext').textContent = i === N - 1 ? 'Finish' : 'Next';
+  $('#flnext').textContent = i === N - 1 ? 'Finish' : ch && i === ch.at - 1 ? ch.next : 'Next';
   $('#flnext').style.visibility = i >= N ? 'hidden' : '';
   const cur = $('#fllist').querySelector('.cur');
   const list = $('.fl-list');
