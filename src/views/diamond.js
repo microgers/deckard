@@ -4,7 +4,7 @@
  * a grade per group, the Total, the Lowest, and Go Forward.
  */
 import { $, el, esc, keepInPlace } from '../ui.js';
-import { GROUPS, ROWS, cellsOf, rowOf, scoreDiamond, GO_TOTAL, GO_LOWEST } from '../data/diamond.js';
+import { GROUPS, ROWS, CELLS, cellsOf, rowOf, scoreDiamond, GO_TOTAL, GO_LOWEST } from '../data/diamond.js';
 import { state, activeCompany, touchCompany } from '../store.js';
 import { stageProgress } from '../progress.js';
 
@@ -72,12 +72,64 @@ function boxRow(cid, c, v) {
 function set(cid, k, v) {
   var c2 = state.companies[cid]; if (!c2) return;
   keepInPlace('#ddboard [data-k="' + k + '"] .gchips', function () {
-    c2.g[k] = v; touchCompany(cid); renderDD(); scoreD();
+    if (v == null) delete c2.g[k]; else c2.g[k] = v;
+    touchCompany(cid); renderDD(); scoreD();
   });
   onChange();
 }
 
+/**
+ * The class sheet, as a table: pillars across, the four questions down, then
+ * Score (/40), Percent and Grade. Every box is typed straight in, 0 to 10 in
+ * half points. While a box has focus only the other cells and the totals are
+ * redrawn, so typing and tabbing are never interrupted.
+ */
+function renderGrid() {
+  var w = $('#ddgrid'); if (!w) return;
+  var p = activeCompany();
+  if (!p) { w.innerHTML = ''; return; }
+  var res = scoreDiamond(p.g), focus = document.activeElement;
+  if (w.querySelector('table') && w.contains(focus)) {
+    w.querySelectorAll('input[data-k]').forEach(function (i) {
+      if (i !== focus) { var v = p.g[i.dataset.k]; i.value = v == null ? '' : fmt(v); }
+    });
+    w.querySelector('tfoot').innerHTML = gridFoot(res);
+    return;
+  }
+  w.innerHTML = '<div class="card ddgrid"><table><thead><tr><th></th>' +
+    GROUPS.map(function (g) { return '<th>' + esc(g.n) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+    ROWS.map(function (r) {
+      return '<tr><th>' + esc(r.n) + '</th>' + GROUPS.map(function (g) {
+        var k = g.k + '_' + r.k, v = p.g[k];
+        return '<td><input data-k="' + k + '" inputmode="decimal" autocomplete="off" placeholder="&ndash;" aria-label="' +
+          esc(g.n + ' ' + r.n + ', 0 to 10') + '" value="' + (v == null ? '' : fmt(v)) + '"></td>';
+      }).join('') + '</tr>';
+    }).join('') + '</tbody><tfoot>' + gridFoot(res) + '</tfoot></table></div>';
+  var cid = p.id;
+  w.querySelectorAll('input[data-k]').forEach(function (i) {
+    i.addEventListener('change', function () {
+      var t = i.value.trim(), v = null;
+      if (t !== '') {
+        v = Number(t.replace(',', '.'));
+        if (!isFinite(v)) { var o = (state.companies[cid] || {}).g || {}; i.value = o[i.dataset.k] == null ? '' : fmt(o[i.dataset.k]); return; }
+        v = Math.max(0, Math.min(10, Math.round(v * 2) / 2));
+      }
+      i.value = v == null ? '' : fmt(v);
+      set(cid, i.dataset.k, v);
+    });
+    i.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); i.blur(); } });
+  });
+}
+
+function gridFoot(res) {
+  var g = res.groups;
+  return '<tr class="gsum"><th>Score (/40)</th>' + g.map(function (x) { return '<td>' + (x.done ? fmt(x.sum) : '&ndash;') + '</td>'; }).join('') + '</tr>' +
+    '<tr><th>Percent</th>' + g.map(function (x) { return '<td>' + (x.done ? pc(x.pct, 1) : '&ndash;') + '</td>'; }).join('') + '</tr>' +
+    '<tr class="ggrade"><th>Grade</th>' + g.map(function (x) { return '<td class="' + (x.done ? tone(x.grade) : '') + '">' + (x.done ? x.grade : '&ndash;') + '</td>'; }).join('') + '</tr>';
+}
+
 function renderDD() {
+  renderGrid();
   var w = $('#ddboard'); w.innerHTML = '';
   var p = activeCompany(), cid = p && p.id;
   if (!p) { w.innerHTML = '<div class="note"><b>No company selected.</b> Add one from Companies, then score it here.</div>'; return; }

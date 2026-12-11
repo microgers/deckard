@@ -19,6 +19,7 @@ import { FLOW } from '../data/flow.js';
 import { SCENES, INTRO, POOL as FLOW_POOL } from '../data/flowscenes.js';
 import { SCWALK, SC_INTRO, SC_DONE, SC_GRID } from '../data/scwalk.js';
 import { DDWALK, DD_INTRO, DD_DONE } from '../data/ddwalk.js';
+import { gridHtml, paintGrid } from './ddgrid.js';
 import { PALETTE } from '../art.js';
 
 const DECKS = {
@@ -44,7 +45,7 @@ const DECKS = {
     count: (n) => n + ' steps'
   },
   dd: {
-    key: 'dd', store: 'ddwalk', motion: 'down', steps: DDWALK, scale: ['10', '0'],
+    key: 'dd', store: 'ddwalk', motion: 'down', grid: true, steps: DDWALK, scale: ['10', '0'],
     scene: (i) => (i < 0 ? DD_INTRO : i >= DDWALK.length ? DD_DONE : DDWALK[i].scene),
     title: { kicker: 'Course', h: 'The Double', accent: 'Diamond', say: 'Where could this business break?',
       more: () => 'Four pillars, four questions each, one Go Forward answer. The deeper grade for a target you are serious about. About ten minutes.',
@@ -94,11 +95,12 @@ export function renderFlow() {
     ? '<div class="fx-floor" id="fxfloor"></div><div class="fx-gates" id="fxgates">' +
         Array.from({ length: N + 1 }, (_, k) => '<div class="fx-gate" data-k="' + k + '" style="--gc:' + PALETTE[GATE_COLORS[k % GATE_COLORS.length]][1] +
           ';transform:translateZ(' + (-k * GATE + 500) + 'px)"><span>' + (k < N ? k + 1 : '&#10003;') + '</span></div>').join('') + '</div>'
+    : d.grid ? '<div class="fx-floor" id="fxfloor"></div>' + gridHtml()
     : '<div class="fx-floor" id="fxfloor"></div><div class="fx-board"><ol class="fx-rows" id="fxrows">' +
         d.steps.map((s, k) => '<li data-k="' + k + '"' + (d.chapter && k >= d.chapter.at ? ' class="ck"' : '') + '><i>' +
           (d.chapter && k >= d.chapter.at ? '<b>' + (k - d.chapter.at + 1) + '</b>' : '') + '</i><span>' + esc(s.short || s.t) + '</span></li>').join('') + '</ol></div>';
   root.innerHTML =
-    '<div class="fl fx fx-' + d.motion + '">' +
+    '<div class="fl fx fx-' + d.motion + (d.grid ? ' fx-grid' : '') + '">' +
       '<div class="fl-main">' +
         '<div class="fl-top"><div class="fl-hbar" role="progressbar" aria-valuemin="0" aria-valuemax="' + N + '"><i id="flh"></i></div></div>' +
         '<div class="fx-card">' +
@@ -222,6 +224,7 @@ function corridor(i) {
     $('#fxfloor').style.backgroundPosition = '0 ' + (i * GATE) + 'px';
     return;
   }
+  if (deck().grid) { paintGrid(i, count()); return; }
   const rows = $('#fxrows');
   rows.style.transform = 'translateY(' + (-Math.min(i, count()) * ROW) + 'px)';
   Array.prototype.forEach.call(rows.children, (li) => {
