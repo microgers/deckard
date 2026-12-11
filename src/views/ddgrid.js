@@ -49,8 +49,8 @@ function stateFor(i, N) {
 export function paintGrid(i, N) {
   const t = document.getElementById('dg3t'); if (!t) return;
   const s = stateFor(i, N);
-  // The table holds still; only the boxes move.
-  t.style.transform = 'translateX(-50%) rotateX(22deg)';
+  // The table stands upright and holds still; only the boxes move.
+  t.style.transform = 'translateX(-50%)';
   t.querySelectorAll('.dg-c').forEach((el) => {
     const k = el.dataset.k, g = k.split('_')[0], r = k.split('_')[1];
     el.classList.toggle('on', s.fill.has(k) || k === s.cur);
