@@ -109,7 +109,13 @@ function courseProgress(id) {
 }
 const pbar = (v) => '<span class="cbar"><i style="width:' + Math.round(v * 100) + '%"></i></span>';
 function openCourse(id) {
-  if (id === 'flow') { if (state.prefs.flow) state.prefs.flow.on = false; document.dispatchEvent(new CustomEvent('deckard:go', { detail: 'flow' })); return; }
+  // Two courses are 3D walkthroughs: they open on their title page in the Flow panel.
+  const walk = { flow: ['flow', 'flow'], scorecard: ['sc', 'scwalk'] }[id];
+  if (walk) {
+    state.prefs.deck = walk[0];
+    if (state.prefs[walk[1]]) state.prefs[walk[1]].on = false;
+    document.dispatchEvent(new CustomEvent('deckard:go', { detail: 'flow' })); return;
+  }
   show({ mode: 'track', track: id });
 }
 
