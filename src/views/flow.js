@@ -35,7 +35,7 @@ const DECKS = {
     scene: (i) => (i < 0 ? SC_INTRO : i >= SCWALK.length ? SC_DONE : SCWALK[i].scene),
     title: { kicker: 'Course', h: 'The Industry', accent: 'Scorecard', say: 'Is this business, in this industry, worth a closer look?',
       more: () => 'What it is, why we use it, and all sixteen things it checks, one at a time. About eight minutes.',
-      phases: [['The big picture', 'Steps 1&ndash;3'], ['The 16 checks', 'Steps 4&ndash;19'], ['Quiz', 'At the end']] },
+      phases: [['The big picture', 'Steps 1&ndash;3'], ['The 16 checks', 'Steps 4&ndash;19'], ['Quiz', 'Any time']] },
     // Steps from `at` on are the 16 checks: a chapter of their own, with a break on the way in.
     chapter: { at: 3, parts: ['The big picture', 'The 16 checks'], kicker: 'Part 2', h: 'The 16 checks',
       say: 'Now the real thing. Score the business, one check at a time.', next: 'Start the 16 checks' },
@@ -107,11 +107,13 @@ export function renderFlow() {
       '<aside class="fl-side" aria-label="All steps">' +
         '<div class="fl-count"><b id="flnow"></b><span id="flpct"></span></div>' +
         '<div class="fl-list"><div class="fl-track"><i id="flfill"></i></div><ol id="fllist"></ol></div>' +
+        (d.done.quiz ? '<button class="btn fl-quiz" id="flquiz">Quiz me on this course</button>' : '') +
       '</aside>' +
     '</div>';
   $('#flback').onclick = () => step(pos() - 1);
   $('#flnext').onclick = () => step(pos() + 1);
   $('#flexit').onclick = () => { mem().on = false; saveLocal(); nav('learn'); };
+  if ($('#flquiz')) $('#flquiz').onclick = () => { mem().on = false; saveLocal(); quiz(d.done.quiz); };
   still(() => paint(0));
 }
 
@@ -141,6 +143,7 @@ function capHtml(i) {
       '<div class="btnrow" style="justify-content:center;margin-top:18px">' +
         '<button class="btn fl-go" data-fbegin="' + (resume ? m.i : 0) + '">' + (resume ? 'Continue from step ' + (m.i + 1) : 'Walk me through it') + '</button>' +
         (resume ? '<button class="btn ghost fl-go" data-fbegin="0">Start over</button>' : '') +
+        (d.done.quiz ? '<button class="btn ghost fl-go" data-fquiz="' + d.done.quiz + '">Quiz me</button>' : '') +
         '<button class="btn ghost fl-go" data-fgo="learn">Back to Learn</button></div>';
   }
   if (i >= N) {

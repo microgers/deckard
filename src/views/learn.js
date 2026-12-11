@@ -195,7 +195,7 @@ function renderTrack(root) {
     '<div class="sectitle">What you&rsquo;ll learn</div><ul class="clearn">' + c.points.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>' +
     '<div class="sectitle">Lessons</div><div id="lessonlist"></div>';
   $('#back').onclick = () => show({ mode: 'tracks' });
-  $('#quiztrack').onclick = () => startSession(itemsForTrack(c.id));
+  $('#quiztrack').onclick = () => startSession(itemsForTrack(c.id), { course: true });
   $('#cstart').onclick = () => show({ mode: 'lesson', track: c.id, lesson: (next || ls[0]).id });
   const list = $('#lessonlist');
   ls.forEach((l, i) => {
@@ -230,13 +230,21 @@ function renderLesson(root) {
   $('#back').onclick = () => show({ mode: 'track', track: l.track });
   if ($('#prev')) $('#prev').onclick = () => open(all[i - 1].id);
   if ($('#quizthis')) $('#quizthis').onclick = () => startSession(its);
-  $('#next').onclick = () => { if (last) { view = { mode: 'track', track: l.track }; startSession(itemsForTrack(l.track)); } else open(all[i + 1].id); };
+  $('#next').onclick = () => { if (last) { view = { mode: 'track', track: l.track }; startSession(itemsForTrack(l.track), { course: true }); } else open(all[i + 1].id); };
 }
 
 /* ── quiz session ──────────────────────────────────────────────────────── */
-export function startSession(pool) {
-  const built = buildSession(pool || ITEMS, state.srs, { maxItems: 20, maxNew: 5 });
+/** opts.course: a whole-course quiz. It may introduce up to 20 new questions at once
+ *  instead of 5, and when little is due it tops up with the questions coming due
+ *  soonest, so pressing "Quiz me" on a course always gives a real round. */
+export function startSession(pool, opts = {}) {
+  const items = pool || ITEMS;
+  const built = buildSession(items, state.srs, { maxItems: 20, maxNew: opts.course ? 20 : 5 });
   let queue = built.queue;
+  if (opts.course && queue.length < 12) {
+    const have = new Set(queue.map((q) => q.id)), due = (it) => (state.srs[it.id] || {}).due || 0;
+    queue = queue.concat(items.filter((it) => !have.has(it.id)).sort((a, b) => due(a) - due(b)).slice(0, 20 - queue.length));
+  }
   if (!queue.length) queue = (pool || ITEMS).slice(0, 12);
   session = { queue, i: 0, answered: 0, right: 0, missed: {}, relearn: [], relearnCount: {}, startedAt: Date.now(),
                confidence: null, phase: 'ask', chosen: null, correct: null, shown: Date.now() };
