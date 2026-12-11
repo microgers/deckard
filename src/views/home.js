@@ -54,6 +54,7 @@ export function renderHome() {
     '<div class="sectitle">Also here</div>' +
     '<div class="hm-more">' +
       '<button class="hm-tile" data-go="companies"><h3>Companies</h3><p>Every business you&rsquo;ve rated, saved.</p></button>' +
+      '<button class="hm-tile" data-go="flow"><h3>The ETA flow</h3><p>Every step of buying a business, walked through.</p></button>' +
       '<button class="hm-tile" data-go="learn"><h3>Learn</h3><p>Short lessons. Quick quizzes.</p></button>' +
       '<button class="hm-tile" data-go="assess"><h3>Rate yourself</h3><p>Optional. Are you built to own one?</p></button>' +
     '</div>' +
@@ -61,11 +62,11 @@ export function renderHome() {
       '<div class="hm-sign"><span>Sign in to keep your companies on every device.</span>' +
       '<button class="btn ghost sm" id="hmsign">Sign in with Google</button></div>') +
     '<p class="tiny hm-eta"><b>New to this?</b> Buying an existing business instead of starting one is called ETA, ' +
-    'entrepreneurship through acquisition. <button class="lnk" id="hmlearn">Start in Learn</button>.</p>';
+    'entrepreneurship through acquisition. <button class="lnk" id="hmlearn">Walk the flow</button>.</p>';
 
   Array.prototype.forEach.call(box.querySelectorAll('[data-go]'), (b) => { b.onclick = () => nav(b.dataset.go); });
   $('#hmadd').onclick = () => $('#newproj').click();
   if ($('#hmex')) $('#hmex').onclick = () => open(SEED_ID);
   if ($('#hmsign')) $('#hmsign').onclick = () => $('#acct').click();
-  $('#hmlearn').onclick = () => nav('learn');
+  $('#hmlearn').onclick = () => nav('flow');
 }
