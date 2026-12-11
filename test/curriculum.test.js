@@ -45,7 +45,7 @@ const scen = ITEMS.filter((i) => i.id.startsWith('sc-'));
 ok('all 16 Diamond boxes get a scenario item', scen.length === 16, scen.length);
 ok('the correct option is not always in the same slot',
    new Set(scen.map((i) => i.answer)).size >= 3, Array.from(new Set(scen.map((i) => i.answer))));
-const cq = ITEMS.filter((i) => i.id.startsWith('cq-'));
+const cq = ITEMS.filter((i) => i.id.startsWith('cs-'));
 ok('all 16 Scorecard criteria get an item', cq.length === 16, cq.length);
 ok('every lesson has at least one item', LESSONS.every((l) => ITEMS.some((i) => i.lesson === l.id)),
    LESSONS.filter((l) => !ITEMS.some((i) => i.lesson === l.id)).map((l) => l.id));
