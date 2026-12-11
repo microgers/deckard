@@ -16,14 +16,16 @@
  *    every distractor is a mistake a real novice would make.
  */
 
-import { CRIT_A, CRIT_B, ALL_CRIT } from './criteria.js';
+import { CELLS, GROUPS, ROWS, cellsOf, groupOf, rowOf, cellName } from './diamond.js';
+import { SC } from './scorecard.js';
 import { ALL_FIELDS, OUTPUTS } from './fields.js';
 import { DIMS, LADDER } from './questions.js';
 
 export const TRACKS = [
   { id: 'core',     name: 'Core finance',      blurb: 'The vocabulary everything else is written in — SDE, EBITDA, leverage, coverage.' },
   { id: 'operator', name: 'The Operator',      blurb: 'The four capacities an SBA personal guarantee actually tests.' },
-  { id: 'diamond',  name: 'The Double Diamond',blurb: 'All sixteen criteria, what each measures, and how each one kills a deal.' },
+  { id: 'diamond',  name: 'The Double Diamond',blurb: 'Customers, competitors, team and suppliers: sixteen boxes, the grades, and the Go Forward rule.' },
+  { id: 'scorecard', name: 'Industry Scorecard', blurb: 'Sixteen quick checks scored 1 to 5, and the question that answers each one.' },
   { id: 'model',    name: 'The Deal Model',    blurb: 'Every input you can move and every number that moves with it.' }
 ];
 
@@ -75,23 +77,57 @@ const CORE_LESSONS = [
 
 /* ── Every UI node becomes a lesson, so nothing is left unexplained ───────── */
 function criterionLessons() {
-  return ALL_CRIT.map((c) => {
-    const dia = CRIT_A.includes(c) ? 'Diamond I · the business' : 'Diamond II · the deal';
-    return {
-      id: 'crit-' + c.k, track: 'diamond', node: c.k, title: c.n,
-      short: dia + ' · weight ' + c.w.toFixed(1) + '×' + (c.crit ? ' · critical' : ''),
-      body: [
-        c.teach,
-        '**How it is scored.** ' + c.d,
-        '**A 0 looks like:** ' + c.a[0] + '.  **A 5 looks like:** ' + c.a[5] + '.',
-        '**How it kills a deal.** ' + c.killer,
-        c.crit
-          ? '**This one is critical.** A 0 or 1 here is a hard stop, not a low score — the scorecard refuses to average it into a comfortable middle, because these are the failures that most reliably destroy small acquisitions.'
-          : '**Weighted ' + c.w.toFixed(1) + '×.** It moves the composite proportionally, but a low score here is an argument, not a verdict.'
-      ],
-      anchors: c.a
-    };
-  });
+  const how = {
+    id: 'dd-how', track: 'diamond', node: 'dd-how', title: 'How the Double Diamond works',
+    short: 'Four groups, four questions, one Go Forward answer',
+    body: [
+      'The Double Diamond looks at the four groups a business depends on: **Customers, Competitors, Team and Suppliers**.',
+      'Each group is asked the same four questions. **Concentration**: does it depend on just one? **Sustainability**: will it last? **Power**: who has the leverage? **Plan Z**: what is the fallback if the worst happens?',
+      'That makes sixteen boxes. Score each from **0 to 10**, half points allowed, where 10 is the best case for you as the buyer.',
+      'Each group adds up to a score out of 40, a percentage, and a letter grade: **A** at 90% or more, **B** at 80%, **C** at 70%, **D** at 60%, and **F** below that.',
+      '**Total** is all sixteen boxes added together, divided by 160. **Lowest** is the weakest group\'s percentage.',
+      '**Go Forward is YES only when Total is at least 80% and Lowest is at least 60%.** One failing group stops the deal even when the average looks strong, because a business can be sunk by its weakest side.'
+    ]
+  };
+  const rows = ROWS.map((r) => ({
+    id: 'row-' + r.k, track: 'diamond', node: 'row-' + r.k, title: r.n,
+    short: 'One of the four questions asked of every group',
+    body: [
+      '**' + r.n + '.** ' + r.d,
+      'The same question is asked four times, once for each group: ' + GROUPS.map((g) => g.n.toLowerCase()).join(', ') + '.'
+    ].concat(CELLS.filter((c) => c.r === r.k).map((c) => '**' + groupOf(c.g).n + ':** ' + c.q))
+  }));
+  return [how].concat(rows, CELLS.map((c) => ({
+    id: 'cell-' + c.k, track: 'diamond', node: c.k, title: cellName(c),
+    short: groupOf(c.g).n + ' · scored 0 to 10',
+    body: [
+      '**' + c.q + '**',
+      c.teach,
+      '**A 0 looks like:** ' + c.lo + '.  **A 10 looks like:** ' + c.hi + '.',
+      '**Example.** ' + c.scenario
+    ]
+  })));
+}
+function scorecardLessons() {
+  const how = {
+    id: 'card-how', track: 'scorecard', node: 'card-how', title: 'How the Industry Scorecard works',
+    short: 'Sixteen checks, 1 to 5, one percentage',
+    body: [
+      'The Industry Scorecard is a quick first read on a business and its industry: **sixteen criteria, each scored 1 (low) to 5 (high)**, where 5 is the best case for you.',
+      'Some criteria you answer by **asking the owner** a direct question. Others you **find out yourself** through research or from how the first call felt.',
+      '**Total** is the sixteen scores added up, out of 80. **Score** is the total divided by 80, shown as a percentage.',
+      'Use it early, around the first conversation with the seller or broker, to decide whether a business deserves more of your time.'
+    ]
+  };
+  return [how].concat(SC.map((c) => ({
+    id: 'card-' + c.k, track: 'scorecard', node: 'card-' + c.k, title: c.n,
+    short: (c.ask ? 'Ask the owner' : 'Find out yourself') + ' · scored 1 to 5',
+    body: [
+      c.teach,
+      '**' + (c.ask ? 'Ask the owner' : 'Find out yourself') + ':** ' + (c.ask || c.find),
+      '**A 1 looks like:** ' + c.lo + '.  **A 5 looks like:** ' + c.hi + '.'
+    ]
+  })));
 }
 function fieldLessons() {
   return ALL_FIELDS.map((f) => ({
@@ -121,7 +157,7 @@ function operatorLessons() {
 }
 
 export const LESSONS = [].concat(
-  CORE_LESSONS, operatorLessons(), criterionLessons(), fieldLessons(), outputLessons()
+  CORE_LESSONS, operatorLessons(), criterionLessons(), scorecardLessons(), fieldLessons(), outputLessons()
 );
 
 export function lessonsByTrack(track) { return LESSONS.filter((l) => l.track === track); }
@@ -155,35 +191,34 @@ function shuffleStable(arr, seed) {
   return a;
 }
 
-/** Scenario → which criterion is at issue. Distractors come from adjacent
- *  criteria in the same diamond, which is exactly where learners confuse them. */
+/** Scenario → which box of the Double Diamond it belongs in. The other three
+ *  options are the remaining questions for the same group, which is exactly
+ *  where learners mix them up. */
 function criterionScenarioItems() {
-  return ALL_CRIT.map((c) => {
-    const pool = (CRIT_A.includes(c) ? CRIT_A : CRIT_B).filter((x) => x.k !== c.k);
-    const distract = shuffleStable(pool, c.k).slice(0, 3).map((x) => x.n);
-    const options = shuffleStable([c.n].concat(distract), c.k + 'opt');
+  return CELLS.map((c) => {
+    const names = cellsOf(c.g).map((x) => rowOf(x.r).n);
+    const options = shuffleStable(names, c.k + 'opt');
+    const right = rowOf(c.r).n;
     return {
-      id: 'sc-' + c.k, type: 'criterion', node: c.k, lesson: 'crit-' + c.k, format: 'mc',
-      q: c.scenario + '\n\nWhich criterion does this describe?',
-      options, answer: options.indexOf(c.n),
-      why: c.n + ' — ' + c.d + ' Weighted ' + c.w.toFixed(1) + '×' + (c.crit ? ', and critical: a 0 or 1 is a hard stop.' : '.')
+      id: 'sc-' + c.k, type: 'criterion', node: c.k, lesson: 'cell-' + c.k, format: 'mc',
+      q: c.scenario + '\n\nThis is about **' + groupOf(c.g).n + '**. Which of the four questions does it answer?',
+      options, answer: options.indexOf(right),
+      why: right + ' — ' + rowOf(c.r).d + ' For ' + groupOf(c.g).n.toLowerCase() + ' the question is: ' + c.q
     };
   });
 }
 
-/** Which criteria are hard stops. These are the five that most reliably
- *  destroy a deal, so knowing them cold is worth its own retrieval. */
-function criticalItems() {
-  const crits = ALL_CRIT.filter((c) => c.crit);
-  const nonCrits = ALL_CRIT.filter((c) => !c.crit);
-  return crits.map((c, i) => {
-    const distract = shuffleStable(nonCrits, c.k + 'hs').slice(0, 3).map((x) => x.n);
-    const options = shuffleStable([c.n].concat(distract), c.k + 'hsopt');
+/** Scorecard question → which criterion it scores. */
+function scorecardItems() {
+  return SC.map((c) => {
+    const pool = SC.filter((x) => x.k !== c.k);
+    const distract = shuffleStable(pool, c.k + 'cd').slice(0, 3).map((x) => x.n);
+    const options = shuffleStable([c.n].concat(distract), c.k + 'cdopt');
     return {
-      id: 'hs-' + c.k, type: 'criterion', node: c.k, lesson: 'crit-' + c.k, format: 'mc',
-      q: 'Which of these is a **critical** criterion, where a score of 0 or 1 is a hard stop rather than a low score?',
+      id: 'cq-' + c.k, type: 'criterion', node: 'card-' + c.k, lesson: 'card-' + c.k, format: 'mc',
+      q: 'On the Industry Scorecard, you ' + (c.ask ? 'ask the owner' : 'find out for yourself') + ':\n\n“' + (c.ask || c.find) + '”\n\nWhich criterion does the answer score?',
       options, answer: options.indexOf(c.n),
-      why: 'The five critical criteria are customer fragmentation, management depth, owner independence, financeability, and quality of earnings. They are not averageable: a business whose earnings cannot be proven is not a cheaper version of a good deal. Note that price is deliberately NOT critical — it is the most negotiable item on the board.'
+      why: c.n + ' — ' + c.teach
     };
   });
 }
@@ -309,22 +344,42 @@ const AUTHORED = [
   options:['Downside capacity','Control appetite','Operator temperament','Staying power'], answer:0,
   why:'Runway is buildable in a way temperament largely is not — and it is also the capacity least safe to ignore, because it decides what you are willing to do in a bad quarter.'},
 
- /* ── scorecard mechanics ──────────────────────────────────────────────── */
- {id:'a-pass', type:'definition', node:'dd-pass', lesson:'crit-frag', format:'cloze',
-  q:'Each diamond clears at ______ out of 100, and both must clear.', answers:['70','seventy'],
-  why:'70. A great business on impossible terms is not a deal, and a cheap deal on a dying business is not a deal either — which is why the verdict reads each diamond separately rather than averaging them.'},
- {id:'a-weights', type:'concept', node:'dd-weight', lesson:'crit-finance', format:'mc',
-  q:'Which two criteria carry the maximum 1.5× weight?',
-  options:['Customer fragmentation and financeability','Price and quality of earnings','Management depth and owner independence','Seller motivation and transition plan'], answer:0,
-  why:'They are the two things that most reliably kill small acquisitions. Concentration is how the business goes to zero; financeability is binary, external, and answered by someone other than you — if it is no, nothing else matters.'},
- {id:'a-restructure', type:'concept', node:'dd-verdict', lesson:'crit-price', format:'mc',
-  q:'Diamond I scores 78 and Diamond II scores 61. What is the verdict?',
-  options:['Restructure the deal — the asset is real, so the work is negotiation','Pass','Pursue immediately','Hard stop'], answer:0,
-  why:'A good business on terms that are not there yet is the most workable position in a search. Push on seller financing, price and transition before you walk. The reverse — good terms on a weak business — is the one to be suspicious of.'},
- {id:'a-seduced', type:'concept', node:'dd-verdict2', lesson:'crit-frag', format:'mc',
-  q:'Diamond I scores 58 and Diamond II scores 81. What is the risk?',
-  options:['Attractive terms on a business with structural problems — cheap money increases what you lose','Nothing, the terms carry it','The lender will decline','The price is too high'], answer:0,
-  why:'Cheap money does not fix customer concentration or shrinking demand; it increases what you lose. The price is low because the price should be low.'},
+ /* ── Double Diamond and Scorecard mechanics ──────────────────────────────────────────────── */
+ {id:'a-go-total', type:'definition', node:'dd-go', lesson:'dd-how', format:'cloze',
+  q:'Go Forward is YES only when the Total is at least ______ percent and no group is too weak.', answers:['80','80%','eighty'],
+  why:'80%. Total is all sixteen boxes added together and divided by 160. A YES also needs the Lowest group to be at least 60%.'},
+ {id:'a-go-lowest', type:'definition', node:'dd-low', lesson:'dd-how', format:'cloze',
+  q:'Even with a strong Total, Go Forward is NO if the lowest group scores under ______ percent.', answers:['60','60%','sixty'],
+  why:'60%. The Lowest rule exists because a business can be sunk by its weakest side: great customers do not help if the only supplier can cut you off.'},
+ {id:'a-go-case', type:'concept', node:'dd-case', lesson:'dd-how', format:'mc',
+  q:'Customers 95%, Competitors 90%, Team 90%, Suppliers 55%. The Total is 82.5%. Go Forward?',
+  options:['NO — Suppliers is below 60%','YES — the Total is above 80%','YES — three of four groups are A grades','NO — the Total has to be above 90%'], answer:0,
+  why:'Both tests must pass. The Total clears 80%, but the Lowest group, Suppliers at 55%, is under 60%, so the answer is NO until that side is fixed or explained.'},
+ {id:'a-grade', type:'concept', node:'dd-grade', lesson:'dd-how', format:'mc',
+  q:'A group scores 31.5 out of 40. What is its percentage and grade?',
+  options:['78.75% — C','78.75% — B','31.5% — F','63% — D'], answer:0,
+  why:'31.5 ÷ 40 = 78.75%. Grades are A at 90% or more, B at 80%, C at 70%, D at 60%, and F below that, so 78.75% is a C.'},
+ {id:'a-planz', type:'definition', node:'dd-planz', lesson:'row-planz', format:'cloze',
+  q:'The fourth question asked of every group, “if the worst happens here, what is your fallback?”, is called Plan ______.', answers:['z','Z','zee','zed'],
+  why:'Plan Z. It is the fallback for the worst case: how you would replace lost customers, respond to a new competitor, cover for a key employee, or switch suppliers.'},
+ {id:'a-groups', type:'definition', node:'dd-groups', lesson:'row-conc', format:'cloze',
+  q:'The Double Diamond scores four groups: customers, competitors, team and ______.', answers:['suppliers','supplier','vendors'],
+  why:'Suppliers. The four groups are the outside and inside parties a business depends on: who pays it, who competes with it, who works in it, and who it buys from.'},
+ {id:'a-row-sust', type:'concept', node:'dd-sust', lesson:'row-sust', format:'mc',
+  q:'Which of the four questions asks whether something will last for years?',
+  options:['Sustainability','Concentration','Power','Plan Z'], answer:0,
+  why:'Sustainability. Concentration asks whether you depend on just one, Power asks who has the leverage, and Plan Z asks for the fallback.'},
+ {id:'a-row-power', type:'concept', node:'dd-power', lesson:'row-power', format:'mc',
+  q:'A supplier can raise prices whenever it likes and the business has to accept. Which question scores low?',
+  options:['Power','Concentration','Sustainability','Plan Z'], answer:0,
+  why:'Power. It asks who holds the leverage. Here the supplier does, so Suppliers · Power gets a low score.'},
+ {id:'a-card-total', type:'definition', node:'card-total', lesson:'card-how', format:'cloze',
+  q:'The Industry Scorecard has sixteen criteria scored 1 to 5, so the highest possible total is ______.', answers:['80','eighty'],
+  why:'16 × 5 = 80. The Score is the total divided by 80, shown as a percentage.'},
+ {id:'a-card-pct', type:'concept', node:'card-pct', lesson:'card-how', format:'mc',
+  q:'A business totals 60 on the Industry Scorecard. What is its Score?',
+  options:['75%','60%','80%','48%'], answer:0,
+  why:'Score is the Total divided by the 80 points available. 60 ÷ 80 = 75%.'},
  /* ── typed recall for lessons that had no item of their own ───────────── */
  {id:'r-control', type:'concept', node:'control', lesson:'op-control', format:'cloze',
   q:'There is no version of an SBA-financed acquisition where you hold the upside and someone else carries the ______.', answers:['downside','down side','risk'],
@@ -384,7 +439,7 @@ const AUTHORED_MIXED = AUTHORED.map((it) => {
   return { ...it, options, answer: options.indexOf(right) };
 });
 
-export const ITEMS = [].concat(criterionScenarioItems(), criticalItems(), AUTHORED_MIXED);
+export const ITEMS = [].concat(criterionScenarioItems(), scorecardItems(), AUTHORED_MIXED);
 
 export function itemsForLesson(id) { return ITEMS.filter((i) => i.lesson === id); }
 export function itemsForTrack(track) {

@@ -17,7 +17,6 @@ const bar = (n, of, done) => {
   const w = Math.round(Math.min(1, done ? 1 : n / of) * 100);
   return '<span class="co-bar"><i style="width:' + w + '%"></i></span><span class="co-n">' + (done ? 'Done' : n + ' / ' + of) + '</span>';
 };
-const tone = (v) => (v == null ? '' : v >= 70 ? ' up' : ' warn');
 
 export function renderCompanies() {
   const root = $('#coroot'); if (!root) return;
@@ -36,10 +35,12 @@ export function renderCompanies() {
       '<button class="co-main" data-act="open" aria-label="Open ' + esc(p.name) + '">' +
         '<span class="co-name">' + esc(p.name) + (id === SEED_ID ? '<em>Example</em>' : '') + '</span>' +
         '<span class="co-nums">' +
-          '<span><b class="' + tone(mm.a).trim() + '">' + (mm.a != null ? Math.round(mm.a) : '—') + '</b>Business</span>' +
-          '<span><b class="' + tone(mm.b).trim() + '">' + (mm.b != null ? Math.round(mm.b) : '—') + '</b>Deal</span>' +
+          '<span><b class="' + (mm.dd ? (mm.dd.go ? 'up' : 'down') : '') + '">' + (mm.dd ? (mm.dd.go ? 'YES' : 'NO') : '—') + '</b>Go forward</span>' +
+          '<span><b>' + (mm.dd ? Math.round(mm.dd.total * 100) + '%' : '—') + '</b>Diamond</span>' +
+          '<span><b>' + (mm.sc ? Math.round(mm.sc.pct * 100) + '%' : '—') + '</b>Scorecard</span>' +
           '<span><b class="' + irrCls.trim() + '">' + (mm.irr != null ? pct(mm.irr, 0) : '—') + '</b>Return</span>' +
         '</span>' +
+        '<span class="co-prog"><span class="co-l">Scorecard</span>' + bar(sp.scorecard.n, sp.scorecard.of, sp.scorecard.done) + '</span>' +
         '<span class="co-prog"><span class="co-l">Diamond</span>' + bar(sp.diamond.n, sp.diamond.of, sp.diamond.done) + '</span>' +
         '<span class="co-prog"><span class="co-l">Deal model</span>' + bar(sp.model.n, sp.model.of, sp.model.done) + '</span>' +
       '</button>' +

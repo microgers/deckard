@@ -12,7 +12,7 @@ import { $, $$, el, esc, md, pct } from '../ui.js';
 import { TRACKS, LESSONS, ITEMS, lessonsByTrack, lessonById, itemsForLesson, itemsForTrack } from '../data/curriculum.js';
 import { newCard, review, autoGrade, isDue, buildSession, retentionForecast, GRADE } from '../srs.js';
 import { state, saveLocal, queueSrsPush, logReview, flushNow } from '../store.js';
-import { CRIT_A, CRIT_B } from '../data/criteria.js';
+import { SC } from '../data/scorecard.js';
 import { openModal } from '../modal.js';
 
 let view = { mode: 'tracks', track: null, lesson: null };
@@ -428,16 +428,10 @@ export function openPrimer(which) {
     openModal('Operator primer', lessonsHtml(['op-ladder', 'op-control', 'op-operator', 'op-downside', 'op-grit']));
   } else if (which === 'primer-i') {
     openModal('What IRR is, and what it hides', lessonsHtml(['core-npv', 'core-leverage', 'out-moic', 'out-dscr']));
+  } else if (which === 'primer-s') {
+    openModal('The Industry Scorecard', lessonsHtml(['card-how']) +
+      '<div class="anchorlist">' + SC.map((c) => '<div><b>' + (c.ask ? 'Ask' : 'Find') + '</b><span>' + esc(c.n) + '</span></div>').join('') + '</div>');
   } else {
-    const list = (arr) => '<div class="anchorlist">' + arr.map((c) =>
-      '<div><b>' + c.w.toFixed(1) + '&times;</b><span>' + esc(c.n) + (c.crit ? ' &mdash; <b style="color:var(--down)">critical</b>' : '') + '</span></div>').join('') + '</div>';
-    openModal('The Double Diamond',
-      '<div class="lessonbody">' +
-      '<p>Two scorecards, eight criteria each, every one scored 0 to 5. <b>Diamond I</b> asks whether the business is worth owning at any price. <b>Diamond II</b> asks whether this particular deal can be done on terms you can live with.</p>' +
-      '<p>Each diamond is a weighted score out of 100 and <b>each clears at 70</b>. Both must clear: a great business on impossible terms is not a deal, and a cheap deal on a dying business is not one either. That is why the verdict reads the two separately instead of averaging them.</p>' +
-      '<p>Five criteria are <b>critical</b>. A 0 or 1 on any of them is a hard stop rather than a low score, because those are the failures that most reliably destroy a small acquisition.</p>' +
-      '<p>Press <b>what these mean</b> beside any criterion to see what each score from 0 to 5 looks like.</p></div>' +
-      '<h4 class="primerh">Diamond I &mdash; the business</h4>' + list(CRIT_A) +
-      '<h4 class="primerh">Diamond II &mdash; the deal</h4>' + list(CRIT_B));
+    openModal('The Double Diamond', lessonsHtml(['dd-how', 'row-conc', 'row-sust', 'row-power', 'row-planz']));
   }
 }

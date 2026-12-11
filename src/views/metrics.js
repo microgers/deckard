@@ -12,17 +12,19 @@
  * only where a human pressed a scoring dot.
  */
 import { model } from '../engine.js';
-import { CRIT_A, CRIT_B, ALL_CRIT, aggregate } from '../data/criteria.js';
+import { scoreDiamond } from '../data/diamond.js';
+import { scoreCard } from '../data/scorecard.js';
 import { stageProgress } from '../progress.js';
 
 export function projMetrics(p){
-  if(!p) return {a:null,b:null,irr:null,scored:0};
-  var A=null,B=null,ir=null;
-  if(Object.keys(p.d).length===ALL_CRIT.length){ A=aggregate(CRIT_A,p.d); B=aggregate(CRIT_B,p.d); }
+  if(!p) return {dd:null,sc:null,irr:null,scored:0};
+  // dd and sc are reported only once complete: a Total over half the boxes reads
+  // as a verdict and is not one.
+  var D=scoreDiamond(p.g), S=scoreCard(p.s), ir=null;
   if(stageProgress(p).model.done){
     try{ var m=model(p.i); if(!m.error&&m.irr.ok&&m.irr.unique) ir=m.irr.irr; }catch(e){}
   }
-  return {a:A,b:B,irr:ir,scored:Object.keys(p.d).length};
+  return {dd:D.complete?D:null,sc:S.complete?S:null,irr:ir,scored:D.n};
 }
 function sparkFor(p){
   // Same gate, same reason: a sparkline of a cash-flow curve nobody chose is a

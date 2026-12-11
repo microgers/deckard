@@ -36,10 +36,13 @@ export function renderStrips() {
   const sp = p ? stageProgress(p) : null;
   const mm = p ? projMetrics(p) : null;
   draw('#dstrip', sp ? sp.diamond.n : 0, 16, 'scored',
-    mm && mm.a != null
-      ? 'Business <b class="' + (mm.a >= 70 ? 'up' : 'warn') + '">' + Math.round(mm.a) + '</b> &middot; Deal <b class="' + (mm.b >= 70 ? 'up' : 'warn') + '">' + Math.round(mm.b) + '</b>'
-      : 'Verdict appears at sixteen',
-    '#dres', mm && mm.a != null ? 'See verdict' : '');
+    mm && mm.dd
+      ? 'Total <b>' + (mm.dd.total * 100).toFixed(1) + '%</b> &middot; Lowest <b>' + (mm.dd.lowest * 100).toFixed(1) + '%</b> &middot; Go forward <b class="' + (mm.dd.go ? 'up' : 'down') + '">' + (mm.dd.go ? 'YES' : 'NO') + '</b>'
+      : 'Go Forward appears at sixteen',
+    '#dres', mm && mm.dd ? 'See result' : '');
+  draw('#sstrip', sp ? sp.scorecard.n : 0, 16, 'scored',
+    mm && mm.sc ? 'Total <b>' + mm.sc.total + '</b> of 80 &middot; Score <b>' + (mm.sc.pct * 100).toFixed(1) + '%</b>' : 'Score appears at sixteen',
+    '#sres', mm && mm.sc ? 'See score' : '');
 
   let sum = 'Add a company to model a deal';
   if (p) {

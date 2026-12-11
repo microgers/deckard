@@ -7,9 +7,13 @@ curriculum that teaches every part of them.
 
 - **Gate I — Operator Assessment.** Twelve statements across the four capacities
   an SBA personal guarantee actually tests. Places you on the ownership ladder.
-- **Gate II — The Double Diamond.** A weighted 16-criterion scorecard. Diamond I
-  scores the business, Diamond II scores the deal, each clears at 70, and both
-  must clear. Five criteria are hard stops rather than low scores.
+- **The Double Diamond.** Four groups (Customers, Competitors, Team, Suppliers),
+  each asked four questions (Concentration, Sustainability, Power, Plan Z) and
+  scored 0 to 10. Each group gets a percentage and a letter grade; Go Forward is
+  YES when the Total is at least 80% and the lowest group is at least 60%. The
+  formulas are in `src/data/diamond.js`.
+- **The Industry Scorecard.** Sixteen criteria scored 1 to 5, a Total out of 80
+  and a Score percentage. See `src/data/scorecard.js`.
 - **Gate III — IRR & Deal Model.** Sources and uses, true monthly amortization,
   taxes on EBITDA − D&A − interest, free cash flow to equity, exit. Returns IRR,
   MOIC, the lender's DSCR, year‑1 cash yield, a value bridge and a sensitivity grid.
@@ -292,11 +296,9 @@ Council's model of the innovation process — Discover, Define, Develop, Deliver
 In acquisition entrepreneurship, practitioners use the same diverge/converge
 shape as a scorecard for rating targets.
 
-The scorecard here is the acquisition reading, built from criteria that are
-standard across buy-side screening. It is an independent implementation of a
-common approach, **not** a reproduction of any particular practitioner's
-proprietary scorecard. If you are working from a specific published framework,
-use its weights rather than these.
+The Double Diamond and Industry Scorecard here follow the spreadsheets used in
+class: the same boxes, scales and formulas. The plain-language question and the
+low/high descriptions beside each box were written for this app.
 
 ## License
 
