@@ -22,6 +22,17 @@ let session = null;
 
 /** Clicking "Learn" in the top nav returns to the overview rather than dropping
  *  you back into whatever lesson or session you left open. */
+/** Open a Learn view and make it a browser-history entry, so Back returns to the one before. */
+function show(v) {
+  view = v;
+  try { history.pushState({ panel: 'learn', lv: v.mode === 'tracks' ? null : v }, ''); } catch (e) { /* sandboxed frame */ }
+  renderLearn(); window.scrollTo({ top: 0, behavior: 'instant' });
+}
+/** Back/Forward landed on a Learn entry: show the view it recorded. */
+export function restoreLearnView(v) {
+  finalizePending(); session = null;
+  view = (v && v.mode) ? { mode: v.mode, track: v.track || null, lesson: v.lesson || null } : { mode: 'tracks', track: null, lesson: null };
+}
 export function resetLearnView() { finalizePending(); session = null; view = { mode: 'tracks', track: null, lesson: null }; }
 
 export function renderLearn() {
@@ -99,7 +110,7 @@ function courseProgress(id) {
 const pbar = (v) => '<span class="cbar"><i style="width:' + Math.round(v * 100) + '%"></i></span>';
 function openCourse(id) {
   if (id === 'flow') { if (state.prefs.flow) state.prefs.flow.on = false; document.dispatchEvent(new CustomEvent('deckard:go', { detail: 'flow' })); return; }
-  view = { mode: 'track', track: id }; renderLearn(); window.scrollTo({ top: 0, behavior: 'instant' });
+  show({ mode: 'track', track: id });
 }
 
 /* ── overview: the course shelf ────────────────────────────────────────── */
@@ -177,9 +188,9 @@ function renderTrack(root) {
       '<div class="chero-a">' + art(c.id) + '</div></div>' +
     '<div class="sectitle">What you&rsquo;ll learn</div><ul class="clearn">' + c.points.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>' +
     '<div class="sectitle">Lessons</div><div id="lessonlist"></div>';
-  $('#back').onclick = () => { view = { mode: 'tracks' }; renderLearn(); };
+  $('#back').onclick = () => show({ mode: 'tracks' });
   $('#quiztrack').onclick = () => startSession(itemsForTrack(c.id));
-  $('#cstart').onclick = () => { view = { mode: 'lesson', track: c.id, lesson: (next || ls[0]).id }; renderLearn(); window.scrollTo({ top: 0, behavior: 'instant' }); };
+  $('#cstart').onclick = () => show({ mode: 'lesson', track: c.id, lesson: (next || ls[0]).id });
   const list = $('#lessonlist');
   ls.forEach((l, i) => {
     const isRead = !!r[l.id], st = lessonStatus(l);
@@ -188,7 +199,7 @@ function renderTrack(root) {
       '<span class="lt"><b>' + esc(l.title) + '</b><span>' + esc(l.short) + '</span></span>' +
       '<span class="st st-' + st + '">' + (st === 'new' ? (isRead ? 'Read' : 'Not started') : st === 'known' ? 'Mastered' : 'Quizzed') + '</span>' +
       '<span class="gc"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 5l7 7-7 7"/></svg></span>';
-    b.onclick = () => { view = { mode: 'lesson', track: c.id, lesson: l.id }; renderLearn(); window.scrollTo({ top: 0, behavior: 'instant' }); };
+    b.onclick = () => show({ mode: 'lesson', track: c.id, lesson: l.id });
     list.appendChild(b);
   });
 }
@@ -209,8 +220,8 @@ function renderLesson(root) {
       (i > 0 ? '<button class="btn ghost sm" id="prev">&larr; Back</button>' : '') +
       (its.length ? '<button class="btn ghost sm" id="quizthis">Quiz me on this</button>' : '') +
       '<button class="btn" id="next">' + (last ? 'Finish: take the course quiz' : 'Next lesson &rarr;') + '</button></div>';
-  const open = (id) => { view.lesson = id; renderLearn(); window.scrollTo({ top: 0, behavior: 'instant' }); };
-  $('#back').onclick = () => { view = { mode: 'track', track: l.track }; renderLearn(); };
+  const open = (id) => show({ mode: 'lesson', track: l.track, lesson: id });
+  $('#back').onclick = () => show({ mode: 'track', track: l.track });
   if ($('#prev')) $('#prev').onclick = () => open(all[i - 1].id);
   if ($('#quizthis')) $('#quizthis').onclick = () => startSession(its);
   $('#next').onclick = () => { if (last) { view = { mode: 'track', track: l.track }; startSession(itemsForTrack(l.track)); } else open(all[i + 1].id); };

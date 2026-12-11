@@ -17,7 +17,7 @@ import { initReport, renderReport } from './views/report.js';
 import { initHub, renderHub } from './views/hub.js';
 import { initCompanies, renderCompanies } from './views/companies.js';
 import { initFlow, renderFlow } from './views/flow.js';
-import { renderLearn, resetLearnView, finalizePending, openPrimer } from './views/learn.js';
+import { renderLearn, resetLearnView, restoreLearnView, finalizePending, openPrimer } from './views/learn.js';
 import { renderStrips, renderRateTabs } from './views/strip.js';
 import { touchCompany } from './store.js';
 
@@ -38,7 +38,7 @@ function go(id, opts) {
   finalizePending();
   // Each section is a history entry, so the browser's Back button goes to the
   // previous section instead of leaving the site.
-  if (!(opts && opts.fromHistory) && !(history.state && history.state.panel === id)) {
+  if (!(opts && opts.fromHistory) && !(history.state && history.state.panel === id && !history.state.lv)) {
     try { history.pushState({ panel: id }, ''); } catch (e) { /* sandboxed frame */ }
   }
   document.body.dataset.panel = id;
@@ -47,7 +47,7 @@ function go(id, opts) {
   if (RATE.includes(id)) state.prefs.rateTab = id;
   state.prefs.panel = id; saveLocal();
   renderRateTabs();
-  if (id === 'learn') { resetLearnView(); renderLearn(); }
+  if (id === 'learn') { if (opts && opts.fromHistory) restoreLearnView(opts.lv); else resetLearnView(); renderLearn(); }
   if (id === 'hub') renderHub();
   if (id === 'report') renderReport();
   if (id === 'flow') renderFlow();
@@ -193,7 +193,7 @@ function boot() {
     applyTheme(now === 'dark' ? 'light' : 'dark');
   });
   $$('[data-modal]').forEach((b) => b.addEventListener('click', () => openPrimer(b.dataset.modal)));
-  window.addEventListener('popstate', (e) => { go((e.state && e.state.panel) || 'home', { fromHistory: true }); });
+  window.addEventListener('popstate', (e) => { go((e.state && e.state.panel) || 'home', { fromHistory: true, lv: e.state && e.state.lv }); });
   // Leaving the page mid-question must not lose the answer or the schedule.
   const leaving = () => { finalizePending(); saveLocal(); flushNow(); };
   window.addEventListener('pagehide', leaving);
