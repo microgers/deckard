@@ -18,6 +18,8 @@ curriculum that teaches every part of them.
 - **Saved companies.** Each target keeps its own scores and model. Sign in with
   Google to sync across devices.
 
+**Live:** <https://deckard-workbench.web.app>
+
 Runs with no backend at all. Add a Firebase project and it gains Google sign‑in
 and cross-device sync; without one it stores everything in the browser.
 
@@ -100,6 +102,28 @@ weeks-long verification review if you added sensitive scopes like Drive or Gmail
 
 You do need to click **Publish app** on the Google Auth Platform → Audience
 screen to move out of Testing mode, which otherwise caps you at 100 users.
+
+---
+
+## Live site and handover
+
+| Piece | Where |
+|---|---|
+| Live site | <https://deckard-workbench.web.app> (Firebase Hosting) |
+| Source | <https://github.com/microgers/deckard> |
+| Firebase project | `deckard-workbench` — Authentication (Google provider) and Firestore (`nam5`) |
+
+To hand the whole thing to someone else: transfer or add them as admin on the
+GitHub repository, and add them as **Owner** on the Firebase project
+(console → Project settings → Users and permissions). Hosting, sign-in and the
+database all live inside that one Firebase project, so nothing else moves.
+
+To redeploy: `cp .env.example .env`, fill it from
+`npx firebase apps:sdkconfig WEB --project deckard-workbench`, then
+`npm run build && npx firebase deploy --only firestore:rules,hosting`.
+
+The earlier projects `deckard-app` and `deckard-96faf` were deleted and then
+restored in December 2026; they are no longer what the site runs on.
 
 ---
 
