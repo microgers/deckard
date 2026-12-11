@@ -1599,3 +1599,11 @@ body.at-sheet-open{overflow:hidden}
 @media (max-width:720px){.lu-row{grid-auto-columns:82%;gap:14px}.lu-txt h3{font-size:24px}.lu-txt p{font-size:16px}}
 /* Like Apple's row, the lineup runs off the right edge of the screen. */
 .lu-row{margin-right:calc(50% - 50vw);padding-right:24px}
+/* Every card's picture, topic, name, description, details and buttons sit on shared rows,
+   so they line up across the row however long a name or description runs. */
+.lu-row{grid-template-rows:repeat(6,auto);row-gap:0}
+.lu-card{display:grid;grid-row:span 6;grid-template-rows:subgrid;justify-items:center;align-items:start}
+.lu-txt{display:contents}
+.lu-topic{margin-top:22px}
+.lu-txt h3,.lu-txt p,.lu-meta,.lu-ctas{max-width:340px;padding:0 12px}
+.lu-txt p{min-height:0}

@@ -26,7 +26,7 @@ const DECKS = {
   flow: {
     key: 'flow', store: 'flow', motion: 'forward', steps: FLOW,
     scene: (i) => (i < 0 ? INTRO : SCENES[Math.min(i, SCENES.length - 1)]),
-    title: { kicker: 'Start here', h: 'The ETA', accent: 'deal flow', say: 'The step-by-step process of buying a business.',
+    title: { kicker: 'Basics', h: 'The ETA', accent: 'deal flow', say: 'The step-by-step process of buying a business.',
       more: (n) => n + ' steps, in order, from deciding how you&rsquo;ll buy to running the company. About five minutes.',
       phases: [['Search', 'Steps 1&ndash;5'], ['Evaluate', 'Steps 6&ndash;9'], ['Make the deal', 'Steps 10&ndash;16'], ['Run it', 'Steps 17&ndash;18']] },
     done: { h: 'That&rsquo;s the whole flow.', say: 'You now know every step from idea to owner.' },

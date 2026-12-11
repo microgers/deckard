@@ -72,7 +72,7 @@ const STATUS_LABEL = { new: 'Not started', learning: 'Learning', known: 'Holding
    will learn, its lessons in order and a quiz. Progress counts two things a
    learner can actually do: open a lesson, and answer one of its questions. */
 const COURSES = [
-  { id: 'flow', topic: 'Basics', hue: '#FF9F0A', name: 'Start here: the ETA flow', tag: 'How buying a business works, start to finish.',
+  { id: 'flow', topic: 'Basics', hue: '#FF9F0A', name: 'The ETA flow', tag: 'How buying a business works, start to finish.',
     points: ['The 18 steps from choosing a path to running the business', 'What an NDA, an LOI and due diligence are', 'Where the scorecards and the deal model fit'] },
   { id: 'core', topic: 'Basics', hue: '#FF375F', name: 'Money basics', tag: 'The handful of money words everything else uses.',
     points: ['What SDE and EBITDA mean, and why the gap matters', 'How borrowing makes returns bigger and riskier', 'What usually happens to people who buy a business'] },
