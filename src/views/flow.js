@@ -113,9 +113,12 @@ export function renderFlow() {
           '</div>' +
           '<div class="fx-cap" id="fxcap" aria-live="polite"></div>' +
         '</div>' +
+        '<button class="lnk fl-exit" id="flexit"><span aria-hidden="true">&lsaquo;</span> Exit to Learn</button>' +
+        // Back, the step count and Next ride in one pill pinned to the bottom of the screen,
+        // so Next is in the same spot on every step however long the lesson runs.
         '<div class="fl-ctl" id="flctl">' +
-          '<button class="btn ghost" id="flback">Back</button>' +
-          '<button class="lnk fl-exit" id="flexit">Exit to Learn</button>' +
+          '<button class="fl-back" id="flback">Back</button>' +
+          '<span class="fl-pos" id="flpos"></span>' +
           '<button class="btn fl-next" id="flnext">Next</button>' +
         '</div>' +
       '</div>' +
@@ -125,6 +128,10 @@ export function renderFlow() {
         (d.done.quiz ? '<button class="btn fl-quiz" id="flquiz">Quiz me on this course</button>' : '') +
       '</aside>' +
     '</div>';
+  // The bar lives on <body>: the panel's entrance animation would otherwise pin it to the
+  // panel instead of the screen. Only one bar ever exists.
+  document.querySelectorAll('body > .fl-ctl').forEach((x) => x.remove());
+  document.body.appendChild($('#flctl'));
   $('#flback').onclick = () => step(pos() - 1);
   $('#flnext').onclick = () => step(pos() + 1);
   $('#flexit').onclick = () => { mem().on = false; saveLocal(); nav('learn'); };
@@ -312,7 +319,9 @@ function paint(dir, hops, from) {
   $('#flnow').textContent = i >= N ? 'Finished' : i < 0 ? d.count(N) : 'Step ' + (i + 1) + ' of ' + N;
   $('#flpct').textContent = i < 0 ? '' : Math.round((i >= N ? 1 : (i + 1) / N) * 100) + '%';
   $('#flback').disabled = i <= 0;
+  $('#flpos').textContent = i >= 0 && i < N ? 'Step ' + (i + 1) + ' of ' + N : '';
   $('#flctl').style.visibility = (i < 0 || i >= N) ? 'hidden' : '';
+  $('#flexit').style.visibility = (i < 0 || i >= N) ? 'hidden' : '';
   $('#flnext').textContent = i === N - 1 ? 'Finish' : ch && i === ch.at - 1 ? ch.next : 'Next';
   $('#flnext').style.visibility = i >= N ? 'hidden' : '';
   const cur = $('#fllist').querySelector('.cur');
