@@ -51,6 +51,11 @@ ok('every lesson has at least one item', LESSONS.every((l) => ITEMS.some((i) => 
    LESSONS.filter((l) => !ITEMS.some((i) => i.lesson === l.id)).map((l) => l.id));
 
 console.log('— Double Diamond maths: the course spreadsheet, cell for cell —');
+const CLASS = scoreDiamond({ cust_conc: 9, cust_sust: 7, cust_power: 6.5, cust_planz: 9.5, comp_conc: 6, comp_sust: 5, comp_power: 5, comp_planz: 8,
+  team_conc: 9, team_sust: 10, team_power: 10, team_planz: 9, supp_conc: 9, supp_sust: 9, supp_power: 9, supp_planz: 9 });
+ok('class table: scores 32 / 24 / 38 / 36', CLASS.groups.map((g) => g.sum).join() === '32,24,38,36', CLASS.groups.map((g) => g.sum));
+ok('class table: 80% / 60% / 95% / 90%, grades B D A A', CLASS.groups.map((g) => Math.round(g.pct * 1000) / 10).join() === '80,60,95,90' &&
+  CLASS.groups.map((g) => g.grade).join('') === 'BDAA', CLASS.groups.map((g) => g.grade));
 const near = (a, b) => Math.abs(a - b) < 1e-9;
 const R = scoreDiamond(DG_SAMPLE);
 ok('four groups of four boxes', GROUPS.length === 4 && CELLS.length === 16);

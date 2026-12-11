@@ -1316,3 +1316,57 @@ body[data-panel="flow"] .shell{grid-template-columns:minmax(0,1fr)}
 @media (prefers-reduced-motion:reduce){.qz-in,.qz-card .choice,.qz-spark,.qz-fb,.qz-streak,.qz-segs i.now,.qz-card .clozein{animation:none !important}.qz-ring .fg{transition:none}}
 .qz-card .choice{font-size:16px}
 @media (max-width:600px){.qz-card .choice{font-size:15px}}
+
+/* Double Diamond: the class sheet as a table */
+.ddgrid{padding:0;overflow-x:auto;margin-bottom:18px}
+.ddgrid table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;min-width:520px}
+.ddgrid th,.ddgrid td{border:1px solid var(--line);padding:0;text-align:center;height:52px}
+.ddgrid thead th{color:var(--warn);font-weight:700;font-size:15px;background:var(--surf2)}
+.ddgrid tbody th,.ddgrid tfoot th{text-align:left;padding:0 16px;font-weight:700;font-size:15px;white-space:nowrap}
+.ddgrid input{width:100%;height:52px;border:0;background:transparent;color:var(--tx);text-align:center;font-size:17px;font-family:inherit;outline:none}
+.ddgrid input:focus{background:var(--surf2);box-shadow:inset 0 0 0 2px var(--brand)}
+.ddgrid input::placeholder{color:var(--tx3)}
+.ddgrid tfoot td{font-weight:700;font-size:16px}
+.ddgrid tr.gsum th,.ddgrid tr.gsum td{border-top:2px solid var(--line2)}
+.ddgrid .ggrade td{font-family:var(--dsp);font-weight:800;font-size:19px}
+.ddgrid .ggrade td.up{color:var(--up)}.ddgrid .ggrade td.warn{color:var(--warn)}.ddgrid .ggrade td.down{color:var(--down)}
+
+/* ═══ Double Diamond course: the class sheet as a 3D table ═══ */
+.fx-grid .fx-dolly{display:none}
+.fx-grid .fx-stage{height:clamp(280px,40vh,370px);perspective:900px;perspective-origin:50% 20%}
+.fx-grid .fx-floor{top:88%}
+.dg3{position:absolute;inset:0;transform-style:preserve-3d}
+.dg3-t{position:absolute;left:50%;top:5%;width:min(92%,560px);height:84%;display:grid;grid-template-columns:1.25fr repeat(4,1fr);
+  grid-template-rows:1.15fr repeat(7,1fr);gap:4px;transform-style:preserve-3d;transform-origin:50% 40%;
+  transition:transform 1.1s cubic-bezier(.55,0,.15,1)}
+.dg3-t>div{display:grid;place-items:center;position:relative;border-radius:8px;font-variant-numeric:tabular-nums;transform-style:preserve-3d;
+  transition:transform .6s cubic-bezier(.3,1.4,.5,1),background-color .45s,box-shadow .45s,color .45s,opacity .45s}
+.dg-x{background:transparent}
+.dg-h{background:#1F3150;color:#D9A441;font-weight:800;font-size:clamp(11px,1.5vw,15px);opacity:.55}
+.dg-rl{justify-items:start !important;padding-left:12px;background:#152139;color:#C9D2E3;font-weight:700;font-size:clamp(10px,1.35vw,14px);opacity:.55;white-space:nowrap}
+.dg-h.hl,.dg-rl.hl{opacity:1;box-shadow:inset 0 0 0 2px #D9A441;transform:translateZ(8px)}
+.dg-c,.dg-f{background:#111B2E;border:1px solid #22314D;color:#EEF2F8;font-size:clamp(12px,1.7vw,17px)}
+.dg-c b,.dg-f b{opacity:0;transform:translateY(-8px) scale(.6);transition:opacity .35s .2s,transform .45s .2s cubic-bezier(.3,1.6,.5,1)}
+.dg-c.on b,.dg-f.on b{opacity:1;transform:none}
+.dg-c i{position:absolute;right:5px;bottom:2px;font-style:normal;font-size:12px;font-weight:800;color:#0B0C0E}
+.dg-c.band{background:#1B2D4C;border-color:#D9A441;transform:translateZ(10px)}
+.dg-c.cur{background:var(--up);border-color:var(--up);color:#0B0C0E;font-weight:800;transform:translateZ(24px) scale(1.05);
+  box-shadow:0 18px 30px -8px rgba(0,0,0,.7),0 0 0 4px color-mix(in srgb,var(--up) 35%,transparent);animation:dgpulse 1.6s ease-in-out infinite}
+@keyframes dgpulse{50%{box-shadow:0 18px 30px -8px rgba(0,0,0,.7),0 0 0 9px color-mix(in srgb,var(--up) 12%,transparent)}}
+.dg-f{font-weight:800}
+.dg-f.top{border-top:2px solid #3A4E73}
+.dg-f.up b{color:#D9A441}.dg-f.warn b{color:#D9A441}.dg-f.down b{color:#F4702F}
+.dg-f.hl,.dg-fl.hl{box-shadow:inset 0 0 0 2px #D9A441;transform:translateZ(12px);opacity:1}
+.dg-c.low,.dg-f.low,.dg-h.low{box-shadow:inset 0 0 0 2px #F4702F;transform:translateZ(16px)}
+.dg-f.low b{color:#F4702F}
+.dg3-go{position:absolute;left:50%;bottom:2%;transform:translateX(-50%) translateY(16px);display:flex;gap:8px;opacity:0;
+  transition:opacity .5s .3s,transform .6s .3s cubic-bezier(.3,1.4,.5,1);white-space:nowrap}
+.dg3-go.on{opacity:1;transform:translateX(-50%)}
+.dg3-go span{padding:5px 11px;border-radius:99px;background:#152139;color:#C9D2E3;font-size:clamp(11px,1.4vw,13px)}
+.dg3-go b{color:#EEF2F8}
+.dg3-go .yes{background:var(--up);color:#0B0C0E}.dg3-go .yes b{color:#0B0C0E}
+.fx-grid .fx-stage.chap .dg3{opacity:.1}
+.dg3{transition:opacity .45s}
+.fx-now .dg3-t,.fx-now .dg3-t>div,.fx-now .dg3-t b,.fx-now .dg3-go{transition:none !important}
+@media (max-width:600px){.dg3-t{width:96%;gap:3px}.dg-rl{padding-left:6px}.dg3-go{gap:4px}.dg3-go span{padding:4px 7px}}
+@media (prefers-reduced-motion:reduce){.dg3-t,.dg3-t>div,.dg3-t b{transition:none !important}.dg-c.cur{animation:none}}
