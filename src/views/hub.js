@@ -123,20 +123,10 @@ export function renderHub() {
   /* ── continue ───────────────────────────────────────────────────────────── */
   var contLabel = sp.next === 'report'
     ? 'Open the report'
-    : (!sp.diamond.n && !sp.model.n && !mDone) ? 'Start with the Diamond' : 'Continue where I left off';
+    : (!sp.diamond.n && !sp.model.n && !mDone) ? 'Score the Diamond' : 'Continue where I left off';
   h += '<div class="btnrow hubcontinue" id="hubcontinue">' +
     '<button class="btn hubgo" id="hubnext">' + contLabel + '</button></div>';
 
-  /* ── Operator, once ─────────────────────────────────────────────────────── */
-  if (Object.keys(state.assessment).length === 0) {
-    h += '<div class="note hubop" style="margin-top:26px">' +
-      '<b>You have not taken the Operator Assessment.</b> It asks about you, not about ' +
-      esc(p.name) + ', and one answer covers every company you look at &mdash; so it is not a ' +
-      'stage of this funnel. It is the cheapest of the three gates to fail, though, which is ' +
-      'why it is worth twelve minutes before the next one.' +
-      '<div class="btnrow" style="margin-top:12px"><button class="btn ghost sm" id="hubassess">Take the Operator Assessment</button></div>' +
-      '</div>';
-  }
 
   root.innerHTML = h;
 
