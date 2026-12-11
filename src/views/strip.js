@@ -52,11 +52,11 @@ export function renderStrips() {
       else {
         const ok = m.irr.ok && m.irr.unique;
         const d1 = m.rows.length ? m.rows[0].dscr : null;
-        sum = 'IRR <b class="' + (ok ? (m.irr.irr < 0 ? 'down' : m.irr.irr < 0.15 ? 'warn' : 'up') : '') + '">' + (ok ? pct(m.irr.irr, 1) : '—') + '</b>' +
-          ' &middot; DSCR <b class="' + (d1 == null ? '' : d1 < 1 ? 'down' : d1 < 1.25 ? 'warn' : 'up') + '">' + (d1 != null && isFinite(d1) ? d1.toFixed(2) + '&times;' : '—') + '</b>' +
-          ' &middot; MOIC <b>' + (m.moic != null && isFinite(m.moic) ? m.moic.toFixed(2) + '&times;' : '—') + '</b>';
+        sum = 'Return <b class="' + (ok ? (m.irr.irr < 0 ? 'down' : m.irr.irr < 0.15 ? 'warn' : 'up') : '') + '">' + (ok ? pct(m.irr.irr, 1) : '—') + '</b> a year' +
+          ' &middot; <b>' + (m.moic != null && isFinite(m.moic) ? m.moic.toFixed(1) + '&times;' : '—') + '</b> your money' +
+          ' &middot; loans <b class="' + (d1 == null ? '' : d1 < 1 ? 'down' : d1 < 1.25 ? 'warn' : 'up') + '">' + (d1 == null ? '—' : d1 < 1 ? 'not covered' : d1 < 1.25 ? 'tight' : 'covered') + '</b>';
       }
     } catch (e) { sum = ''; }
   }
-  draw('#istrip', sp ? (sp.model.done ? sp.model.of : sp.model.n) : 0, 18, 'reviewed', sum, '#ires', p ? 'Full result' : '');
+  draw('#istrip', sp ? (sp.model.done ? sp.model.of : sp.model.n) : 0, 18, 'reviewed', sum, '#ires', p ? 'See the answer' : '');
 }

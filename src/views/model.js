@@ -39,14 +39,12 @@ export function renderIrrConfirm(){
     // The measure is capped on the INNER span, not the paragraph: the paragraph
     // itself must stay a full-width flex line so the two buttons sit together on
     // the row below it, the way the Diamond's bar already reads.
-    '<p class="tiny stagenote"><span>Confirming records that you have been through these assumptions &mdash; '+
-      'including the ones you left alone, which is why the count beside it cannot decide this for you.</span></p>'+
     '<button class="btn ghost sm" id="irrback">&larr; Back to '+name+'</button>';
   if(sp.model.done){
-    h+='<span class="pill ok stagepill">&#10003; Reviewed</span>'+
-       '<button class="btn ghost sm" id="irrreopen">Re-open</button>';
+    h+='<span class="pill ok stagepill">&#10003; Done</span>'+
+       '<button class="btn ghost sm" id="irrreopen">Change the numbers</button>';
   }else{
-    h+='<button class="btn stagego" id="irrdone">I&rsquo;ve reviewed these assumptions</button>';
+    h+='<button class="btn stagego" id="irrdone">Done &mdash; use these numbers</button>';
   }
   h+='<span class="stagecount">'+sp.model.n+' of '+sp.model.of+' reviewed</span></div>';
   w.innerHTML=h;
@@ -109,15 +107,42 @@ export function resetModel() {
 }
 export function setEtype(t) { P.etype = t; syncEtype(); persistEdit('etype'); runModel(); }
 
+/* Where each input sits, and what it is called in plain words. The eight that
+   decide the answer are spread across the four questions; the other ten have
+   sensible defaults and live under "More settings". The technical name stays
+   beside each one, small, so it still matches Learn and a lender's vocabulary. */
+const SLOT = { earnings:'st1', ownerComp:'st1', entryMultiple:'st2', sbaPct:'st3', sellerPct:'st3', growth:'st4', holdYears:'st4', exitMultiple:'st4' };
+const PLAIN = {
+  earnings:['Yearly profit','What the business earns in a year.'],
+  ownerComp:['Pay for the owner\u2019s job','What it would cost to pay someone to run it.'],
+  entryMultiple:['Price, as a multiple of profit','Small businesses often sell for 2 to 5 times yearly profit.'],
+  sbaPct:['Bank loan','How much of the price a bank lends you.'],
+  sellerPct:['Seller loan','How much of the price the seller lets you pay later.'],
+  growth:['Profit growth per year','How fast profit grows while you own it. Try 0% to be safe.'],
+  holdYears:['Years you own it','How long before you sell.'],
+  exitMultiple:['Sale price, as a multiple of profit','What the next buyer pays you. Keeping it equal to your own is the safe guess.'],
+  closingCosts:['Closing costs','Lawyers, accountants and bank fees. Paid from your cash.'],
+  sbaRate:['Bank loan interest rate','Yearly interest on the bank loan.'],
+  sbaTerm:['Bank loan length','Years to pay the bank back.'],
+  sellerRate:['Seller loan interest rate','Yearly interest on the seller loan.'],
+  sellerTerm:['Seller loan length','Years to pay the seller back.'],
+  sellerStandby:['Years before seller payments start','The seller waits this long. Interest still adds up.'],
+  capexPct:['Equipment spending','Share of profit spent replacing trucks and equipment.'],
+  nwcPct:['Cash kept in the business as it grows','Share of each new dollar of profit that stays in the business.'],
+  da:['Depreciation, for taxes','Lowers the profit you pay tax on.'],
+  taxRate:['Tax rate','Share of taxable profit paid in tax.']
+};
 function renderInputs(){
+  ['st1','st2','st3','st4','stMore'].forEach(function(id){ var x=$("#"+id); if(x) x.innerHTML=""; });
   Object.keys(FIELDS).forEach(function(g){
-    var w=$("#"+g); w.innerHTML="";
     FIELDS[g].forEach(function(f){
+      var w=$("#"+(SLOT[f.k]||'stMore')); var pl=PLAIN[f.k]||[f.n,''];
       var dimmed=f.dim&&f.dim(P);
       var d=el("div","fld"); d.style.opacity=dimmed?".42":"1";
-      d.innerHTML='<label for="in-'+f.k+'">'+f.n+'<span class="hint" id="hint-'+f.k+'">'+f.hint(P,lastPrice)+'</span></label>'+
+      d.innerHTML='<label for="in-'+f.k+'">'+pl[0]+'<span class="hint">'+f.n+'</span></label>'+
         '<div class="r"><input type="number" id="in-'+f.k+'" value="'+disp(f,P[f.k])+'" min="'+(f.kind==="pct"?f.min*100:f.min)+'" max="'+(f.kind==="pct"?f.max*100:f.max)+'" step="'+(f.kind==="pct"?f.step*100:f.step)+'"><span class="u">'+f.u+'</span></div>'+
         '<input type="range" id="rg-'+f.k+'" min="'+f.min+'" max="'+f.max+'" step="'+f.step+'" value="'+P[f.k]+'" aria-label="'+f.n+'">';
+      if(pl[1]) d.insertAdjacentHTML('beforeend','<p class="fhelp">'+pl[1]+'</p>');
       w.appendChild(d);
       var num=$("#in-"+f.k,d), rg=$("#rg-"+f.k,d);
       var hold=function(fn){ keepInPlace('#in-'+f.k, fn); };
@@ -129,10 +154,10 @@ function renderInputs(){
 }
 function renderError(m){
   var head,msg;
-  if(m.error==="NO_EBITDA"){ head="A market-rate salary exceeds what the business earns.";
-    msg="After paying someone — you or a manager — to do the owner's job, there is no EBITDA left to buy. That isn't an acquisition, it's a job with a purchase price attached. Lower the salary assumption or find a business that earns more."; }
-  else { head="Your sources exceed your uses by "+dollars(-m.equity)+".";
-    msg="The SBA loan plus the seller note now fund more than the purchase price and closing costs, which leaves no equity cheque to compute a return on. Real lenders won't do this: SBA rules require a minimum 10% equity injection on a change of ownership. Reduce the loan or the note."; }
+  if(m.error==="NO_EBITDA"){ head="There is no profit left to buy.";
+    msg="Paying someone to run the business costs more than it earns. Lower the pay for the owner\u2019s job, or check the yearly profit in question 1."; }
+  else { head="The loans add up to more than the price.";
+    msg="The bank loan and seller loan together are "+dollars(-m.equity)+" more than you need, so there is no cash of yours in the deal and no return to work out. Lower one of the loans in question 3. Banks want at least 10% from you."; }
   $("#stacknote").innerHTML="<b>"+head+"</b> "+msg;
   $("#ires").innerHTML='<div class="note bad"><b>'+head+'</b> '+msg+'</div>';
 }
@@ -148,12 +173,15 @@ function runModel(){
   })});
   var m=model(P);
   lastPrice=m.price||lastPrice;
-  $("#ftrBiz").textContent = P.etype==="sde"
-    ? "The entry multiple is applied to SDE, as listed. The implied EBITDA multiple appears in the result above."
-    : "Earnings are already net of a market-rate owner salary, so the salary field is inactive.";
-  if(m.error){ renderError(m); onChange(); return; }
+  var so=function(id,t){ var x=$("#"+id); if(x) x.innerHTML=t; };
+  so("s1out", P.etype==="sde"
+    ? dollars(P.earnings)+" &minus; "+dollars(P.ownerComp)+" to pay someone to run it = <b>"+dollars(P.earnings-P.ownerComp)+" real profit</b> a year."
+    : "Real profit: <b>"+dollars(P.earnings)+"</b> a year.");
+  so("s2out", dollars(P.earnings)+" &times; "+P.entryMultiple.toFixed(1)+" = <b>"+dollars(m.price)+" price</b>.");
+  if(m.error){ so("s3out",""); so("s4out",""); $("#ifull").innerHTML=""; renderError(m); onChange(); return; }
+  so("s3out", "Bank "+dollars(m.sba)+" + seller "+dollars(m.seller)+" + <b>your cash "+dollars(m.equity)+"</b>"+(P.closingCosts?" (includes "+dollars(P.closingCosts)+" closing costs)":"")+".");
+  so("s4out", "In year "+P.holdYears+" profit is "+dollars(m.exitEbitda)+". You sell for "+dollars(m.exitEbitda)+" &times; "+P.exitMultiple.toFixed(1)+" = <b>"+dollars(m.exitEV)+"</b>.");
   var eqPct=m.totalUses>0? m.equity/m.totalUses : 0, nb=[];
-  nb.push("<b>Sources &amp; uses.</b> Uses "+dollars(m.totalUses)+". Sources: SBA "+dollars(m.sba)+", seller note "+dollars(m.seller)+", <b>your equity "+dollars(m.equity)+"</b> ("+pct(eqPct,1)+").");
   if(P.etype==="sde"&&m.impliedMult) nb.push("You are paying "+P.entryMultiple.toFixed(1)+"&times; the listed SDE &mdash; which, after a "+dollars(P.ownerComp)+" market salary, is <b>"+m.impliedMult.toFixed(1)+"&times; EBITDA</b>.");
   if(eqPct<0.10) nb.push("Equity is under the SBA's 10% minimum injection for a change of ownership &mdash; a lender will require more cash or a standby seller note.");
   if(m.sba>5000000) nb.push("SBA 7(a) caps at $5,000,000. This loan is "+dollars(m.sba)+" and would need a second lender or a larger equity cheque.");
@@ -242,10 +270,74 @@ function renderResult(m){
     brow("Debt paydown",bg.debt,"var(--brand)","The business repaid "+dollars(bg.debt)+" of debt out of its own cash flow. That is leverage working — the balance sheet, not the operation.")+
     (P.closingCosts?brow("Fees at close",bg.fees,"var(--down)","Closing costs came out of your equity on day one and never earn anything back."):"");
   var levShare = tot>0? Math.min(1,Math.max(0,bg.debt/tot)) : null;
-  var p=activeCompany();
+  var p=activeCompany(), p0=p;
 
-  $("#ires").innerHTML=
-   '<div class="card">'+
+  /* ── the answer, in plain words ─────────────────────────────────────── */
+  var eqPct=m.totalUses>0?m.equity/m.totalUses:0, d=d1||{};
+  function chk(cls,b,t){ return '<li class="'+cls+'"><i></i><span><b>'+b+'</b> '+t+'</span></li>'; }
+  var checks='';
+  if(y1Dscr!=null) checks+= y1Dscr<1
+      ? chk('down','It cannot pay its loans.','It earns $'+y1Dscr.toFixed(2)+' for every $1 of loan payments in year 1. Lower the price or borrow less.')
+    : y1Dscr<1.25
+      ? chk('warn','Loan payments are tight.','It earns $'+y1Dscr.toFixed(2)+' for every $1 of loan payments. Banks want $1.25 or more.')
+      : chk('up','It can pay its loans.','It earns $'+y1Dscr.toFixed(2)+' for every $1 of loan payments. Banks want $1.25 or more.');
+  checks+= eqPct<0.10
+      ? chk('warn','You are not putting in enough cash.','You bring '+pct(eqPct,0)+' of the money. Banks want at least 10%.')
+      : chk('up','Your cash is enough for a bank.','You bring '+pct(eqPct,0)+' of the money. Banks want at least 10%.');
+  if(r.ok&&r.unique) checks+= r.irr<0
+      ? chk('down','You lose money.','You get back less than you put in.')
+    : r.irr<0.15
+      ? chk('warn','The return is low for the risk.','Buying a small business is risky. Most buyers want 20% a year or more.')
+    : r.irr>0.6
+      ? chk('warn','This return comes mostly from borrowing.','A small amount of your cash controls a big business. If profit drops, the loan payments do not.')
+      : chk('up','A solid return, if these numbers hold.','Try 0% growth and a lower sale price to see if it still works.');
+  var plain='<div class="card ans">'+
+    '<div class="kicker" style="margin-bottom:8px">'+(p0?esc(p0.name)+' &middot; ':'')+'the answer</div>'+
+    '<p class="ansline">You put in <b>'+money(m.outflow)+'</b>. Over '+P.holdYears+' years you get back <b class="'+(m.inflow>=m.outflow?'up':'down')+'">'+money(m.inflow)+'</b>.</p>'+
+    '<div class="anstiles">'+
+      '<div><b>'+(m.moic!=null&&isFinite(m.moic)?m.moic.toFixed(1)+'&times;':'—')+'</b><span>your money<small>MOIC</small></span></div>'+
+      '<div><b class="'+irrCls+'">'+irrTxt+'</b><span>return per year<small>IRR</small></span></div>'+
+      '<div><b class="'+(d.fcfe<0?'down':'')+'">'+(d1?money(d.fcfe):'—')+'</b><span>cash to you in year 1</span></div>'+
+      '<div><b>'+money(m.price)+'</b><span>price you pay</span></div>'+
+    '</div><ul class="anschk">'+checks+'</ul></div>';
+  $("#ires").innerHTML=plain;
+
+  /* ── the arithmetic, one line at a time ─────────────────────────────── */
+  function L(t,v,c){ return '<div class="rl'+(c?' '+c:'')+'"><span>'+t+'</span><b>'+v+'</b></div>'; }
+  var ds1=(d.interest||0)+(d.principal||0);
+  var receipt='<div class="sectitle">The math, line by line</div><div class="rcpt">'+
+    '<div class="rc"><h4>1 &middot; The price</h4>'+
+      L('Yearly profit'+(P.etype==="sde"?' (owner&rsquo;s pay included)':''),dollars(P.earnings))+
+      L('&times; multiple',P.entryMultiple.toFixed(1)+'&times;')+
+      L('Price',dollars(m.price),'tot')+'</div>'+
+    '<div class="rc"><h4>2 &middot; Who pays it</h4>'+
+      L('Price'+(P.closingCosts?' + closing costs':''),dollars(m.totalUses))+
+      L('&minus; bank loan ('+pct(P.sbaPct,0)+' of price)',dollars(-m.sba))+
+      L('&minus; seller loan ('+pct(P.sellerPct,0)+' of price)',dollars(-m.seller))+
+      L('Your cash',dollars(m.equity),'tot')+'</div>'+
+    '<div class="rc"><h4>3 &middot; Year 1</h4>'+
+      L('Profit',dollars(d.ebitda))+
+      L('&minus; loan payments',dollars(-ds1))+
+      L('&minus; taxes',dollars(-d.taxes))+
+      L('&minus; equipment',dollars(-d.capex))+
+      (d.dNwc?L('&minus; cash kept in the business',dollars(-d.dNwc)):'')+
+      L('Cash to you',dollars(d.fcfe),'tot')+'</div>'+
+    '<div class="rc"><h4>4 &middot; The sale, year '+P.holdYears+'</h4>'+
+      L('Profit that year',dollars(m.exitEbitda))+
+      L('&times; multiple',P.exitMultiple.toFixed(1)+'&times;')+
+      L('Sale price',dollars(m.exitEV))+
+      L('&minus; loans still owed',dollars(-m.remaining))+
+      L('Cash to you from the sale',dollars(m.exitEquity),'tot')+'</div>'+
+    '<div class="rc wide"><h4>5 &middot; The return</h4>'+
+      L('Cash you get back, all years plus the sale',dollars(m.inflow))+
+      L('&divide; cash you put in',dollars(m.outflow))+
+      L('Your money multiplied (MOIC)',(m.moic!=null&&isFinite(m.moic)?m.moic.toFixed(2)+'&times;':'—'),'tot')+
+      '<p class="tiny" style="margin-top:10px"><b>IRR</b> is the yearly interest rate a savings account would need to turn '+money(m.outflow)+' into those same payments, on the same dates. Here that is <b>'+irrTxt+'</b> a year.</p></div>'+
+    '</div>';
+
+  $("#ifull").innerHTML=receipt+
+   '<details class="morebox"><summary>See the full breakdown <span>every year, the bank&rsquo;s view, what-ifs</span></summary>'+
+   '<div class="card" style="margin-top:18px">'+
      '<div class="kicker" style="margin-bottom:6px">'+(p?esc(p.name)+' &middot; ':'')+'equity IRR</div>'+
      '<div class="heroline"><span class="bignum '+irrCls+'">'+irrTxt+'</span><span class="delta">'+irrSub+'</span></div>'+
      '<div class="statrow" style="margin-top:22px">'+
@@ -275,7 +367,7 @@ function renderResult(m){
    '<div class="sectitle">IRR by entry and exit multiple</div>'+
    '<p class="tiny" style="margin:-4px 0 14px;max-width:68ch">Read the columns against the rows. In most small-cap holds, half a turn on the exit outweighs a year of margin work &mdash; which is what makes the exit multiple the riskiest line in the model, and the one you have least control over. The D&amp;A shield is scaled with price across the grid so each cell stays internally consistent.</p>'+
    '<div class="xs">'+sensGrid()+'</div>'+
-   '<div class="note" style="margin-top:18px"><b>Stress it before you trust it.</b> Set growth to &minus;5%, push the exit multiple a full turn below entry, and add a year to the hold. If the deal still clears its debt service, you have a deal. If it needs growth and expansion to work, you have a hope.</div>';
+   '<div class="note" style="margin-top:18px"><b>Stress it before you trust it.</b> Set growth to &minus;5%, push the exit multiple a full turn below entry, and add a year to the hold. If the deal still clears its debt service, you have a deal. If it needs growth and expansion to work, you have a hope.</div>'+'</details>';
   markScrollers();
 }
 
