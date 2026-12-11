@@ -22,9 +22,9 @@ import { DIMS, LADDER } from './questions.js';
 
 export const TRACKS = [
   { id: 'core',     name: 'Core finance',      blurb: 'The vocabulary everything else is written in — SDE, EBITDA, leverage, coverage.' },
-  { id: 'operator', name: 'The Operator',      blurb: 'Gate I. The four capacities an SBA personal guarantee actually tests.' },
-  { id: 'diamond',  name: 'The Double Diamond',blurb: 'Gate II. All sixteen criteria, what each measures, and how each one kills a deal.' },
-  { id: 'model',    name: 'The Deal Model',    blurb: 'Gate III. Every input you can move and every number that moves with it.' }
+  { id: 'operator', name: 'The Operator',      blurb: 'The four capacities an SBA personal guarantee actually tests.' },
+  { id: 'diamond',  name: 'The Double Diamond',blurb: 'All sixteen criteria, what each measures, and how each one kills a deal.' },
+  { id: 'model',    name: 'The Deal Model',    blurb: 'Every input you can move and every number that moves with it.' }
 ];
 
 /* ── Authored lessons for concepts that are not a single UI node ──────────── */
@@ -235,7 +235,7 @@ const AUTHORED = [
  {id:'a-baserate', type:'concept', node:'basrates', lesson:'core-basrates', format:'mc',
   q:'Roughly how long does the median search take before an acquisition closes?',
   options:['About 20 months','About 3 months','About 5 years','It closes within weeks for most searchers'], answer:0,
-  why:'Stanford\'s search fund studies put median time to acquisition at roughly 20 months, and a substantial minority of searches never close at all. This is why staying power is one of the four capacities in Gate I.'},
+  why:'Stanford\'s search fund studies put median time to acquisition at roughly 20 months, and a substantial minority of searches never close at all. This is why staying power is one of the four capacities in the Operator Assessment.'},
 
  /* ── sources, uses, and the capital stack ─────────────────────────────── */
  {id:'a-equity1', type:'formula', node:'equity', lesson:'core-sources', format:'mc',
