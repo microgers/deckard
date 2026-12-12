@@ -1851,7 +1851,7 @@ body.authwait #signin,body.authwait #signup,body.authwait #pfroot{visibility:hid
 #qzbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom));z-index:56;
   display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:270px;height:52px;padding:0 6px;border-radius:26px;color:#fff;white-space:nowrap}
 #qzbar button,#flctl.fl-ctl .btn{all:unset;cursor:pointer;color:#fff;font-size:17px;padding:12px 16px;border-radius:20px;position:relative;z-index:1;white-space:nowrap}
-#qzbar button:hover:not(:disabled),#flctl.fl-ctl .btn:hover:not(:disabled){background:rgba(255,255,255,.08)}
+#qzbar button,#qzbar button:hover,#qzbar button:active,#qzbar button:focus,#flctl.fl-ctl .btn,#flctl.fl-ctl .btn:hover,#flctl.fl-ctl .btn:active,#flctl.fl-ctl .btn:focus{background:none!important;box-shadow:none!important;-webkit-tap-highlight-color:transparent}
 #qzbar button:disabled,#flctl.fl-ctl .btn:disabled{opacity:.35;cursor:default}
 #qzpos,#flctl .fl-pos{font-size:15px;font-variant-numeric:tabular-nums;color:#fff;position:relative;z-index:1}
 #flctl.fl-ctl{height:52px;padding:0 6px;border-radius:26px;gap:6px;min-width:270px}
