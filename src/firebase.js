@@ -187,6 +187,37 @@ export async function signInWithGoogle(opts = {}) {
     return popupSignIn(m);
   }
 }
+// ---------------------------------------------------------------------------
+// Email and password. Firebase stores the password hashed (scrypt); this app
+// never sees or keeps it. New accounts get a "confirm your email" message.
+// ---------------------------------------------------------------------------
+async function need() { const m = await getAuthApi(); if (!m) throw new Error('not-configured'); return m; }
+export async function emailSignIn(email, password) {
+  const m = await need();
+  return (await m.a.signInWithEmailAndPassword(m.auth, email, password)).user;
+}
+export async function emailSignUp(name, email, password) {
+  const m = await need();
+  const { user } = await m.a.createUserWithEmailAndPassword(m.auth, email, password);
+  if (name) await m.a.updateProfile(user, { displayName: name });
+  try { await m.a.sendEmailVerification(user); } catch (e) { /* they can resend from the profile */ }
+  return user;
+}
+export async function sendPasswordReset(email) {
+  const m = await need();
+  await m.a.sendPasswordResetEmail(m.auth, email);
+}
+export async function resendVerification() {
+  const m = await need();
+  if (m.auth.currentUser) await m.a.sendEmailVerification(m.auth.currentUser);
+}
+/** Re-reads the signed-in user (after they click the link in the confirmation email). */
+export async function refreshUser() {
+  const m = await getAuthApi(); if (!m || !m.auth.currentUser) return null;
+  await m.auth.currentUser.reload();
+  return m.auth.currentUser;
+}
+
 export async function signOutUser() {
   const m = await getAuthApi(); if (!m) return;
   await m.a.signOut(m.auth);
