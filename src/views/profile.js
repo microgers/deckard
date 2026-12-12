@@ -14,6 +14,7 @@ import { art } from '../art.js';
 import { renderCompanyList } from './companies.js';
 import { starredIndustries, starredCount, openIndustry } from './atlas.js';
 import { learnSummary, openCourseFrom } from './learn.js';
+import { resendVerification, refreshUser } from '../firebase.js';
 
 let signIn = () => {};
 let signOut = () => {};
@@ -72,6 +73,8 @@ function signedIn(root, u) {
         '<h1 class="pf-name">' + esc(who) + '</h1>' +
         (u.email && u.email !== who ? '<p class="pf-email">' + esc(u.email) + '</p>' : '') +
         (since ? '<p class="pf-since">' + since + '</p>' : '') +
+        (u.unverified ? '<div class="pf-verify" id="pfverify"><span>Confirm your email: we sent a link to ' + esc(u.email) + '.</span>' +
+          '<button class="au-link" id="pfresend">Resend</button><button class="au-link" id="pfdone">I confirmed it</button></div>' : '') +
         '<button class="btn ghost sm" id="pfsignout">Sign out</button>' +
       '</header>' +
       '<div class="pf-stats">' +
@@ -103,6 +106,15 @@ function signedIn(root, u) {
     '</div>';
 
   $('#pfsignout').onclick = () => signOut();
+  if ($('#pfresend')) $('#pfresend').onclick = async (e) => {
+    try { await resendVerification(); e.target.textContent = 'Sent'; } catch (x) { e.target.textContent = 'Try again later'; }
+    e.target.disabled = true;
+  };
+  if ($('#pfdone')) $('#pfdone').onclick = async (e) => {
+    const fresh = await refreshUser().catch(() => null);
+    if (fresh && fresh.emailVerified) { u.unverified = false; $('#pfverify').remove(); }
+    else e.target.textContent = 'Not confirmed yet';
+  };
   renderCompanyList($('#pfco'), { compact: true });
   if (nInd) {
     starredIndustries().then((list) => {
