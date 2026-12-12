@@ -147,8 +147,10 @@ function begin(i) {
 
 function step(to) {
   const N = count();
-  to = Math.max(0, Math.min(N, to));
+  // Back on step 1 returns to the course's title page (position -1).
+  to = Math.max(-1, Math.min(N, to));
   const from = pos(); if (to === from) return;
+  if (to < 0) { const m = mem(); m.on = false; m.i = 0; saveLocal(); paint(-1, 1, from); return; }
   const m = mem(); m.i = to; m.max = Math.max(m.max, Math.min(to, N - 1)); saveLocal();
   paint(to > from ? 1 : -1, Math.abs(to - from), from);
 }
@@ -318,7 +320,7 @@ function paint(dir, hops, from) {
   $('#flh').style.width = Math.round(Math.max(0, done + (i < N ? 1 : 0)) / N * 100) + '%';
   $('#flnow').textContent = i >= N ? 'Finished' : i < 0 ? d.count(N) : 'Step ' + (i + 1) + ' of ' + N;
   $('#flpct').textContent = i < 0 ? '' : Math.round((i >= N ? 1 : (i + 1) / N) * 100) + '%';
-  $('#flback').disabled = i <= 0;
+  $('#flback').disabled = i < 0;   // on step 1 Back goes to the title page, so it looks and works like Next
   $('#flpos').textContent = i >= 0 && i < N ? 'Step ' + (i + 1) + ' of ' + N : '';
   $('#flctl').style.visibility = (i < 0 || i >= N) ? 'hidden' : '';
   $('#flexit').style.visibility = (i < 0 || i >= N) ? 'hidden' : '';
