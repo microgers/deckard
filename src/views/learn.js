@@ -43,6 +43,7 @@ export function renderLearn() {
   // CSS hides it at <=720px while this class is on; the class is the only signal the
   // stylesheet has that a session is running.
   $('#p-learn').classList.toggle('insession', !!session);
+  if (!session) dropQzBar();
   // Inside a lesson, a track or a quiz the standing header is repetition, and on a
   // laptop it pushed the rating buttons below the fold. `deep` hides it at any width.
   $('#p-learn').classList.toggle('deep', !!session || view.mode === 'lesson' || view.mode === 'track');
@@ -302,11 +303,65 @@ export function startSession(pool, opts = {}) {
   const c = opts.course && courseById(opts.course);
   session = { queue, i: 0, answered: 0, right: 0, missed: {}, results: [], streak: 0, startedAt: Date.now(),
     course: opts.course || null, title: c ? c.name : (opts.title || 'Daily review'), pool: items, fixed: !!(opts.course || opts.fixed),
-    phase: 'ask', chosen: null, correct: null, committed: false, shown: Date.now() };
+    phase: 'ask', chosen: null, correct: null, committed: false, shown: Date.now(), picks: [], view: null };
   bindQuizKeys();
   renderLearn();
 }
 export function inSession() { return !!session; }
+
+/** The glass bar pinned above the tab bar during a quiz. It lives on <body> because the
+ *  panels are transformed, which would break position:fixed inside them. */
+function qzBar() {
+  let b = document.getElementById('qzbar');
+  if (!b) {
+    b = document.createElement('div'); b.id = 'qzbar'; b.className = 'glassbar';
+    b.innerHTML = '<button id="qzback" type="button">&lsaquo; Back</button><span id="qzpos"></span><button id="qzfwd" type="button">Next &rsaquo;</button>';
+    document.body.appendChild(b);
+    b.querySelector('#qzback').onclick = () => quizBack();
+    b.querySelector('#qzfwd').onclick = () => quizForward();
+  }
+  return b;
+}
+function dropQzBar() { const b = document.getElementById('qzbar'); if (b) b.remove(); }
+function syncQzBar() {
+  if (!session) return dropQzBar();
+  const b = qzBar(), at = session.view == null ? session.i : session.view;
+  b.querySelector('#qzpos').textContent = (at + 1) + ' of ' + session.queue.length;
+  b.querySelector('#qzback').disabled = at === 0;
+  // Live question not answered yet: Next waits for an answer.
+  b.querySelector('#qzfwd').disabled = session.view == null && session.phase !== 'feedback';
+  b.querySelector('#qzfwd').innerHTML = (session.view == null && session.i === session.queue.length - 1 && session.phase === 'feedback') ? 'Results &rsaquo;' : 'Next &rsaquo;';
+}
+function quizBack() {
+  if (!session) return;
+  const at = session.view == null ? session.i : session.view;
+  if (at === 0) return;
+  session.view = at - 1; drawReview(); syncQzBar();
+}
+function quizForward() {
+  if (!session) return;
+  if (session.view != null) {
+    session.view += 1;
+    if (session.view >= session.i) { session.view = null; drawItem(session.queue[session.i]); }
+    else drawReview();
+    return syncQzBar();
+  }
+  nextQuestion();
+}
+/** An earlier question, shown as it was answered. Read only. */
+function drawReview() {
+  const k = session.view, item = session.queue[k], p = session.picks[k] || {};
+  const c = $('#qcard'); if (!c) return;
+  const body = '<div class="choices">' + item.options.map((o, i) => {
+    let cls = 'choice c' + i, key = 'ABCD'[i];
+    if (i === item.answer) { cls += ' right'; key = '&#10003;'; }
+    else if (i === p.chosen) { cls += ' wrong'; key = '&#10005;'; }
+    return '<button class="' + cls + '" disabled><span class="key">' + key + '</span><span>' + esc(o) + '</span></button>';
+  }).join('') + '</div>';
+  c.innerHTML = '<div class="qz-reviewtag">Looking back &middot; question ' + (k + 1) + '</div><div class="quizq">' + md(item.q) + '</div>' + body +
+    '<div class="feedback qz-fb' + (p.correct ? '' : ' miss') + '"><div class="fh"><span>' + (p.correct ? 'Correct' : 'Not quite') + '</span></div><div>' + md(item.why) + '</div></div>';
+  const cnt = $('#qzcount'); if (cnt) cnt.textContent = 'Question ' + (k + 1) + ' of ' + session.queue.length;
+}
 
 function shuffled(list) {
   const a = list.slice();
@@ -326,11 +381,12 @@ function bindQuizKeys() {
       const k = 'abcd'.indexOf(e.key.toLowerCase()), n = '1234'.indexOf(e.key), pick = k >= 0 ? k : n;
       const b = pick >= 0 && $('#qcard [data-opt="' + pick + '"]');
       if (b) { e.preventDefault(); b.click(); }
-    } else if (session.phase === 'feedback' && e.key === 'Enter') {
+    } else if ((session.phase === 'feedback' || session.view != null) && (e.key === 'Enter' || e.key === 'ArrowRight')) {
       // Whatever has focus. After "Read the concept" closes, focus returns to that
       // link, and letting Enter activate it would just reopen the dialog.
-      e.preventDefault(); nextQuestion();
+      e.preventDefault(); quizForward();
     }
+    if (e.key === 'ArrowLeft' && !/^(INPUT|TEXTAREA)$/.test(t)) { e.preventDefault(); quizBack(); }
   });
 }
 
@@ -353,9 +409,10 @@ function renderSession(root) {
   // Ending early still counts what was answered, and says so.
   $('#endsession').onclick = () => {
     if (session && session.answered) { session.ended = true; renderDone(root); }
-    else { session = null; renderLearn(); }
+    else { session = null; dropQzBar(); renderLearn(); }
   };
   drawItem(item);
+  syncQzBar();
 }
 
 function streakChip() {
@@ -393,15 +450,13 @@ function drawItem(item) {
     $('#clozein').focus();
   }
   if (done) {
-    $('#qnext').onclick = nextQuestion;
     const lb = $('#tolesson', c);
     // In a dialog, so reading the concept does not throw the quiz away.
     if (lb) lb.onclick = () => { const l = lessonById(item.lesson); if (l) openModal(l.title, lessonHtml(l)); };
     if (session.correct) burst($(item.format === 'cloze' ? '.qz-cloze' : '.choice.right', c), 14);
-    $('#qnext').focus({ preventScroll: true });
     requestAnimationFrame(() => {
-      const n = $('#qnext'); if (!n) return;
-      if (n.getBoundingClientRect().bottom > window.innerHeight - 76) n.scrollIntoView({ block: 'end', behavior: 'smooth' });
+      const n = $('.qz-fb', c); if (!n) return;
+      if (n.getBoundingClientRect().bottom > window.innerHeight - 150) n.scrollIntoView({ block: 'end', behavior: 'smooth' });
     });
   }
 }
@@ -428,8 +483,7 @@ function feedbackBlock(item) {
     '<button id="tolesson" style="color:var(--brand);font-weight:600;font-size:13px">Read the concept &rarr;</button></div>' +
     (!good && item.format === 'cloze' ? '<div class="qz-ans">Answer: <b>' + esc(item.answers[0]) + '</b></div>' : '') +
     '<div>' + md(item.why) + '</div></div>' +
-    '<div class="qz-next"><button class="btn" id="qnext">' + (last ? 'See my results' : 'Next question') + '</button>' +
-    '<span class="tiny">or press ' + (/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? 'Return' : 'Enter') + '</span></div>';
+    '<div class="qz-next"><span class="tiny">' + (last ? 'Press Next for your results' : 'Press Next') + ' or ' + (/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? 'Return' : 'Enter') + '</span></div>';
 }
 
 function answer(item, value) {
@@ -442,11 +496,13 @@ function answer(item, value) {
   } else correct = value === item.answer;
   session.chosen = value; session.correct = correct; session.phase = 'feedback';
   session.results[session.i] = correct;
+  session.picks[session.i] = { chosen: value, correct };
   session.streak = correct ? session.streak + 1 : 0;
   commit(item);
   const seg = $$('#qzsegs i')[session.i]; if (seg) seg.className = correct ? 'ok' : 'no';
   streakChip();
   drawItem(item);
+  syncQzBar();
 }
 
 /** Kept for callers that leave mid-question; answers are recorded the moment they are given. */
@@ -478,6 +534,7 @@ function renderDone(root) {
   const was = session, total = was.answered, right = was.right, missedItems = Object.values(was.missed);
   flushNow();
   session = null;
+  dropQzBar();
   const p = total ? Math.round((right / total) * 100) : 0;
   const tone = p >= 80 ? 'up' : p >= 60 ? 'warn' : 'down';
   const head = p === 100 ? 'Perfect score' : p >= 80 ? 'Nicely done' : p >= 60 ? 'Getting there' : 'Worth another pass';
