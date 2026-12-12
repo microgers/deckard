@@ -1874,3 +1874,6 @@ body:not([data-panel="learn"]) > #qzbar{display:none}
 #flctl #flback::before{content:"\2039\00a0"}
 #flctl #flnext::after{content:"\00a0\203A"}
 @media (max-width:720px){ #flctl.fl-ctl{width:auto;max-width:calc(100% - 24px);left:50%;transform:translateX(-50%)} }
+/* Back / Next grow a touch on hover (mouse only); nothing lights up behind them. */
+#qzbar button,#flctl.fl-ctl .btn{transition:transform .22s cubic-bezier(.3,1.6,.5,1)}
+@media (hover:hover){ #qzbar button:hover:not(:disabled),#flctl.fl-ctl .btn:hover:not(:disabled){transform:scale(1.08)} }
