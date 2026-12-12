@@ -1877,3 +1877,4 @@ body:not([data-panel="learn"]) > #qzbar{display:none}
 /* Back / Next grow a touch on hover (mouse only); nothing lights up behind them. */
 #qzbar button,#flctl.fl-ctl button{transition:transform .22s cubic-bezier(.3,1.6,.5,1)}
 @media (hover:hover){ #qzbar button:hover:not(:disabled),#flctl.fl-ctl button:hover:not(:disabled){transform:scale(1.08)} }
+#qzbar #qzback:disabled{opacity:1}
