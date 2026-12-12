@@ -1833,3 +1833,9 @@ body.authwait #signin,body.authwait #signup,body.authwait #pfroot{visibility:hid
 .au-go{width:100%;min-height:48px;font-size:16px;margin-top:4px}
 .au-switch{text-align:center;font-size:14px;color:#fff;margin:2px 0 0}
 .pf-verify{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 14px;margin:6px 0 14px;padding:10px 16px;border-radius:12px;background:var(--surf2);color:#fff;font-size:14px}
+
+.au-pw{position:relative;display:block}
+.au-pw input{width:100%;padding-right:48px}
+.au-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:#fff;background:none}
+.au-eye:hover{background:var(--surf2)}
+.au-err .au-link{font-size:inherit}

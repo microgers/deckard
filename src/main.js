@@ -229,6 +229,8 @@ async function googleSignIn(e, opts = {}) {
 // The sign-in window: Google on top, email and password underneath.
 // "Sign up" opens it on Create account, everything else on Sign in.
 // ---------------------------------------------------------------------------
+const EYE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17.7 17.7 0 0 1-3.2 4.1M6.6 6.6C3.9 8.3 2 12 2 12s3.6 7 10 7c1.6 0 3-.4 4.3-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
 const AUTH_ERR = {
   'auth/invalid-credential': 'That email and password do not match an account.',
   'auth/wrong-password': 'That email and password do not match an account.',
@@ -257,7 +259,8 @@ function openAuth(mode, prefill = '') {
       '<form class="au-form" id="auth-form" novalidate>' +
         (up ? '<label class="au-f"><span>Name</span><input id="au-name" type="text" autocomplete="name" placeholder="Your name"></label>' : '') +
         '<label class="au-f"><span>Email</span><input id="au-email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" value="' + esc(prefill) + '"></label>' +
-        '<label class="au-f"><span>Password</span><input id="au-pass" type="password" autocomplete="' + (up ? 'new-password' : 'current-password') + '" placeholder="' + (up ? 'At least 8 characters' : 'Password') + '"></label>' +
+        '<label class="au-f"><span>Password</span><span class="au-pw"><input id="au-pass" type="password" autocomplete="' + (up ? 'new-password' : 'current-password') + '" placeholder="' + (up ? 'At least 8 characters' : 'Password') + '">' +
+          '<button class="au-eye" id="au-eye" type="button" aria-label="Show password" aria-pressed="false">' + EYE + '</button></span></label>' +
         (up ? '' : '<button class="au-link au-forgot" id="au-forgot" type="button">Forgot password?</button>') +
         '<p class="au-err" id="au-err" role="alert"></p>' +
         '<button class="btn au-go" id="au-go" type="submit">' + (up ? 'Create account' : 'Sign in') + '</button>' +
@@ -270,16 +273,27 @@ function openAuth(mode, prefill = '') {
   const err = (t) => { $('#au-err').textContent = t || ''; };
   $('#auth-google').onclick = (ev) => { closeModal(); googleSignIn(ev); };
   $('#au-switch').onclick = () => openAuth(up ? 'in' : 'up', $('#au-email').value.trim());
-  if ($('#au-forgot')) $('#au-forgot').onclick = async () => {
+  $('#au-eye').onclick = () => {
+    const f = $('#au-pass'), show = f.type === 'password';
+    f.type = show ? 'text' : 'password';
+    $('#au-eye').innerHTML = show ? EYE_OFF : EYE;
+    $('#au-eye').setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+    $('#au-eye').setAttribute('aria-pressed', String(show));
+    f.focus();
+  };
+  // Sends the reset email for whatever is in the Email box. Used by "Forgot password?"
+  // and by the "Reset password" button under the already-have-an-account message.
+  const sendReset = async () => {
     const email = $('#au-email').value.trim();
-    if (!email) { err('Type your email above, then press "Forgot password?" again.'); $('#au-email').focus(); return; }
+    if (!email) { err('Type your email above first.'); $('#au-email').focus(); return; }
     try {
       await sendPasswordReset(email);
-      openModal('Check your email', '<p>If an account exists for <b>' + esc(email) + '</b>, a link to reset the password is on its way. It can take a minute; check spam too.</p>',
+      openModal('Check your email', '<p>We sent a link to <b>' + esc(email) + '</b> to set a new password. It can take a minute; check spam too.</p>',
         '<button class="btn sm" id="au-back">Back to sign in</button>');
       $('#au-back').onclick = () => openAuth('in', email);
     } catch (x) { err(AUTH_ERR[x && x.code] || 'Could not send the reset email. Try again.'); }
   };
+  if ($('#au-forgot')) $('#au-forgot').onclick = sendReset;
   $('#auth-form').onsubmit = async (ev) => {
     ev.preventDefault(); err('');
     const name = up ? $('#au-name').value.trim() : '';
@@ -302,7 +316,18 @@ function openAuth(mode, prefill = '') {
       }
     } catch (x) {
       go2.disabled = false; go2.textContent = up ? 'Create account' : 'Sign in';
-      err(AUTH_ERR[x && x.code] || 'Something went wrong. Try again.');
+      const code = x && x.code;
+      if (code === 'auth/email-already-in-use') {
+        $('#au-err').innerHTML = 'You already have an account with this email. ' +
+          '<button class="au-link" id="au-toin" type="button">Sign in</button> or ' +
+          '<button class="au-link" id="au-reset" type="button">reset your password</button>.';
+        $('#au-toin').onclick = () => openAuth('in', email);
+        $('#au-reset').onclick = sendReset;
+      } else if (!up && (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found')) {
+        $('#au-err').innerHTML = 'That email and password do not match. ' +
+          '<button class="au-link" id="au-reset" type="button">Reset your password</button>';
+        $('#au-reset').onclick = sendReset;
+      } else err(AUTH_ERR[code] || 'Something went wrong. Try again.');
     }
   };
   setTimeout(() => { const f = $(up ? '#au-name' : '#au-email'); if (f) f.focus(); }, 60);
