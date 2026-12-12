@@ -51,7 +51,8 @@ function go(id, opts) {
   // it is matched by data-tab.
   $$('#mainnav button').forEach((b) => {
     const t = b.dataset.go || b.dataset.tab;
-    b.setAttribute('aria-current', (t === id || (t === 'rate' && RATE_GROUP.includes(id)) || (t === 'learn' && id === 'flow')) ? 'true' : 'false');
+    // My Companies is part of the profile now, so the Profile tab stays lit there.
+    b.setAttribute('aria-current', (t === id || (t === 'rate' && RATE_GROUP.includes(id)) || (t === 'learn' && id === 'flow') || (t === 'profile' && id === 'companies')) ? 'true' : 'false');
   });
   if (RATE.includes(id)) state.prefs.rateTab = id;
   state.prefs.panel = id; saveLocal();
@@ -108,13 +109,13 @@ function renderAccount() {
   a.classList.toggle('avonly', signedIn);
   a.classList.toggle('out', !signedIn);
   if (signedIn) {
-    const who = (state.user.name || state.user.email || 'Account').trim();
+    const who = (state.user.name || state.user.email || '').trim() || 'Account';
     const initial = who[0].toUpperCase();
     av.innerHTML = state.user.photo
       ? '<img src="' + state.user.photo + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' + initial
       : initial;
     lb.textContent = '';
-    a.setAttribute('aria-label', who + ' — account');
+    a.setAttribute('aria-label', who + ' — profile');
     a.title = who;
   } else {
     av.textContent = '';
@@ -138,7 +139,14 @@ function confirmSignOut() {
     '<p style="color:var(--tx2)">' + esc(state.user && state.user.email || '') + '</p>' +
     '<p style="color:var(--tx2);margin-top:12px">Your work syncs to this account. Signing out leaves the local copy on this device untouched.</p>',
     '<button class="btn ghost sm" data-close>Cancel</button><button class="btn danger sm" id="signout">Sign out</button>');
-  $('#signout').onclick = async () => { await signOutUser(); closeModal(); };
+  $('#signout').onclick = async () => {
+    try { await signOutUser(); closeModal(); }
+    catch (e) {
+      openModal('Could not sign out', '<p>Something went wrong while signing out. Check your connection and try again.</p>',
+        '<button class="btn ghost sm" data-close>Close</button><button class="btn sm" id="signoutretry">Try again</button>');
+      $('#signoutretry').onclick = () => { closeModal(); confirmSignOut(); };
+    }
+  };
 }
 
 // While a sign-in is in flight the button that started it reads "Signing in…"
@@ -148,7 +156,10 @@ let signing = null;
 function setSigning(btn) {
   const target = btn.querySelector('.nl') || btn;   // the phone tab bar keeps its icon
   signing = { btn, target, html: target.innerHTML };
-  target.innerHTML = '<span class="signspin" aria-hidden="true"></span>Signing in…';
+  // The phone tab's column is too narrow for words: the spinner alone says it.
+  target.innerHTML = target === btn
+    ? '<span class="signspin" aria-hidden="true"></span>Signing in…'
+    : '<span class="signspin" aria-hidden="true"></span><span class="sr">Signing in…</span>';
   btn.classList.add('signing');
   btn.disabled = true; btn.setAttribute('aria-busy', 'true');
 }
@@ -197,8 +208,10 @@ async function handleAccountClick(e, opts = {}) {
         : code === 'auth/unauthorized-domain'
           ? 'This address is not on the list of sites allowed to sign in. The site owner needs to add it under Authentication → Settings → Authorized domains.'
           : 'Something went wrong while signing in. Your work is still saved on this device.';
+    // Known causes are explained in words; only an unknown one shows its code, for support.
+    const known = ['auth/popup-blocked', 'auth/network-request-failed', 'auth/unauthorized-domain'].includes(code);
     openModal('Could not sign in',
-      '<p style="color:var(--tx2)">' + why + '</p>' + (code ? '<p class="tiny" style="margin-top:10px">' + code + '</p>' : ''),
+      '<p style="color:var(--tx2)">' + why + '</p>' + (code && !known ? '<p class="tiny" style="margin-top:10px">' + esc(code) + '</p>' : ''),
       '<button class="btn ghost sm" data-close>Not now</button><button class="btn sm" id="signretry">Try again</button>');
     // The retry click is fresh, so it may open Google's window directly.
     $('#signretry').onclick = (ev) => { closeModal(); handleAccountClick(ev, { popup: true }); };
@@ -302,10 +315,19 @@ function boot() {
   renderAll();
   renderAccount();
   try { history.replaceState({ panel: state.prefs.panel || 'home' }, ''); } catch (e) { /* sandboxed frame */ }
+  // Signed in last time: hide the signed-out pills and profile until Firebase
+  // answers, so a reload does not flash the signed-out page first.
+  const AUTH_HINT = 'deckard:signedin';
+  let hinted = false;
+  try { hinted = isConfigured && localStorage.getItem(AUTH_HINT) === '1'; } catch (e) { /* storage blocked */ }
+  const authSettled = () => document.body.classList.remove('authwait');
+  if (hinted) { document.body.classList.add('authwait'); setTimeout(authSettled, 4000); }
   go(state.prefs.panel || 'home');
 
   // Auth is optional and always late. The app is fully usable before it answers.
   watchAuth(async (user) => {
+    try { if (user) localStorage.setItem(AUTH_HINT, '1'); else localStorage.removeItem(AUTH_HINT); } catch (e) { /* storage blocked */ }
+    authSettled();
     if (user) {
       state.user = { uid: user.uid, name: user.displayName, email: user.email, photo: user.photoURL, since: user.metadata && user.metadata.creationTime };
       renderAccount();

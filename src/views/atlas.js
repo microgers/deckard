@@ -78,10 +78,27 @@ export function openIndustry(c) {
   pendingOpen = c;
   document.dispatchEvent(new CustomEvent('deckard:go', { detail: 'ind' }));
 }
+// A jump from elsewhere (the profile) searches for one industry. That search is
+// the jump's, not the person's: the next ordinary visit to Discover puts their
+// own search and filters back.
+let beforeJump = null;
+function restoreAfterJump() {
+  const b = beforeJump; beforeJump = null;
+  if (!b || view.q !== b.picked) return false;   // they have since searched for themselves
+  view.q = b.q; view.grade = b.grade; view.shortlist = b.shortlist;
+  for (const [f] of DD) { sel[f].clear(); (b.sel[f] || []).forEach((v) => sel[f].add(v)); }
+  const q = $('#atq'); if (q) q.value = b.q;
+  return true;
+}
 function consumePending() {
   if (!pendingOpen || !A) return;
   const c = pendingOpen; pendingOpen = null;
   const r = byC[c]; if (!r) return;
+  if (!beforeJump) {
+    const s0 = {}; for (const [f] of DD) s0[f] = [...sel[f]];
+    beforeJump = { q: view.q, grade: view.grade, shortlist: view.shortlist, sel: s0 };
+  }
+  beforeJump.picked = r.t;
   // After go() has scrolled to the top, or the jump would be undone.
   setTimeout(() => pick({ c, n: r.t }), 0);
 }
@@ -346,7 +363,10 @@ export function renderAtlas() {
     load().then(renderAtlas).catch(() => { root.innerHTML = '<div class="at-empty"><b>Could not load the atlas.</b>Check your connection and try again.</div>'; });
     return;
   }
-  if (root.dataset.wired) { update(); consumePending(); return; }
+  if (root.dataset.wired) {
+    if (!pendingOpen) restoreAfterJump();
+    update(); consumePending(); return;
+  }
   root.dataset.wired = '1';
   root.innerHTML =
     '<div class="at-ctl">' +

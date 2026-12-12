@@ -55,8 +55,10 @@ const SCENES = [
       '<path d="M4.6 4.6l5 5" stroke="' + C.green[2] + '" stroke-width="3.2" stroke-linecap="round"/>' +
       '<path d="M-3.6-1.6a4 4 0 0 1 2.6-2.4" stroke="#fff" stroke-opacity=".75" stroke-width="1.3" fill="none" stroke-linecap="round"/>';
     return svg(shadow(24, 39, 18) + shops +
-      g_('lm-scan', '<g transform="translate(23 17)">' + glass + '</g>') +
-      g_('lm-pick', check(34, 8, 4.6)));
+      g_('lm-scan', g_('lm-hover', '<g transform="translate(23 17)">' + glass + '</g>')) +
+      g_('lm-pick', check(34, 8, 4.6)) +
+      g_('lm-tw', spark(42, 15, 2, C.yellow[0]), 'animation-delay:2.6s;animation-iteration-count:6') +
+      g_('lm-tw', spark(27, 3, 1.7, C.pink[0]), 'animation-delay:3.1s;animation-iteration-count:5'));
   },
   /** 4 · A key turns, the door is yours, and the OPEN sign swings. */
   () => {
@@ -68,10 +70,10 @@ const SCENES = [
       '<rect x="-7.5" y="-.8" width="15" height="2.3" rx="1" fill="' + C.green[2] + '"/>' +
       '<text x="0" y="-.9" text-anchor="middle" font-size="5" font-weight="800" fill="#fff" font-family="-apple-system,system-ui,sans-serif" letter-spacing=".2">OPEN</text>';
     return svg(shadow(24, 41, 17) + shop(g, 0, -4.4, 7, 5, 5.2, 'pink', 'purple') +
-      g_('lm-key', '<g transform="translate(5 30)">' + key + '</g>') +
+      g_('lm-key', '<g transform="translate(10.5 33.5)">' + key + '</g>') +
       g_('lm-swing', '<g transform="translate(33 16)">' + g_('lm-flip', sign) + '</g>') +
-      g_('lm-tw', spark(41, 5, 2, C.yellow[0]), 'animation-delay:1.6s') +
-      g_('lm-tw', spark(6, 12, 1.7, C.blue[0]), 'animation-delay:2s'));
+      g_('lm-tw', spark(41, 5, 2, C.yellow[0]), 'animation-delay:1.2s') +
+      g_('lm-tw', spark(6, 12, 1.7, C.blue[0]), 'animation-delay:1.6s'));
   },
   /** 5 · The mark's two diamonds become cut gems: Deckard's Double Diamond. */
   () => svg(shadow(24, 41, 15) +

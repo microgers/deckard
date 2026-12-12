@@ -34,8 +34,9 @@ function signedOut(root) {
       '<div class="pf-outart">' + art('companies') + '</div>' +
       '<h1 class="big">Your profile</h1>' +
       '<p class="pf-outtx">Sign in to keep your companies, starred industries and learning in one place, on every device.</p>' +
-      '<div class="pf-outbtns"><button class="btn" id="pfsignin">Sign in</button>' +
-      '<button class="btn ghost" id="pfsignup">Sign up</button></div>' +
+      // Same order and emphasis as the header: Sign in dark, Sign up blue.
+      '<div class="pf-outbtns"><button class="btn ghost" id="pfsignin">Sign in</button>' +
+      '<button class="btn" id="pfsignup">Sign up</button></div>' +
       '<p class="pf-outnote">Anything you have done on this device is kept and joins your account when you sign in.</p>' +
     '</div>';
   $('#pfsignin').onclick = (e) => signIn(e);
@@ -56,7 +57,7 @@ function industriesHTML(list) {
 }
 
 function signedIn(root, u) {
-  const who = (u.name || u.email || 'Account').trim();
+  const who = (u.name || u.email || '').trim() || 'Account';
   const initial = esc(who[0].toUpperCase());
   const since = memberSince(u);
   const ls = learnSummary();

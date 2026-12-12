@@ -140,13 +140,17 @@ async function gisSignIn(m) {
     // never shown (no Google account in this browser, cooldown, origin not
     // allowed) or shown and closed. Timing tells them apart: a sheet that could
     // not show is skipped within about a second; a person needs longer than
-    // that to read it and close it. Only the first case falls back to Google's
-    // window; a deliberate close is left alone.
+    // that to read it and close it. Only a quick skip falls back to Google's
+    // window straight away; a later one gets a small "Continue with Google?"
+    // question, so a slow skip is never a silent dead end.
     const t0 = Date.now();
     try {
       id.prompt((n) => {
         const call = (k) => { try { return typeof n[k] === 'function' ? n[k]() : undefined; } catch { return undefined; } };
-        if (call('isSkippedMoment')) return fail(Date.now() - t0 < 1500 ? 'gis/skipped' : 'gis/cancelled');
+        // A late skip is ambiguous (a slow "could not show", or a person closing
+        // it): it never fails silently and never opens Google's window by itself.
+        // The caller asks first, with one "Continue with Google" button.
+        if (call('isSkippedMoment')) return fail(Date.now() - t0 < 1500 ? 'gis/skipped' : 'gis/late-skip');
         if (call('isDismissedMoment') && call('getDismissedReason') !== 'credential_returned') return fail('gis/cancelled');
         // 'credential_returned' resolves through the initialize callback.
       });
@@ -176,6 +180,7 @@ export async function signInWithGoogle(opts = {}) {
   } catch (e) {
     const code = (e && e.code) || (e && e.message) || '';
     if (code === 'gis/cancelled') throw Object.assign(new Error(code), { code: 'auth/popup-closed-by-user' });
+    if (code === 'gis/late-skip') throw Object.assign(new Error('gis/needs-click'), { code: 'gis/needs-click' });
     if (!String(code).startsWith('gis/')) throw e;   // a real Firebase error from the credential exchange
     const ua = typeof navigator !== 'undefined' && navigator.userActivation;
     if (ua && !ua.isActive) throw Object.assign(new Error('gis/needs-click'), { code: 'gis/needs-click' });
