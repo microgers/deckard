@@ -171,6 +171,13 @@ function clearSigning() {
   btn.disabled = false; btn.removeAttribute('aria-busy');
 }
 
+// Google hands back a 96px thumbnail (the URL ends in "=s96-c"). Ask for a 512px
+// version instead so the photo stays sharp on the big profile picture and retina screens.
+function sharpPhoto(url) {
+  if (!url) return url;
+  return /googleusercontent\.com/.test(url) ? url.replace(/=s\d+(-c)?$/, '=s512-c') : url;
+}
+
 async function handleAccountClick(e, opts = {}) {
   if (!isConfigured) {
     openModal('Sign-in is not configured',
@@ -329,7 +336,7 @@ function boot() {
     try { if (user) localStorage.setItem(AUTH_HINT, '1'); else localStorage.removeItem(AUTH_HINT); } catch (e) { /* storage blocked */ }
     authSettled();
     if (user) {
-      state.user = { uid: user.uid, name: user.displayName, email: user.email, photo: user.photoURL, since: user.metadata && user.metadata.creationTime };
+      state.user = { uid: user.uid, name: user.displayName, email: user.email, photo: sharpPhoto(user.photoURL), since: user.metadata && user.metadata.creationTime };
       renderAccount();
       await connectCloud(user);
     } else {
