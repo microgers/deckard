@@ -50,14 +50,142 @@ export async function getAuthApi() {
   try { return await load(); } catch (e) { console.warn('Firebase failed to load', e); return null; }
 }
 
-export async function signInWithGoogle() {
-  const m = await getAuthApi(); if (!m) throw new Error('not-configured');
+// ---------------------------------------------------------------------------
+// Signing in without leaving the site.
+//
+// First choice: Google Identity Services (GIS) with FedCM. The browser draws
+// Google's account chooser as a small sheet OVER this page; nothing navigates,
+// no new tab opens. GIS hands back a Google ID token, which Firebase accepts
+// through signInWithCredential.
+// Fallback: the old signInWithPopup, used whenever the in-page prompt cannot
+// show (browser without FedCM, no Google account signed in to the browser, the
+// browser's cooldown after the prompt was closed, this origin not authorized on
+// the OAuth client, the GIS script failing to load). Sign-in never breaks.
+//
+// The OAuth Web client ID is public — it is printed into every Google sign-in
+// page — so it lives here as a constant. VITE_GOOGLE_CLIENT_ID overrides it for
+// another Firebase project. It is the "Web client (auto created by Google
+// Service)" that Firebase's Google provider already uses, so the ID tokens it
+// issues are ones Firebase will accept.
+// ---------------------------------------------------------------------------
+const GOOGLE_CLIENT_ID = env.VITE_GOOGLE_CLIENT_ID ||
+  (cfg.projectId === 'deckard-workbench'
+    ? '1084211170901-fdeorifu1bqsbf767gf0ap6vovffpnan.apps.googleusercontent.com'
+    : '');
+
+let gisLoading = null;
+function loadGis() {
+  if (typeof window === 'undefined' || !GOOGLE_CLIENT_ID) return Promise.reject(new Error('gis/unavailable'));
+  if (window.google && window.google.accounts && window.google.accounts.id) return Promise.resolve(window.google.accounts.id);
+  if (gisLoading) return gisLoading;
+  gisLoading = new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'https://accounts.google.com/gsi/client';
+    s.async = true;
+    s.onload = () => (window.google && window.google.accounts && window.google.accounts.id)
+      ? resolve(window.google.accounts.id) : reject(new Error('gis/unavailable'));
+    s.onerror = () => { gisLoading = null; s.remove(); reject(new Error('gis/unavailable')); };
+    document.head.appendChild(s);
+  });
+  return gisLoading;
+}
+
+// Warm both libraries when the pointer reaches a sign-in button, so the click
+// itself has nothing left to download. That keeps the click's "user activation"
+// alive in case the popup fallback is needed (browsers only allow a popup within
+// a few seconds of a real click).
+export function prepareSignIn() {
+  if (!isConfigured) return;
+  getAuthApi();
+  loadGis().catch(() => {});
+}
+
+// GIS has one global callback; the attempt in flight parks its resolver here.
+let gisWaiter = null;
+let gisReady = false;
+async function gisSignIn(m) {
+  const id = await loadGis();
+  if (!gisReady) {
+    id.initialize({
+      client_id: GOOGLE_CLIENT_ID,
+      use_fedcm_for_prompt: true,
+      auto_select: false,
+      cancel_on_tap_outside: true,
+      itp_support: true,
+      context: 'signin',
+      callback: async (resp) => {
+        const w = gisWaiter; gisWaiter = null;
+        try {
+          const cred = m.a.GoogleAuthProvider.credential(resp.credential);
+          const res = await m.a.signInWithCredential(m.auth, cred);
+          if (w) w.resolve(res.user);
+        } catch (e) { if (w) w.reject(e); }
+      }
+    });
+    gisReady = true;
+  }
+  return new Promise((resolve, reject) => {
+    if (gisWaiter) gisWaiter.reject(Object.assign(new Error('superseded'), { code: 'auth/cancelled-popup-request' }));
+    const me = { resolve: (u) => { clearTimeout(timer); resolve(u); }, reject: (e) => { clearTimeout(timer); reject(e); } };
+    gisWaiter = me;
+    // A prompt left open for two minutes is treated as closed, so the button
+    // does not stay on "Signing in…" forever. A late pick still signs in.
+    const timer = setTimeout(() => fail('gis/cancelled'), 120000);
+    const fail = (code) => {
+      clearTimeout(timer);
+      if (gisWaiter === me) gisWaiter = null;
+      reject(Object.assign(new Error(code), { code }));
+    };
+    // FedCM reports only "skipped" — it no longer says whether the sheet was
+    // never shown (no Google account in this browser, cooldown, origin not
+    // allowed) or shown and closed. Timing tells them apart: a sheet that could
+    // not show is skipped within about a second; a person needs longer than
+    // that to read it and close it. Only a quick skip falls back to Google's
+    // window straight away; a later one gets a small "Continue with Google?"
+    // question, so a slow skip is never a silent dead end.
+    const t0 = Date.now();
+    try {
+      id.prompt((n) => {
+        const call = (k) => { try { return typeof n[k] === 'function' ? n[k]() : undefined; } catch { return undefined; } };
+        // A late skip is ambiguous (a slow "could not show", or a person closing
+        // it): it never fails silently and never opens Google's window by itself.
+        // The caller asks first, with one "Continue with Google" button.
+        if (call('isSkippedMoment')) return fail(Date.now() - t0 < 1500 ? 'gis/skipped' : 'gis/late-skip');
+        if (call('isDismissedMoment') && call('getDismissedReason') !== 'credential_returned') return fail('gis/cancelled');
+        // 'credential_returned' resolves through the initialize callback.
+      });
+    } catch { fail('gis/not-displayed'); }
+  });
+}
+
+async function popupSignIn(m) {
   const provider = new m.a.GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
   // signInWithPopup, not signInWithRedirect: redirect relies on a cross-origin
   // iframe that Chrome 115+, Safari 16.1+ and Firefox 109+ now partition away.
   const res = await m.a.signInWithPopup(m.auth, provider);
   return res.user;
+}
+
+// opts.popup: skip the in-page prompt and open Google's window straight away
+// (used by the "Continue with Google" button, which carries a fresh click).
+// Throws { code: 'gis/needs-click' } when the in-page prompt could not show and
+// the original click is too old for the browser to allow a popup; the caller
+// should offer a button that calls again with { popup: true }.
+export async function signInWithGoogle(opts = {}) {
+  const m = await getAuthApi(); if (!m) throw new Error('not-configured');
+  if (opts.popup || !GOOGLE_CLIENT_ID) return popupSignIn(m);
+  try {
+    return await gisSignIn(m);
+  } catch (e) {
+    const code = (e && e.code) || (e && e.message) || '';
+    if (code === 'gis/cancelled') throw Object.assign(new Error(code), { code: 'auth/popup-closed-by-user' });
+    if (code === 'gis/late-skip') throw Object.assign(new Error('gis/needs-click'), { code: 'gis/needs-click' });
+    if (!String(code).startsWith('gis/')) throw e;   // a real Firebase error from the credential exchange
+    const ua = typeof navigator !== 'undefined' && navigator.userActivation;
+    if (ua && !ua.isActive) throw Object.assign(new Error('gis/needs-click'), { code: 'gis/needs-click' });
+    return popupSignIn(m);
+  }
 }
 export async function signOutUser() {
   const m = await getAuthApi(); if (!m) return;

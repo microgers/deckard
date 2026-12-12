@@ -249,3 +249,6 @@ export function constructionBanner() {
     '<p>Our crew is adding to it every day, so some pages may change or look unfinished.</p></div>' +
     '<div class="uc-art">' + construction() + '</div></div>';
 }
+
+/* Drawing helpers, shared with the animated logo scenes in logomark.js. */
+export { iso, gem, spark, shadow, person };

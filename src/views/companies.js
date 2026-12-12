@@ -19,14 +19,22 @@ const bar = (n, of, done) => {
   return '<span class="co-bar"><i style="width:' + w + '%"></i></span><span class="co-n">' + (done ? 'Done' : n + ' / ' + of) + '</span>';
 };
 
+/** The My Companies page, and the same list on the profile when it is drawn. */
 export function renderCompanies() {
-  const root = $('#coroot'); if (!root) return;
+  renderCompanyList($('#coroot'));
+  const pf = $('#pfco'); if (pf) renderCompanyList(pf, { compact: true });
+}
+
+/** Every saved company as cards, into `root`. `compact` drops the count line's New button
+ *  in favour of the caller's own heading. */
+export function renderCompanyList(root, opts = {}) {
+  if (!root) return;
   const ids = Object.keys(state.companies)
     .sort((a, b) => (state.companies[b].created || 0) - (state.companies[a].created || 0));
   const ready = ids.filter((id) => stageProgress(state.companies[id]).next === 'report').length;
   let h = '<div class="co-head"><p class="tiny">' + ids.length + (ids.length === 1 ? ' company' : ' companies') +
     (ready ? ' &middot; ' + ready + ' with a finished report' : '') + '</p>' +
-    '<button class="btn" id="conew">+ New company</button></div>';
+    '<button class="btn' + (opts.compact ? ' ghost sm' : '') + '" data-act="new">+ New company</button></div>';
   if (!ids.length) h += '<div class="empty">No companies yet. Add the first one to start rating it.<div class="co-emptyart">' + art('shop') + '</div></div>';
   h += '<div class="co-grid">' + ids.map((id) => {
     const p = state.companies[id], mm = projMetrics(p), sp = stageProgress(p);
@@ -56,11 +64,11 @@ export function renderCompanies() {
   }).join('') + '</div>';
   root.innerHTML = h;
 
-  $('#conew').onclick = () => $('#newproj').click();
+  $('[data-act="new"]', root).onclick = () => $('#newproj').click();
   // Rename, Duplicate and Delete are the rail's own dialogs, which act on the
   // selected company: select this card's company, then hand over to them.
   const RAIL = { ren: '#renproj', dup: '#dupproj', del: '#delproj' };
-  Array.prototype.forEach.call(root.querySelectorAll('[data-act]'), (b) => {
+  Array.prototype.forEach.call(root.querySelectorAll('.co-card [data-act]'), (b) => {
     b.onclick = () => {
       const id = b.closest('.co-card').dataset.id, act = b.dataset.act;
       if (act === 'open') open(id);

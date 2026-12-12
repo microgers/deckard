@@ -23,9 +23,10 @@ let session = null;
 /** Clicking "Learn" in the top nav returns to the overview rather than dropping
  *  you back into whatever lesson or session you left open. */
 /** Open a Learn view and make it a browser-history entry, so Back returns to the one before. */
-function show(v) {
+function show(v, replace) {
   view = v;
-  try { history.pushState({ panel: 'learn', lv: v.mode === 'tracks' ? null : v }, ''); } catch (e) { /* sandboxed frame */ }
+  const entry = { panel: 'learn', lv: v.mode === 'tracks' ? null : v };
+  try { if (replace) history.replaceState(entry, ''); else history.pushState(entry, ''); } catch (e) { /* sandboxed frame */ }
   renderLearn(); window.scrollTo({ top: 0, behavior: 'instant' });
 }
 /** Back/Forward landed on a Learn entry: show the view it recorded. */
@@ -107,16 +108,32 @@ function courseProgress(id) {
   return { lessons: ls.length, read, items: its.length, met, pct: total ? (read + met) / total : 0,
            minutes: Math.max(5, Math.round((ls.length * 1 + its.length * 0.5) / 5) * 5) };
 }
+/** Every course with its progress, for the profile page. */
+export function learnSummary() {
+  const courses = COURSES.map((c) => Object.assign({ id: c.id, name: c.name, topic: c.topic, hue: c.hue }, courseProgress(c.id)));
+  const overall = courses.reduce((a, x) => a + x.pct, 0) / courses.length;
+  return { courses, overall, finished: courses.filter((x) => x.pct >= 1).length, started: courses.filter((x) => x.pct > 0).length };
+}
 const pbar = (v) => '<span class="cbar"><i style="width:' + Math.round(v * 100) + '%"></i></span>';
-function openCourse(id) {
-  // Two courses are 3D walkthroughs: they open on their title page in the Flow panel.
-  const walk = { flow: ['flow', 'flow'], scorecard: ['sc', 'scwalk'], diamond: ['dd', 'ddwalk'] }[id];
+// Three courses are 3D walkthroughs: they open on their title page in the Flow panel.
+const WALKS = { flow: ['flow', 'flow'], scorecard: ['sc', 'scwalk'], diamond: ['dd', 'ddwalk'] };
+/** Open a course from another page (the profile): Learn first, unless it is a walkthrough. */
+export function openCourseFrom(id) {
+  if (!courseById(id)) return;
+  if (WALKS[id]) { openCourse(id); return; }
+  // Coming from another page: the course replaces the Learn entry go() just made,
+  // so one Back returns to where the person came from, not to the catalog.
+  document.dispatchEvent(new CustomEvent('deckard:go', { detail: 'learn' }));
+  openCourse(id, true);
+}
+function openCourse(id, replace) {
+  const walk = WALKS[id];
   if (walk) {
     state.prefs.deck = walk[0];
     if (state.prefs[walk[1]]) state.prefs[walk[1]].on = false;
     document.dispatchEvent(new CustomEvent('deckard:go', { detail: 'flow' })); return;
   }
-  show({ mode: 'track', track: id });
+  show({ mode: 'track', track: id }, replace);
 }
 
 /* ── overview: the course shelf ────────────────────────────────────────── */

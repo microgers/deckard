@@ -2,7 +2,7 @@ import { art, constructionBanner } from './art.js';
 import './styles.css';
 import { $, $$, esc, markScrollers } from './ui.js';
 import { state, loadLocal, saveLocal, connectCloud, disconnectCloud, activeCompany, ensureCompany, clearLearning, clearCompanies, queueProfilePush, flushNow } from './store.js';
-import { isConfigured, signInWithGoogle, signOutUser, watchAuth } from './firebase.js';
+import { isConfigured, signInWithGoogle, signOutUser, watchAuth, prepareSignIn } from './firebase.js';
 import { initModal, openModal, closeModal } from './modal.js';
 import { DG_CLASS } from './data/diamond.js';
 import { SC_SAMPLE } from './data/scorecard.js';
@@ -18,12 +18,14 @@ import { initReport, renderReport } from './views/report.js';
 import { initHub, renderHub } from './views/hub.js';
 import { initCompanies, renderCompanies } from './views/companies.js';
 import { initFlow, renderFlow } from './views/flow.js';
+import { initLogoMark } from './logomark.js';
+import { initProfile, renderProfile } from './views/profile.js';
 import { renderLearn, resetLearnView, restoreLearnView, finalizePending, openPrimer, startSession } from './views/learn.js';
 import { itemsForTrack } from './data/curriculum.js';
 import { renderStrips, renderRateTabs } from './views/strip.js';
 import { touchCompany } from './store.js';
 
-const PANELS = ['home', 'ind', 'companies', 'flow', 'sc', 'hub', 'report', 'assess', 'dd', 'irr', 'learn', 'notes'];
+const PANELS = ['home', 'ind', 'companies', 'profile', 'flow', 'sc', 'hub', 'report', 'assess', 'dd', 'irr', 'learn', 'notes'];
 
 /* Scorecard, Double Diamond and the deal model are three views of one job:
    rating the selected company. The top bar has a single "Rate" entry and the
@@ -45,7 +47,13 @@ function go(id, opts) {
   }
   document.body.dataset.panel = id;
   PANELS.forEach((p) => $('#p-' + p).classList.toggle('on', p === id));
-  $$('#mainnav button').forEach((b) => b.setAttribute('aria-current', (b.dataset.go === id || (b.dataset.go === 'rate' && RATE_GROUP.includes(id)) || (b.dataset.go === 'learn' && id === 'flow')) ? 'true' : 'false'));
+  // The phone's Profile tab has no data-go (signed out it starts sign-in instead), so
+  // it is matched by data-tab.
+  $$('#mainnav button').forEach((b) => {
+    const t = b.dataset.go || b.dataset.tab;
+    // My Companies is part of the profile now, so the Profile tab stays lit there.
+    b.setAttribute('aria-current', (t === id || (t === 'rate' && RATE_GROUP.includes(id)) || (t === 'learn' && id === 'flow') || (t === 'profile' && id === 'companies')) ? 'true' : 'false');
+  });
   if (RATE.includes(id)) state.prefs.rateTab = id;
   state.prefs.panel = id; saveLocal();
   renderRateTabs();
@@ -54,6 +62,7 @@ function go(id, opts) {
   if (id === 'report') renderReport();
   if (id === 'flow') renderFlow();
   if (id === 'ind') renderAtlas();
+  if (id === 'profile') renderProfile();
   // A hidden panel measures zero, so the views' own calls cannot tell whether their
   // tables overflow until the panel is on screen. Re-ask once it is.
   markScrollers();
@@ -64,6 +73,7 @@ function refreshDependents() {
   renderProjects(); renderHome(); renderCompanies(); renderStrips();
   if (state.prefs.panel === 'hub') renderHub();
   if (state.prefs.panel === 'report') renderReport();
+  if (state.prefs.panel === 'profile') renderProfile();
 }
 
 function renderAll() {
@@ -82,22 +92,30 @@ function renderAll() {
   if (state.prefs.panel === 'learn') renderLearn();
   if (state.prefs.panel === 'hub') renderHub();
   if (state.prefs.panel === 'report') renderReport();
+  if (state.prefs.panel === 'profile') renderProfile();
 }
 
 function renderAccount() {
   const a = $('#acct'), av = $('#acctav'), lb = $('#acctlbl');
   const signedIn = !!state.user;
+  // Signed out: "Sign in" and "Sign up" pills. Signed in: only the round picture.
+  a.hidden = !signedIn;
+  $('#signin').hidden = signedIn;
+  $('#signup').hidden = signedIn;
+  $('#navmelbl').textContent = signedIn ? 'Profile' : 'Sign in';
+  // Only when on screen: a signed-in profile loads the atlas for its starred industries.
+  if (state.prefs.panel === 'profile') renderProfile();
   a.classList.toggle('synced', signedIn && state.sync === 'cloud');
   a.classList.toggle('avonly', signedIn);
   a.classList.toggle('out', !signedIn);
   if (signedIn) {
-    const who = (state.user.name || state.user.email || 'Account').trim();
+    const who = (state.user.name || state.user.email || '').trim() || 'Account';
     const initial = who[0].toUpperCase();
     av.innerHTML = state.user.photo
       ? '<img src="' + state.user.photo + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' + initial
       : initial;
     lb.textContent = '';
-    a.setAttribute('aria-label', who + ' — account');
+    a.setAttribute('aria-label', who + ' — profile');
     a.title = who;
   } else {
     av.textContent = '';
@@ -115,36 +133,88 @@ function renderAccount() {
   }
 }
 
-async function handleAccountClick() {
+// Sign out asks first, as it always has. The local copy on this device stays.
+function confirmSignOut() {
+  openModal('Sign out?',
+    '<p style="color:var(--tx2)">' + esc(state.user && state.user.email || '') + '</p>' +
+    '<p style="color:var(--tx2);margin-top:12px">Your work syncs to this account. Signing out leaves the local copy on this device untouched.</p>',
+    '<button class="btn ghost sm" data-close>Cancel</button><button class="btn danger sm" id="signout">Sign out</button>');
+  $('#signout').onclick = async () => {
+    try { await signOutUser(); closeModal(); }
+    catch (e) {
+      openModal('Could not sign out', '<p>Something went wrong while signing out. Check your connection and try again.</p>',
+        '<button class="btn ghost sm" data-close>Close</button><button class="btn sm" id="signoutretry">Try again</button>');
+      $('#signoutretry').onclick = () => { closeModal(); confirmSignOut(); };
+    }
+  };
+}
+
+// While a sign-in is in flight the button that started it reads "Signing in…"
+// with a small spinner, and further clicks are ignored. Google's account chooser
+// appears over the page; the page itself never goes away.
+let signing = null;
+function setSigning(btn) {
+  const target = btn.querySelector('.nl') || btn;   // the phone tab bar keeps its icon
+  signing = { btn, target, html: target.innerHTML };
+  // The phone tab's column is too narrow for words: the spinner alone says it.
+  target.innerHTML = target === btn
+    ? '<span class="signspin" aria-hidden="true"></span>Signing in…'
+    : '<span class="signspin" aria-hidden="true"></span><span class="sr">Signing in…</span>';
+  btn.classList.add('signing');
+  btn.disabled = true; btn.setAttribute('aria-busy', 'true');
+}
+function clearSigning() {
+  if (!signing) return;
+  const { btn, target, html } = signing; signing = null;
+  target.innerHTML = html;
+  btn.classList.remove('signing');
+  btn.disabled = false; btn.removeAttribute('aria-busy');
+}
+
+async function handleAccountClick(e, opts = {}) {
   if (!isConfigured) {
     openModal('Sign-in is not configured',
       '<p style="color:var(--tx2)">This build has no Firebase project attached, so Google sign-in is switched off and your work is saved in this browser only.</p>' +
       '<p style="color:var(--tx2);margin-top:12px">To turn it on: create a Firebase project, enable the Google provider under Authentication, copy the web config into a <code>.env</code> file, and redeploy. The README walks through it in about ten minutes.</p>');
     return;
   }
-  if (state.user) {
-    openModal('Signed in',
-      '<p style="color:var(--tx2)">' + (state.user.email || '') + '</p>' +
-      '<p style="color:var(--tx2);margin-top:12px">Your work syncs to this account. Signing out leaves the local copy on this device untouched.</p>',
-      '<button class="btn ghost sm" data-close>Close</button><button class="btn danger sm" id="signout">Sign out</button>');
-    $('#signout').onclick = async () => { await signOutUser(); closeModal(); };
-  } else {
-    try { await signInWithGoogle(); }
-    catch (e) {
-      const code = (e && e.code) || '';
-      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return;
-      const why = code === 'auth/popup-blocked'
-        ? 'Your browser blocked the Google sign-in window. Allow pop-ups for this site, then try again.'
-        : code === 'auth/network-request-failed'
-          ? 'The sign-in could not reach Google. Check your connection and try again.'
-          : code === 'auth/unauthorized-domain'
-            ? 'This address is not on the list of sites allowed to sign in. The site owner needs to add it under Authentication → Settings → Authorized domains.'
-            : 'Something went wrong while signing in. Your work is still saved on this device.';
-      openModal('Could not sign in',
-        '<p style="color:var(--tx2)">' + why + '</p>' + (code ? '<p class="tiny" style="margin-top:10px">' + code + '</p>' : ''),
-        '<button class="btn ghost sm" data-close>Not now</button><button class="btn sm" id="signretry">Try again</button>');
-      $('#signretry').onclick = () => { closeModal(); handleAccountClick(); };
+  if (state.user) { go('profile'); return; }
+  if (signing) return;   // one attempt at a time
+  const src = e && e.currentTarget && e.currentTarget.nodeType === 1 ? e.currentTarget : null;
+  const btn = src && !src.closest('#modal') ? src : $('#signin');
+  setSigning(btn);
+  try {
+    await signInWithGoogle({ popup: !!opts.popup });
+    clearSigning();
+  } catch (err) {
+    clearSigning();
+    const code = (err && err.code) || '';
+    if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return;
+    if (code === 'gis/needs-click') {
+      // Google's in-page chooser could not show (no Google account signed in to
+      // this browser, or the browser is pausing it after it was closed), and the
+      // original click is too old for the browser to allow Google's window.
+      // One more click on this button opens it.
+      openModal('Sign in with Google',
+        '<p>Continue to choose your Google account. Your work on this device stays as it is.</p>',
+        '<button class="btn ghost sm" data-close>Not now</button><button class="btn sm" id="signgo">Continue with Google</button>');
+      $('#signgo').onclick = (ev) => { closeModal(); handleAccountClick(ev, { popup: true }); };
+      return;
     }
+    const why = code === 'auth/popup-blocked'
+      ? 'Your browser blocked the Google sign-in window. Allow pop-ups for this site, then try again.'
+      : code === 'auth/network-request-failed'
+        ? 'The sign-in could not reach Google. Check your connection and try again.'
+        : code === 'auth/unauthorized-domain'
+          ? 'This address is not on the list of sites allowed to sign in. The site owner needs to add it under Authentication → Settings → Authorized domains.'
+          : 'Something went wrong while signing in. Your work is still saved on this device.';
+    // Known causes are explained in words; only an unknown one shows its code, for support.
+    const known = ['auth/popup-blocked', 'auth/network-request-failed', 'auth/unauthorized-domain'].includes(code);
+    openModal('Could not sign in',
+      '<p style="color:var(--tx2)">' + why + '</p>' + (code && !known ? '<p class="tiny" style="margin-top:10px">' + esc(code) + '</p>' : ''),
+      '<button class="btn ghost sm" data-close>Not now</button><button class="btn sm" id="signretry">Try again</button>');
+    // The retry click is fresh, so it may open Google's window directly.
+    $('#signretry').onclick = (ev) => { closeModal(); handleAccountClick(ev, { popup: true }); };
   }
 }
 
@@ -191,7 +261,19 @@ function boot() {
   window.addEventListener('pagehide', leaving);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') leaving(); });
   $('#acct').addEventListener('click', handleAccountClick);
+  $('#signin').addEventListener('click', handleAccountClick);
+  $('#signup').addEventListener('click', handleAccountClick);
+  $('#navme').addEventListener('click', handleAccountClick);
+  // Reaching for a sign-in button warms Firebase and Google's sign-in script.
+  ['#signin', '#signup', '#navme', '#acct'].forEach((s) => {
+    const b = $(s); if (!b) return;
+    const warm = () => { if (!state.user) prepareSignIn(); };
+    b.addEventListener('pointerenter', warm, { once: true });
+    b.addEventListener('focus', warm, { once: true });
+  });
+  initProfile({ signIn: handleAccountClick, signOut: confirmSignOut });
   $('#homelink').addEventListener('click', () => { go('home'); window.scrollTo(0, 0); });
+  initLogoMark();
 
   // Anything that overwrites work asks first — but only when there is work to
   // overwrite, so an empty page is never interrupted by a pointless question.
@@ -233,12 +315,21 @@ function boot() {
   renderAll();
   renderAccount();
   try { history.replaceState({ panel: state.prefs.panel || 'home' }, ''); } catch (e) { /* sandboxed frame */ }
+  // Signed in last time: hide the signed-out pills and profile until Firebase
+  // answers, so a reload does not flash the signed-out page first.
+  const AUTH_HINT = 'deckard:signedin';
+  let hinted = false;
+  try { hinted = isConfigured && localStorage.getItem(AUTH_HINT) === '1'; } catch (e) { /* storage blocked */ }
+  const authSettled = () => document.body.classList.remove('authwait');
+  if (hinted) { document.body.classList.add('authwait'); setTimeout(authSettled, 4000); }
   go(state.prefs.panel || 'home');
 
   // Auth is optional and always late. The app is fully usable before it answers.
   watchAuth(async (user) => {
+    try { if (user) localStorage.setItem(AUTH_HINT, '1'); else localStorage.removeItem(AUTH_HINT); } catch (e) { /* storage blocked */ }
+    authSettled();
     if (user) {
-      state.user = { uid: user.uid, name: user.displayName, email: user.email, photo: user.photoURL };
+      state.user = { uid: user.uid, name: user.displayName, email: user.email, photo: user.photoURL, since: user.metadata && user.metadata.creationTime };
       renderAccount();
       await connectCloud(user);
     } else {
