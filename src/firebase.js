@@ -126,13 +126,19 @@ async function gisSignIn(m) {
   }
   return new Promise((resolve, reject) => {
     if (gisWaiter) gisWaiter.reject(Object.assign(new Error('superseded'), { code: 'auth/cancelled-popup-request' }));
-    const me = { resolve: (u) => { clearTimeout(timer); resolve(u); }, reject: (e) => { clearTimeout(timer); reject(e); } };
+    const me = { resolve: (u) => { clearTimeout(timer); document.removeEventListener('pointerdown', onPage, { capture: true }); resolve(u); }, reject: (e) => { clearTimeout(timer); reject(e); } };
     gisWaiter = me;
     // A prompt left open for two minutes is treated as closed, so the button
     // does not stay on "Signing in…" forever. A late pick still signs in.
-    const timer = setTimeout(() => fail('gis/cancelled'), 120000);
+    const timer = setTimeout(() => fail('gis/cancelled'), 60000);
+    // With FedCM, closing Google's sheet often sends no signal at all. The sheet
+    // is browser UI, so any click back on the page means the person moved on:
+    // stop waiting at once instead of leaving the button on "Signing in…".
+    const onPage = () => { try { id.cancel(); } catch {} fail('gis/cancelled'); };
+    setTimeout(() => document.addEventListener('pointerdown', onPage, { once: true, capture: true }), 0);
     const fail = (code) => {
       clearTimeout(timer);
+      document.removeEventListener('pointerdown', onPage, { capture: true });
       if (gisWaiter === me) gisWaiter = null;
       reject(Object.assign(new Error(code), { code }));
     };
