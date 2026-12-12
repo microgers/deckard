@@ -18,6 +18,7 @@ import { initReport, renderReport } from './views/report.js';
 import { initHub, renderHub } from './views/hub.js';
 import { initCompanies, renderCompanies } from './views/companies.js';
 import { initFlow, renderFlow } from './views/flow.js';
+import { initLogoMark } from './logomark.js';
 import { initProfile, renderProfile } from './views/profile.js';
 import { renderLearn, resetLearnView, restoreLearnView, finalizePending, openPrimer, startSession } from './views/learn.js';
 import { itemsForTrack } from './data/curriculum.js';
@@ -259,6 +260,7 @@ function boot() {
   });
   initProfile({ signIn: handleAccountClick, signOut: confirmSignOut });
   $('#homelink').addEventListener('click', () => { go('home'); window.scrollTo(0, 0); });
+  initLogoMark();
 
   // Anything that overwrites work asks first — but only when there is work to
   // overwrite, so an empty page is never interrupted by a pointless question.

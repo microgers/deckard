@@ -1740,3 +1740,60 @@ body:not([data-panel="flow"]) > .fl-ctl{display:none}
   animation:signspin .8s linear infinite}
 @keyframes signspin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.signspin{animation-duration:2.4s}}
+
+/* ═══════════ Logo hover scenes ═══════════ */
+/* The header mark morphs into a tiny moving scene on hover (logomark.js). The
+   scene floats over the mark, so nothing in the header moves. Each animation
+   runs for about ten seconds in total, then holds its last frame. */
+.lm{position:relative;display:inline-block;width:26px;height:16px;flex:0 0 auto}
+.lm .lm-mark{display:block;transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .3s ease}
+.lm-scene{position:absolute;left:-8px;top:-13px;width:42px;height:42px;pointer-events:none;opacity:0;
+  transform:scale(.3) rotate(-35deg);transition:transform .5s cubic-bezier(.2,.9,.25,1.15),opacity .3s ease}
+.lm-scene svg{display:block;width:100%;height:100%;overflow:visible}
+.lm-scene g{transform-box:fill-box;transform-origin:center;animation-fill-mode:both;animation-timing-function:ease-in-out}
+@media (hover:hover){
+  .lm.on .lm-mark{opacity:0;transform:scale(.2) rotate(90deg)}
+  .lm.on .lm-scene{opacity:1;transform:none}
+}
+@media (hover:none){ .lm-scene{display:none} }
+@media (prefers-reduced-motion:reduce){
+  .lm .lm-mark,.lm .lm-scene{transition:opacity .25s ease!important;transform:none!important}
+}
+
+/* 1 · buyer walks up, SOLD */
+.lm-walk{animation:lm-walk 2.5s 4}
+.lm-bob{animation:lm-bob .32s 31}
+.lm-pop{animation:lm-pop 2.5s 4}
+@keyframes lm-walk{0%{transform:translate(-14px,-8px);opacity:0}10%{opacity:1}55%,100%{transform:none;opacity:1}}
+@keyframes lm-bob{50%{transform:translateY(-.9px)}}
+@keyframes lm-pop{0%,55%{transform:scale(0)}68%{transform:scale(1.25)}78%,100%{transform:scale(1)}}
+/* sparkles that twinkle on and off, used by several scenes */
+.lm-tw{animation:lm-tw 1.25s 7}
+@keyframes lm-tw{0%{transform:scale(0);opacity:0}50%{transform:scale(1) rotate(45deg);opacity:1}100%{transform:scale(0) rotate(90deg);opacity:0}}
+
+/* 2 · coins rain into growing bars */
+.lm-scene .lm-grow{transform-origin:50% 100%;animation:lm-grow 9.4s cubic-bezier(.3,.6,.3,1) 1 both}
+.lm-drop{animation:lm-drop 1.25s 8}
+.lm-scene .lm-ride{animation:lm-ride 9.4s cubic-bezier(.3,.6,.3,1) 1 both}
+@keyframes lm-grow{0%{transform:scaleY(.2)}100%{transform:scaleY(1)}}
+@keyframes lm-ride{0%{transform:translateY(var(--ride))}100%{transform:none}}
+@keyframes lm-drop{0%{transform:translateY(-14px);opacity:0}15%{opacity:1}60%{transform:none;opacity:1}80%,100%{transform:none;opacity:0}}
+
+/* 3 · magnifier scans the shops, then picks one */
+.lm-scan{animation:lm-scan 2.5s 4}
+.lm-pick{animation:lm-pop 1s 9s 1}
+@keyframes lm-scan{0%,100%{transform:none}25%{transform:translate(-14px,2px)}75%{transform:translate(14px,-2px)}}
+
+/* 4 · key turns, OPEN sign flips in and swings */
+.lm-key{animation:lm-key 3s 1}
+.lm-scene .lm-swing{transform-origin:50% 0;animation:lm-swing 1.4s 3s 5 both ease-in-out}
+.lm-flip{animation:lm-flip .7s 2.3s 1}
+@keyframes lm-key{0%{transform:translateX(-7px);opacity:0}20%{transform:none;opacity:1}40%{transform:none}55%{transform:scaleY(.15)}70%{transform:none;opacity:1}100%{transform:none;opacity:0}}
+@keyframes lm-swing{0%,100%{transform:none}25%{transform:rotate(9deg)}75%{transform:rotate(-9deg)}}
+@keyframes lm-flip{0%{transform:scaleX(0)}70%{transform:scaleX(1.1)}100%{transform:scaleX(1)}}
+
+/* 5 · the two diamonds turn into spinning gems */
+.lm-bob2{animation:lm-bob2 1.25s 8}
+.lm-spin{animation:lm-spin 2.5s 4}
+@keyframes lm-bob2{50%{transform:translateY(-2.2px)}}
+@keyframes lm-spin{0%,100%{transform:none}50%{transform:scaleX(-1)}}
