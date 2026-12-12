@@ -107,10 +107,23 @@ function courseProgress(id) {
   return { lessons: ls.length, read, items: its.length, met, pct: total ? (read + met) / total : 0,
            minutes: Math.max(5, Math.round((ls.length * 1 + its.length * 0.5) / 5) * 5) };
 }
+/** Every course with its progress, for the profile page. */
+export function learnSummary() {
+  const courses = COURSES.map((c) => Object.assign({ id: c.id, name: c.name, topic: c.topic, hue: c.hue }, courseProgress(c.id)));
+  const overall = courses.reduce((a, x) => a + x.pct, 0) / courses.length;
+  return { courses, overall, finished: courses.filter((x) => x.pct >= 1).length, started: courses.filter((x) => x.pct > 0).length };
+}
 const pbar = (v) => '<span class="cbar"><i style="width:' + Math.round(v * 100) + '%"></i></span>';
+// Three courses are 3D walkthroughs: they open on their title page in the Flow panel.
+const WALKS = { flow: ['flow', 'flow'], scorecard: ['sc', 'scwalk'], diamond: ['dd', 'ddwalk'] };
+/** Open a course from another page (the profile): Learn first, unless it is a walkthrough. */
+export function openCourseFrom(id) {
+  if (!courseById(id)) return;
+  if (!WALKS[id]) document.dispatchEvent(new CustomEvent('deckard:go', { detail: 'learn' }));
+  openCourse(id);
+}
 function openCourse(id) {
-  // Two courses are 3D walkthroughs: they open on their title page in the Flow panel.
-  const walk = { flow: ['flow', 'flow'], scorecard: ['sc', 'scwalk'], diamond: ['dd', 'ddwalk'] }[id];
+  const walk = WALKS[id];
   if (walk) {
     state.prefs.deck = walk[0];
     if (state.prefs[walk[1]]) state.prefs[walk[1]].on = false;

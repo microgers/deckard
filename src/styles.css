@@ -778,7 +778,7 @@ button.logo{cursor:pointer;color:inherit;background:none;border:0;padding:0}
 .co-acts .lnk{min-height:44px;text-decoration:none;color:var(--tx2)} .co-acts .lnk.danger{color:var(--down)}
 .co-sp{flex:1}
 @media (prefers-reduced-motion:reduce){ .hm-step,.hm-tile,.co-card{transition:none} .hm-step:hover,.hm-tile:hover{transform:none} }
-#conew{white-space:nowrap;flex:0 0 auto}
+.co-head [data-act="new"]{white-space:nowrap;flex:0 0 auto}
 
 /* ── Flow: the ETA process as a walk down a corridor ───────────────────── */
 .hm-more{grid-template-columns:repeat(2,1fr)}
@@ -1657,12 +1657,78 @@ body:not([data-panel="flow"]) > .fl-ctl{display:none}
   .hdrbtn{min-height:36px!important;padding:7px 13px!important;font-size:13px}
 }
 
-/* profile placeholder */
-.pf-card{padding:24px 0 10px}
-.pf-card .lede{margin-top:10px}
-.pf-av{position:relative;overflow:hidden;width:84px;height:84px;border-radius:99px;margin-bottom:18px;
-  background:var(--surf2);display:grid;place-items:center;font-size:34px;font-weight:600;color:var(--tx)}
+/* ===== Profile =====
+   A brokerage-style profile on true black: a large centred picture and name,
+   four big figures, then calm full-width sections of simple rows. All text is
+   white; the only colour is the grade dot and the art in empty states. */
+#p-profile{--gA:#4BEA98;--gB:#FFE066;--gL:#B49BFF;--gX:#8A93A6}
+.pf{max-width:880px;margin:0 auto}
+.pf-top{display:flex;flex-direction:column;align-items:center;text-align:center;padding:26px 0 34px}
+.pf-av{position:relative;overflow:hidden;width:112px;height:112px;border-radius:99px;margin-bottom:20px;
+  background:var(--surf2);display:grid;place-items:center;font-size:46px;font-weight:600;color:var(--tx)}
 .pf-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pf-name{font-size:clamp(30px,4.4vw,40px);font-weight:700;letter-spacing:-.03em;line-height:1.1;color:var(--tx);overflow-wrap:anywhere}
+.pf-email{margin-top:8px;font-size:15px;color:var(--tx);overflow-wrap:anywhere}
+.pf-since{margin-top:4px;font-size:13.5px;color:var(--tx)}
+.pf-top .btn{margin-top:20px}
+
+.pf-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.pf-stat{padding:24px 8px 22px;text-align:center;min-width:0}
+.pf-stat+.pf-stat{border-left:1px solid var(--line)}
+.pf-stat b{display:block;font-size:clamp(28px,3.6vw,38px);font-weight:700;letter-spacing:-.03em;line-height:1.05;font-variant-numeric:tabular-nums}
+.pf-stat b i{font-style:normal;font-weight:500;font-size:.55em;letter-spacing:0}
+.pf-stat span{display:block;margin-top:6px;font-size:13px;font-weight:500;color:var(--tx)}
+
+.pf-sec{padding-top:46px}
+.pf-sh{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.pf-sh h2{font-size:24px;font-weight:700;letter-spacing:-.02em}
+.pf-more{display:inline-flex;align-items:center;gap:2px;font-size:14.5px;font-weight:600;color:var(--tx);min-height:44px;padding:0 2px}
+.pf-more:hover{text-decoration:underline;text-underline-offset:3px}
+.pf-chev{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+#pfco{padding-top:12px}
+#pfco .co-head{margin-bottom:14px}
+
+.pf-rows{display:flex;flex-direction:column}
+.pf-row{display:flex;align-items:center;gap:16px;width:100%;min-height:68px;padding:12px 4px;text-align:left;
+  color:var(--tx);border-bottom:1px solid var(--line);transition:background-color .15s}
+.pf-row:hover{background:var(--surf)}
+.pf-row:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
+.pf-rmain{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:3px}
+.pf-rmain b{font-size:16px;font-weight:600;overflow-wrap:anywhere}
+.pf-rmain small{font-size:13px;color:var(--tx)}
+.pf-grade{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:500;white-space:nowrap;flex:0 0 auto}
+.pf-cbar{flex:0 0 160px;height:6px;border-radius:99px;background:var(--surf2);overflow:hidden}
+.pf-cbar i{display:block;height:100%;background:#fff;border-radius:99px}
+.pf-pct{flex:0 0 44px;text-align:right;font-size:14.5px;font-weight:600;font-variant-numeric:tabular-nums}
+.pf-foot{padding-top:22px}
+.pf-load{padding:22px 4px;font-size:14.5px;color:var(--tx)}
+
+.pf-empty{text-align:center;padding:18px 10px 8px}
+.pf-empty p{font-size:15px;color:var(--tx);max-width:42ch;margin:0 auto 16px;line-height:1.5}
+.pf-emptyart{max-width:220px;margin:0 auto 4px}
+
+.pf-out{display:flex;flex-direction:column;align-items:center;text-align:center;max-width:560px;padding:20px 0 30px}
+.pf-outart{width:min(320px,100%);margin-bottom:8px}
+.pf-outtx{margin-top:12px;font-size:17px;line-height:1.55;color:var(--tx)}
+.pf-outbtns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:24px}
+.pf-outnote{margin-top:18px;font-size:13px;color:var(--tx);max-width:44ch}
+
+@media (max-width:640px){
+  .pf-top{padding:12px 0 26px}
+  .pf-av{width:92px;height:92px;font-size:38px}
+  .pf-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pf-stat:nth-child(3){border-left:0}
+  .pf-stat:nth-child(n+3){border-top:1px solid var(--line)}
+  .pf-sec{padding-top:36px}
+  .pf-sh h2{font-size:21px}
+  .pf-row{gap:12px}
+  .pf-course{flex-wrap:wrap}
+  .pf-course .pf-rmain{flex-basis:calc(100% - 92px)}
+  .pf-course .pf-cbar{order:5;flex:1 1 100%;margin-top:2px}
+  .pf-grade{font-size:13px}
+  #pfco .co-grid{grid-template-columns:minmax(0,1fr)}
+}
+@media (prefers-reduced-motion:reduce){.pf-row{transition:none}}
 
 /* ===== Signing in without leaving the site =====
    While Google's account chooser is up, the button that opened it shows a small

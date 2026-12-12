@@ -61,6 +61,31 @@ function load() {
   return loading;
 }
 
+/* ── For the profile page ─────────────────────────────── */
+
+/** The starred industries as rows { c, t, g, grade, sec }, in the order starred. Loads the atlas. */
+export function starredIndustries() {
+  return load().then(() => stars().filter((c) => byC[c]).map((c) => {
+    const r = byC[c];
+    return { c, t: r.t, g: r.g, grade: L.g[r.g], sec: r.sec };
+  }));
+}
+export const starredCount = () => stars().length;
+
+// An industry asked for from elsewhere (the profile): shown once Discover is drawn.
+let pendingOpen = null;
+export function openIndustry(c) {
+  pendingOpen = c;
+  document.dispatchEvent(new CustomEvent('deckard:go', { detail: 'ind' }));
+}
+function consumePending() {
+  if (!pendingOpen || !A) return;
+  const c = pendingOpen; pendingOpen = null;
+  const r = byC[c]; if (!r) return;
+  // After go() has scrolled to the top, or the jump would be undone.
+  setTimeout(() => pick({ c, n: r.t }), 0);
+}
+
 const hasEx = (r, x) => x === 'p' ? r.p.length > 0 : x === 'n' ? r.n.length > 0 : x === 's' ? r.s.length > 0 : !!r.sba;
 // skip: a facet to leave out, so its own counts show what choosing it would give.
 function pass(r, skip, noGrade) {
@@ -321,7 +346,7 @@ export function renderAtlas() {
     load().then(renderAtlas).catch(() => { root.innerHTML = '<div class="at-empty"><b>Could not load the atlas.</b>Check your connection and try again.</div>'; });
     return;
   }
-  if (root.dataset.wired) { update(); return; }
+  if (root.dataset.wired) { update(); consumePending(); return; }
   root.dataset.wired = '1';
   root.innerHTML =
     '<div class="at-ctl">' +
@@ -426,4 +451,5 @@ export function renderAtlas() {
     if (view.open && !inside) { view.open = null; renderBar(); }
   });
   update();
+  consumePending();
 }

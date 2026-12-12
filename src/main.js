@@ -71,6 +71,7 @@ function refreshDependents() {
   renderProjects(); renderHome(); renderCompanies(); renderStrips();
   if (state.prefs.panel === 'hub') renderHub();
   if (state.prefs.panel === 'report') renderReport();
+  if (state.prefs.panel === 'profile') renderProfile();
 }
 
 function renderAll() {
@@ -89,6 +90,7 @@ function renderAll() {
   if (state.prefs.panel === 'learn') renderLearn();
   if (state.prefs.panel === 'hub') renderHub();
   if (state.prefs.panel === 'report') renderReport();
+  if (state.prefs.panel === 'profile') renderProfile();
 }
 
 function renderAccount() {
@@ -99,7 +101,8 @@ function renderAccount() {
   $('#signin').hidden = signedIn;
   $('#signup').hidden = signedIn;
   $('#navmelbl').textContent = signedIn ? 'Profile' : 'Sign in';
-  renderProfile();
+  // Only when on screen: a signed-in profile loads the atlas for its starred industries.
+  if (state.prefs.panel === 'profile') renderProfile();
   a.classList.toggle('synced', signedIn && state.sync === 'cloud');
   a.classList.toggle('avonly', signedIn);
   a.classList.toggle('out', !signedIn);
@@ -302,7 +305,7 @@ function boot() {
   // Auth is optional and always late. The app is fully usable before it answers.
   watchAuth(async (user) => {
     if (user) {
-      state.user = { uid: user.uid, name: user.displayName, email: user.email, photo: user.photoURL };
+      state.user = { uid: user.uid, name: user.displayName, email: user.email, photo: user.photoURL, since: user.metadata && user.metadata.creationTime };
       renderAccount();
       await connectCloud(user);
     } else {
