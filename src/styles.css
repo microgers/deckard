@@ -1839,3 +1839,38 @@ body.authwait #signin,body.authwait #signup,body.authwait #pfroot{visibility:hid
 .au-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:#fff;background:none}
 .au-eye:hover{background:var(--surf2)}
 .au-err .au-link{font-size:inherit}
+
+/* ═══ Liquid glass (Apple-style): dark smoky tint, heavy frost, hairline light rim ═══ */
+.glassbar,#flctl.fl-ctl{background:rgba(28,28,30,.62);-webkit-backdrop-filter:blur(22px) saturate(1.25);backdrop-filter:blur(22px) saturate(1.25);
+  box-shadow:inset 0 .5px 0 rgba(255,255,255,.35),inset 0 -.5px 0 rgba(255,255,255,.08),0 8px 24px rgba(0,0,0,.35);border:0}
+.glassbar::before,#flctl.fl-ctl::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;
+  background:linear-gradient(160deg,rgba(255,255,255,.28),rgba(255,255,255,.04) 40%,rgba(255,255,255,.04) 60%,rgba(255,255,255,.18));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+
+/* The quiz bar and the course bar: ‹ Back · N of M · Next ›, plain white text on glass. */
+#qzbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom));z-index:56;
+  display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:270px;height:52px;padding:0 6px;border-radius:26px;color:#fff;white-space:nowrap}
+#qzbar button,#flctl.fl-ctl .btn{all:unset;cursor:pointer;color:#fff;font-size:17px;padding:12px 16px;border-radius:20px;position:relative;z-index:1;white-space:nowrap}
+#qzbar button:hover:not(:disabled),#flctl.fl-ctl .btn:hover:not(:disabled){background:rgba(255,255,255,.08)}
+#qzbar button:disabled,#flctl.fl-ctl .btn:disabled{opacity:.35;cursor:default}
+#qzpos,#flctl .fl-pos{font-size:15px;font-variant-numeric:tabular-nums;color:#fff;position:relative;z-index:1}
+#flctl.fl-ctl{height:52px;padding:0 6px;border-radius:26px;gap:6px;min-width:270px}
+body:not([data-panel="learn"]) > #qzbar{display:none}
+#p-learn.insession{padding-bottom:110px}
+.qz-reviewtag{display:inline-block;font-size:13px;color:#fff;background:#1D1D1F;border-radius:99px;padding:5px 12px;margin-bottom:12px}
+.qz-next{margin-top:14px}
+
+@media (max-width:720px){
+  /* Phone tab bar: a floating glass pill, the current tab on a lighter capsule in Apple blue. */
+  .mainnav{left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));padding:5px;border-radius:34px;border:0;
+    background:rgba(28,28,30,.62);-webkit-backdrop-filter:blur(22px) saturate(1.25);backdrop-filter:blur(22px) saturate(1.25);
+    box-shadow:inset 0 .5px 0 rgba(255,255,255,.35),inset 0 -.5px 0 rgba(255,255,255,.08),0 8px 24px rgba(0,0,0,.35)}
+  .mainnav button{min-height:54px;border-radius:28px;font-weight:500;font-size:10.5px;color:#fff;gap:4px}
+  .mainnav button:hover{color:#fff}
+  .mainnav button[aria-current="true"]{background:rgba(255,255,255,.10);color:#0A84FF;font-weight:500}
+  #qzbar,#flctl.fl-ctl{bottom:calc(88px + env(safe-area-inset-bottom))}
+  #p-learn.insession,#p-flow{padding-bottom:170px}
+}
+#flctl #flback::before{content:"\2039\00a0"}
+#flctl #flnext::after{content:"\00a0\203A"}
+@media (max-width:720px){ #flctl.fl-ctl{width:auto;max-width:calc(100% - 24px);left:50%;transform:translateX(-50%)} }
