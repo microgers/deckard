@@ -275,6 +275,7 @@ function openAuth(mode, prefill = '') {
         '<p class="au-err" id="au-err" role="alert"></p>' +
         '<button class="btn au-go" id="au-go" type="submit">' + (up ? 'Create account' : 'Sign in') + '</button>' +
       '</form>' +
+      (up ? '<p class="au-legal">By creating an account you agree to the <button class="au-link" type="button" data-terms>terms and privacy notes</button>. Deckard is for education only, not financial advice.</p>' : '') +
       '<p class="au-switch">' + (up ? 'Already have an account? ' : 'New to Deckard? ') +
         '<button class="au-link" id="au-switch" type="button">' + (up ? 'Sign in' : 'Create an account') + '</button></p>' +
     '</div>',
@@ -383,6 +384,8 @@ function boot() {
   const leaving = () => { finalizePending(); saveLocal(); flushNow(); };
   window.addEventListener('pagehide', leaving);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') leaving(); });
+  document.addEventListener('click', (e) => { const a = e.target.closest && e.target.closest('[data-ab]'); if (a) { const el = document.getElementById(a.dataset.ab); if (el) el.scrollIntoView({ behavior: 'smooth' }); } });
+  document.addEventListener('click', (e) => { const t = e.target.closest && e.target.closest('[data-terms]'); if (t) { closeModal(); go('notes'); setTimeout(() => { const el = document.getElementById('ab-terms'); if (el) el.scrollIntoView(); }, 50); } });
   $('#acct').addEventListener('click', handleAccountClick);
   $('#signin').addEventListener('click', handleAccountClick);
   $('#signup').addEventListener('click', handleAccountClick);

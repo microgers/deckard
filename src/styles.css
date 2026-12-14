@@ -2024,3 +2024,15 @@ body[data-ctx="company"] .showex{display:none}
 .ddsum{grid-template-columns:repeat(2,1fr)}
 /* Inside a company, the tools are reached from the company page: only the Back button shows up top. */
 body[data-ctx="company"] .ratetabs .rt-tabs{display:none}
+
+/* ═══ About, sources & terms ═══ */
+.ab-toc{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 8px}
+.ab-toc button{all:unset;cursor:pointer;padding:8px 14px;border-radius:99px;background:#1d1d1f;color:#fff;font-size:14px;text-decoration:none}
+.ab-toc button:hover{background:#2c2c2e}
+#p-notes .sectitle{scroll-margin-top:90px}
+#p-notes .prose p,#p-notes .prose li{color:#fff}
+.ab-list{padding-left:20px;font-size:16px;line-height:1.6;margin:0 0 12px}
+.ab-list li{margin-bottom:10px}
+.ab-warn p{margin:10px 0 0;font-size:15.5px;line-height:1.55;color:#fff}
+.au-legal{font-size:12.5px;line-height:1.45;color:#fff;opacity:.8;margin:12px 0 0;text-align:center}
+.hm-foot{line-height:1.7}
