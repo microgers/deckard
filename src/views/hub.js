@@ -74,7 +74,7 @@ export function renderHub() {
   var status = failed ? "Didn&rsquo;t pass screening"
     : !phase1Done ? 'Screening &middot; Phase 1 of 2'
     : !md.done ? 'Pricing &middot; Phase 2 of 2' : 'Report ready';
-  var meta = [p.industry, p.place, p.source ? (p.source === 'Other' ? 'Found another way' : p.source === 'Direct' ? 'Found directly' : 'From a broker') : '',
+  var meta = [p.industry, p.place, p.source ? (p.source === 'Other' ? (p.sourceNote ? 'Source: ' + p.sourceNote : 'Other source') : p.source === 'Proprietary' ? 'Proprietary search' : 'From a broker') : '',
     p.created ? 'Added ' + new Date(p.created).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '']
     .filter(Boolean).map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('');
 

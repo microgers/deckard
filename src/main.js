@@ -35,7 +35,15 @@ const RATE = ['sc', 'dd', 'irr'];
 const RATE_GROUP = ['sc', 'dd', 'irr', 'report'];
 
 function go(id, opts) {
-  if (id === 'rate') id = RATE.includes(state.prefs.rateTab) ? state.prefs.rateTab : 'sc';
+  opts = opts || {};
+  const ctxBefore = state.prefs.ctx;
+  // Which sheet the tool panels show: the Rate tab's own blank one, or a saved
+  // company opened from Companies. The top bar's Rate always means quick use.
+  if (id === 'rate') { state.prefs.ctx = 'rate'; id = RATE.includes(state.prefs.rateTab) ? state.prefs.rateTab : 'sc'; }
+  else if (opts.ctx) state.prefs.ctx = opts.ctx;
+  else if (opts.fromHistory && history.state && history.state.ctx) state.prefs.ctx = history.state.ctx;
+  else if (id === 'hub') state.prefs.ctx = 'company';
+  else if (RATE_GROUP.includes(id) && !opts.keepCtx) state.prefs.ctx = 'rate';
   if (!PANELS.includes(id)) id = 'home';
   // An answer given but not yet rated is still an answer: record it before the
   // quiz is torn down by leaving the panel.
@@ -43,16 +51,18 @@ function go(id, opts) {
   // Each section is a history entry, so the browser's Back button goes to the
   // previous section instead of leaving the site.
   if (!(opts && opts.fromHistory) && !(history.state && history.state.panel === id && !history.state.lv)) {
-    try { history.pushState({ panel: id }, ''); } catch (e) { /* sandboxed frame */ }
+    try { history.pushState({ panel: id, ctx: state.prefs.ctx }, ''); } catch (e) { /* sandboxed frame */ }
   }
+  if (state.prefs.ctx !== ctxBefore) renderAll();
   document.body.dataset.panel = id;
+  document.body.dataset.ctx = state.prefs.ctx === 'rate' ? 'rate' : 'company';
   PANELS.forEach((p) => $('#p-' + p).classList.toggle('on', p === id));
   // The phone's Profile tab has no data-go (signed out it starts sign-in instead), so
   // it is matched by data-tab.
   $$('#mainnav button').forEach((b) => {
     const t = b.dataset.go || b.dataset.tab;
     // My Companies is part of the profile now, so the Profile tab stays lit there.
-    b.setAttribute('aria-current', (t === id || (t === 'rate' && RATE_GROUP.includes(id)) || (t === 'learn' && id === 'flow') || (t === 'companies' && id === 'hub') || (t === 'profile' && (id === 'companies' || id === 'hub') && getComputedStyle(b).display !== 'none' && !document.querySelector('#mainnav [data-go="companies"]').offsetParent)) ? 'true' : 'false');
+    b.setAttribute('aria-current', (t === id || (t === 'rate' && RATE_GROUP.includes(id) && state.prefs.ctx === 'rate') || (t === 'learn' && id === 'flow') || (t === 'companies' && (id === 'hub' || (RATE_GROUP.includes(id) && state.prefs.ctx !== 'rate'))) || (t === 'profile' && (id === 'companies' || id === 'hub' || (RATE_GROUP.includes(id) && state.prefs.ctx !== 'rate')) && getComputedStyle(b).display !== 'none' && !document.querySelector('#mainnav [data-go="companies"]').offsetParent)) ? 'true' : 'false');
   });
   if (RATE.includes(id)) state.prefs.rateTab = id;
   state.prefs.panel = id; saveLocal();
@@ -340,31 +350,33 @@ function boot() {
 
   // Selecting a company re-renders everything that reads the active one.
   const selectCompany = (id) => { if (state.companies[id]) { state.active = id; saveLocal(); renderAll(); } };
-  const openCompany = (id, panel) => { selectCompany(id); go(panel || 'hub'); };
+  const openCompany = (id, panel) => { selectCompany(id); go(panel || 'hub', { ctx: 'company' }); };
   initHome({ nav: go, open: openCompany });
   initCompanies({ open: openCompany, select: selectCompany });
   initFlow({ nav: go, quiz: (track) => { go('learn'); startSession(itemsForTrack(track), { course: track }); } });
   document.addEventListener('deckard:go', (e) => go(e.detail));
-  initReport({ nav: go });
-  initHub({ nav: go });
+  const goKeep = (id) => go(id, { keepCtx: true });
+  initReport({ nav: goKeep });
+  initHub({ nav: (id) => go(id, { ctx: 'company' }) });
   // A company opens at its hub, not at its report: the report is one stage of the
   // funnel now, reached from the hub, not the thing a company IS.
   // nav is for the rows' Resume buttons, which jump straight to a stage. They
   // cannot proxy a #mainnav click the way other views do: there is no [data-go]
   // button for the report.
-  initRail({ onChange: renderAll, onOpen: () => go('hub'), nav: go });
+  initRail({ onChange: renderAll, onOpen: () => go('hub', { ctx: 'company' }), nav: (id) => go(id, { ctx: 'company' }) });
   // Views refresh their DEPENDENTS (the rail and the home summary), never the
   // whole tree — re-entering renderAll from inside a view's own render recurses.
   initAssess({ onChange: refreshDependents, queueProfile: () => { saveLocal(); queueProfilePush(); } });
-  initDiamond({ onChange: refreshDependents, nav: go });
-  initScorecard({ onChange: refreshDependents, nav: go });
-  initModel({ onChange: refreshDependents, nav: go });
+  initDiamond({ onChange: refreshDependents, nav: goKeep });
+  initScorecard({ onChange: refreshDependents, nav: goKeep });
+  initModel({ onChange: refreshDependents, nav: goKeep });
 
   $$('[data-art]').forEach((e) => { e.innerHTML = art(e.dataset.art); });
   $$('[data-go]').forEach((b) => b.addEventListener('click', () => go(b.dataset.go)));
   // The Rate sub-tabs are re-rendered whenever a score changes, so they are
   // handled by delegation instead of per-button listeners.
-  document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-rtgo]'); if (b) go(b.dataset.rtgo); });
+  document.addEventListener('click', (e) => { const x = e.target.closest && e.target.closest('[data-showex]'); if (x) { const t = $(x.dataset.showex); if (t) t.click(); } });
+  document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-rtgo]'); if (b) go(b.dataset.rtgo, { keepCtx: true }); });
   $$('[data-modal]').forEach((b) => b.addEventListener('click', () => openPrimer(b.dataset.modal)));
   window.addEventListener('popstate', (e) => { go((e.state && e.state.panel) || 'home', { fromHistory: true, lv: e.state && e.state.lv }); });
   // Leaving the page mid-question must not lose the answer or the schedule.

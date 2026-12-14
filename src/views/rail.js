@@ -111,13 +111,15 @@ function promptNew() {
     '<label class="nc-l" for="newplace">Where is it?</label>' +
     '<input class="txt" id="newplace" placeholder="City, State" maxlength="60" autocomplete="off">' +
     '<span class="nc-l">How did you find it?</span>' +
-    '<div class="nc-seg" role="radiogroup">' + ['Broker', 'Direct', 'Other'].map((x) => '<button type="button" role="radio" aria-checked="false" data-src="' + x + '">' + x + '</button>').join('') + '</div>',
+    '<div class="nc-seg" role="radiogroup">' + ['Broker', 'Proprietary', 'Other'].map((x) => '<button type="button" role="radio" aria-checked="false" data-src="' + x + '">' + x + '</button>').join('') + '</div>' +
+    '<input class="txt nc-other" id="newsrcnote" placeholder="Where did you find it?" maxlength="80" autocomplete="off" hidden>',
     '<button class="btn ghost sm" data-close>Cancel</button><button class="btn sm" id="newsave">Create</button>');
   const f = $('#newval'); f.focus();
   let source = '';
   document.querySelectorAll('#modalbody [data-src]').forEach((b) => { b.onclick = () => {
     source = source === b.dataset.src ? '' : b.dataset.src;
     document.querySelectorAll('#modalbody [data-src]').forEach((x) => x.setAttribute('aria-checked', x.dataset.src === source ? 'true' : 'false'));
+    const note = $('#newsrcnote'); note.hidden = source !== 'Other'; if (!note.hidden) note.focus();
   }; });
   document.querySelectorAll('#modalbody [data-ind]').forEach((b) => { b.onclick = () => { $('#newind').value = b.dataset.ind; }; });
   // The industry list is the Discover atlas, loaded only when this sheet opens.
@@ -135,7 +137,7 @@ function promptNew() {
     // An empty name used to create "Untitled target" without a word. Ask instead.
     if (!name) { f.placeholder = 'Give it a name first'; f.classList.add('need'); f.focus(); return; }
     const val = (id) => (($('#' + id) || {}).value || '').trim().slice(0, 80);
-    const c = newCompany(name, { industry: val('newind'), place: val('newplace'), source });
+    const c = newCompany(name, { industry: val('newind'), place: val('newplace'), source, sourceNote: source === 'Other' ? val('newsrcnote') : '' });
     // newCompany already made it active; pinning it makes the hub we are about to
     // open a property of THIS call rather than of whatever ran in between.
     state.active = c.id;

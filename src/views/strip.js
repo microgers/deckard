@@ -81,8 +81,10 @@ export function renderRateTabs() {
   ];
   const failed = !!(p && mm && mm.dd && !mm.dd.go);
   const btn = (t) => '<button role="tab" data-rtgo="' + t[0] + '" aria-selected="' + (cur === t[0] ? 'true' : 'false') + '"><span class="rt-l">' + t[1] + '</span><span class="rt-s">' + t[2] + '</span>' + t[3] + '</button>';
-  const h = '<button class="rt-co" data-rtgo="' + (p ? 'hub' : 'companies') + '" title="Open this company">' +
-      '<span>Rating</span><b>' + (p ? esc(p.name) : 'No company selected') + '</b></button>' +
+  const quick = state.prefs.ctx === 'rate';
+  const h = (quick
+      ? '<div class="rt-co rt-quick"><span>Quick rating &middot; not saved</span><b>Rate anything, fast</b></div>'
+      : '<button class="rt-co" data-rtgo="hub" title="Back to this company"><span>&lsaquo; Company</span><b>' + (p ? esc(p.name) : 'No company selected') + '</b></button>') +
     '<div class="rt-tabs" role="tablist">' +
       '<span class="rt-ph">1 &middot; Screen</span>' + tabs.slice(0, 2).map(btn).join('') +
       '<span class="rt-sep" aria-hidden="true"></span>' +

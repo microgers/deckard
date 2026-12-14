@@ -1929,3 +1929,18 @@ body:not([data-panel="learn"]) > #qzbar{display:none}
 .nc-seg button[aria-checked="true"]{border-color:#0A84FF;color:#0A84FF}
 @media (max-width:720px){ .cp-r .cp-v{font-size:17px} .cp-acts{margin-left:0} }
 .cp-acts .lnk{color:#fff}.cp-acts .lnk.danger{color:#FF453A}
+body[data-ctx="company"] .showex{display:none}
+.rt-quick{cursor:default}
+.rt-quick:hover b{color:inherit}
+.nc-other{margin-top:8px}.nc-other[hidden]{display:none}
+/* Scorecard: name only; tap it for a short reminder */
+.scn-btn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;font-weight:600;color:#fff}
+.scn-btn:hover{color:#0A84FF}
+.scn-i{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;border:1px solid #3a3a3c;font-size:11px;font-style:italic;font-weight:600;color:#fff}
+.scx-p{font-size:16px;line-height:1.45;color:#fff}
+.scx-q{margin-top:14px;font-size:15px;line-height:1.4;color:#fff}
+.scx-q span{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px;color:#0A84FF}
+.scx-ends{display:grid;gap:8px;margin-top:16px}
+.scx-ends div{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:#1d1d1f;font-size:15px;line-height:1.35;color:#fff}
+.scx-ends b{flex:none;display:inline-grid;place-items:center;width:26px;height:26px;border-radius:8px;background:#2c2c2e;font-size:14px}
+.scx-more{margin-top:14px;font-size:13px;color:#fff;opacity:.7}
