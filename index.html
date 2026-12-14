@@ -224,44 +224,169 @@
   <!-- ═══ REFERENCE ═══ -->
   <section class="panel" id="p-notes">
     <div class="hero">
-      <div class="kicker"><span class="dotb"></span>Reference</div>
-      <h1 class="big">Notes &amp; sources</h1>
-      <p class="lede">What&rsquo;s grounded in published figures, what&rsquo;s a modeling convention, and what to check before relying on any of it.</p>
+      <div class="kicker"><span class="dotb"></span>About</div>
+      <h1 class="big">About, sources &amp; terms</h1>
+      <p class="lede">Who made Deckard, where its ideas come from, and the fine print. Please read the disclaimer and terms before you rely on anything here.</p>
     </div>
-    <div class="sectitle">Where the numbers come from</div>
+
+    <div class="sectitle" id="ab-credits">Credits</div>
     <div class="prose">
-      <h3 style="margin-top:0">SBA 7(a) terms</h3>
-      <p>Maximum loan $5,000,000. Business-acquisition and goodwill loans amortize over a maximum of <b>10 years</b>, with no SBA prepayment penalty at that maturity. Variable rates cap at Prime + 3.00% for loans over $350,000 &mdash; with the Wall Street Journal Prime Rate at <b>6.75%</b> (its level since December 2025; this page does not update, so check it) that is a 9.75% ceiling, and acquisition paper typically prices at Prime + 2.50&ndash;3.00%. Minimum equity injection for a change of ownership is <b>10% of total project cost</b>; a seller note can count for at most half of that, and only if it sits on full standby &mdash; no principal and no interest paid &mdash; for the life of the SBA loan.</p>
-      <h3>Amortization</h3>
-      <p>Debt service runs on a true <b>monthly</b> schedule, rolled up annually, so each year&rsquo;s interest/principal split is exact. Approximating annual interest as opening balance &times; rate overstates it by roughly half a year of amortization; this model doesn&rsquo;t do that.</p>
-      <h3>Taxes</h3>
-      <p>Taxed on EBITDA &minus; D&amp;A &minus; interest, floored at zero. Interest is deductible; principal is not, which is exactly why a highly levered small business can look profitable and still be cash-poor. Most SBA acquisitions are asset purchases, which step up basis and amortize goodwill over 15 years under IRC &sect;197 &mdash; a real shield this model approximates through the D&amp;A input.</p>
-      <h3>The IRR solver</h3>
-      <p>Bracketed bisection over a 2,000-point scan of [&minus;100%, +1000%], not Newton&rsquo;s method. It finds every root the scan separates; roots closer together than about half a percentage point, and returns above +1000%, fall outside it, and the model says so rather than guessing. Where several roots exist it flags them &mdash; a spreadsheet&rsquo;s <code>IRR()</code> silently returns whichever sat nearest its guess. The classic two-root case [&minus;100, 230, &minus;132] correctly returns both 10% and 20%.</p>
-      <h3>Base rates worth remembering</h3>
-      <p>Stanford&rsquo;s search fund studies report a strong <i>aggregate</i> return for the asset class, but the distribution is brutal: a substantial share of completed acquisitions lose money outright, and many searches never close at all. Any model that assumes nothing goes wrong &mdash; including this one, unless you make it &mdash; is not a model of the asset class. Run a downside case where growth is negative and the exit multiple compresses.</p>
+      <p>Deckard was designed and built by Mic Rogers. It&rsquo;s a place to learn entrepreneurship through acquisition (ETA) and to size up real small businesses: score them, price them, and keep track of every one you look at.</p>
+      <h3>Course material: Professor Reid Tileston</h3>
+      <p>The core frameworks in Deckard come from Professor Reid Tileston&rsquo;s Entrepreneurship Through Acquisition course, including the <b>Industry Scorecard</b>, the <b>Double Diamond</b> scoring sheet and its Go Forward rule, the <b>ETA deal flow</b>, and the course reference material behind the lessons and terms. Full credit for those ideas belongs to Professor Tileston and the sources the course draws on.</p>
+      <p>Deckard is not an official course tool. Naming Professor Tileston gives credit for the course material; it does not mean Professor Tileston, or any school, reviewed, approved or endorses Deckard. Any mistakes in how the material is presented here are Deckard&rsquo;s, not the professor&rsquo;s.</p>
+      <p>Where anything in Deckard differs from the course, the course is right.</p>
     </div>
-    <div class="sectitle">On the frameworks</div>
+
+    <div class="sectitle" id="ab-sources">Sources</div>
     <div class="prose">
-      <p>&ldquo;Double Diamond&rdquo; names two different things. In design it is the UK Design Council&rsquo;s model of the innovation process &mdash; Discover, Define, Develop, Deliver &mdash; where each diamond diverges then converges. In acquisition entrepreneurship, practitioners use the same diverge/converge shape as a scorecard for rating targets.</p>
-      <p>The Double Diamond and the Industry Scorecard here follow the spreadsheets used in class: the same boxes, the same scales and the same formulas, including the Go Forward rule (Total at least 80%, Lowest at least 60%). The plain-language question and the low and high descriptions beside each box were written for this app to make scoring easier; they are a guide, not part of the original sheets.</p>
-      <p>The ownership ladder in the Operator Assessment follows the same logic: the distinction between an employee, an equity employee, an owner, and an owner-operator is a common framing in the literature, and the four capacities scored here were chosen because they are the ones an SBA personal guarantee puts to the test.</p>
+      <ul class="ab-list">
+        <li><b>Professor Reid Tileston, Entrepreneurship Through Acquisition</b>: Industry Scorecard and Double Diamond spreadsheets, the ETA deal-flow chart, and the course reference on terms and concepts.</li>
+        <li><b>Stanford Graduate School of Business, Search Fund Study</b>: base rates on search length, how many searches close, and returns across the asset class.</li>
+        <li><b>U.S. Small Business Administration, 7(a) loan program</b> (sba.gov): loan size, terms, rate caps and equity rules used in Price the deal.</li>
+        <li><b>BizBuySell Insight Report</b>: typical small-business sale prices and multiples.</li>
+        <li><b>UK Design Council, &ldquo;The Double Diamond&rdquo;</b>: origin of the diverge-then-converge shape the name refers to.</li>
+        <li><b>Learning research</b>: Dunlosky et al. (2013), &ldquo;Improving Students&rsquo; Learning With Effective Learning Techniques,&rdquo; <i>Psychological Science in the Public Interest</i>; Karpicke &amp; Roediger (2008), &ldquo;The Critical Importance of Retrieval for Learning,&rdquo; <i>Science</i>; Cepeda et al. (2008), &ldquo;Spacing Effects in Learning,&rdquo; <i>Psychological Science</i>; Kornell &amp; Bjork (2008), &ldquo;Learning Concepts and Categories,&rdquo; <i>Psychological Science</i>; Mayer (2009), <i>Multimedia Learning</i>; Wozniak, the SM-2 spaced-repetition algorithm (SuperMemo).</li>
+        <li><b>Discover industry list</b>: compiled by Mic Rogers. Grades, counts and descriptions are estimates and have not been independently verified.</li>
+      </ul>
+      <p class="tiny">Course materials remain the property of their authors and are used here with credit, for education. Other names and trademarks belong to their owners. If you own something used here and want it credited differently or removed, contact Mic Rogers at 469-993-6703.</p>
     </div>
-    <div class="sectitle">Limits &mdash; read before you rely on this</div>
-    <div class="prose"><ul style="color:var(--tx2);padding-left:20px;font-size:15.5px;line-height:1.62">
-      <li>No search costs, no owner salary during the hold, no transaction costs at exit.</li>
-      <li>No tax on the gain at sale &mdash; exit proceeds arrive untaxed, which flatters IRR by several points.</li>
-      <li>Fixed interest rate. Real SBA variable loans reset quarterly against Prime.</li>
-      <li>No working-capital peg true-up, no earnout, no real estate, no revolver.</li>
-      <li>No probability of impairment. The model cannot lose you money unless you tell it to.</li>
-      <li>Flat tax rate. Entity choice, state tax, and pass-through treatment all matter and none are here.</li>
-      <li>SBA rules change. The 50 10 series Standard Operating Procedure is revised regularly and the equity-injection and standby provisions move with it. Confirm current terms with a lender.</li>
-    </ul></div>
-    <div class="note bad" style="margin-top:20px"><b>Not investment, legal, or tax advice.</b> This is a teaching model. Before you sign anything, get a quality-of-earnings report, a transaction attorney, and a lender&rsquo;s term sheet.</div>
-    <div class="sectitle">Your data</div>
-    <div id="syncinfo"></div>
-    <div class="btnrow"><button class="btn danger sm" id="resetall">Clear everything on this device</button></div>
-    <p class="tiny" style="margin-top:28px">References: SBA 7(a) terms, conditions &amp; eligibility &middot; Stanford GSB Search Fund Study &middot; Design Council, The Double Diamond &middot; BizBuySell Insight Report.</p>
+
+    <div class="sectitle" id="ab-learn">How Learn works, and why</div>
+    <div class="prose ab-legal">
+      <p>Deckard&rsquo;s courses are built on what the course teaches and on how memory research says people actually learn. Every course is a short walkthrough followed by one quiz, and the quiz keeps coming back until the material sticks.</p>
+
+      <h3>What the courses teach</h3>
+      <p>The content follows Professor Tileston&rsquo;s Entrepreneurship Through Acquisition course: the ETA deal flow, the Industry Scorecard and the Double Diamond. The scoring tools use the same boxes, scales and formulas as the class spreadsheets, and the Double Diamond math matches the class example exactly. Each course walks through one idea at a time with a visual for every step, and every course has its own quiz that covers all of it.</p>
+
+      <h3>1. You practice remembering, not rereading</h3>
+      <p>Pulling an answer out of memory strengthens it far more than reading it again. This is called <b>retrieval practice</b>, and a review of ten common study methods rated it one of only two with high usefulness (Dunlosky et al., 2013). So Deckard checks what you know with questions instead of asking you to reread, and a topic only counts as learned once you recall it on a later day, not the day you read it. In one study, facts dropped after a single correct answer fell to about a third remembered a week later, while facts kept in practice held around 80% (Karpicke &amp; Roediger, 2008).</p>
+
+      <h3>2. Reviews are spaced out over time</h3>
+      <p>Spreading practice out beats cramming (Cepeda et al., 2008). Every question has its own schedule. Get it right and it comes back a day later, then about a week later, then at longer and longer gaps, up to six months. Answer quickly and the gap stretches further. Miss it and it comes back much sooner: the gap is cut in half (a new question returns the next day), so a slip doesn&rsquo;t wipe out all the progress you had made. This is <b>spaced repetition</b>, based on the SM-2 method behind tools like Anki, with fixes for its known weak spots.</p>
+
+      <h3>3. Wrong answers are where the learning happens</h3>
+      <p>Every wrong option is a mistake beginners really make, often borrowed from a similar idea, so you have to tell close ideas apart. After every answer, right or wrong, Deckard explains why. Getting things wrong and then seeing why is one of the most reliable ways to fix them in memory.</p>
+
+      <h3>4. Similar ideas are mixed together</h3>
+      <p>Quiz questions are shuffled across the whole course instead of grouped by topic. Mixing easily confused ideas, like the sixteen Scorecard checks, forces you to notice what makes each one different (Kornell &amp; Bjork, 2008).</p>
+
+      <h3>5. Words and pictures together</h3>
+      <p>Each course pairs short text with a 3D visual for every step. Learning from words and matching pictures together is easier to remember than words alone (Mayer, 2009).</p>
+
+      <h3>6. Your progress follows you</h3>
+      <p>When you&rsquo;re signed in, your course progress, quiz answers and review schedule are saved to your account and sync across your devices, so the schedule keeps working wherever you study.</p>
+
+      <p class="tiny">Deckard supports the course; it doesn&rsquo;t replace it. Where anything differs, the course is right.</p>
+    </div>
+
+    <div class="sectitle" id="ab-disclaimer">Disclaimer</div>
+    <div class="note bad ab-warn">
+      <b>For education only. Not financial, investment, legal, tax or accounting advice.</b>
+      <p>Deckard is a learning tool. Its scores, grades, Go Forward results, prices and returns come from simplified models and from numbers you type in. They are estimates, they can be wrong, and they are not a recommendation to buy, sell, finance or invest in any business.</p>
+      <p>Buying a business is risky, and you can lose money, including money you personally guarantee on a loan. Before you make a real decision, do your own due diligence and talk to qualified professionals: a lender, a transaction attorney, a CPA, and a quality-of-earnings provider. Using Deckard does not create an advisor, attorney or client relationship with anyone.</p>
+    </div>
+
+    <div class="sectitle" id="ab-terms">Terms of service</div>
+    <div class="prose ab-legal">
+      <p class="tiny">Effective December 14, 2026</p>
+      <p>These terms are an agreement between you and Mic Rogers (&ldquo;Deckard&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo;) for your use of the Deckard website and app (the &ldquo;Service&rdquo;). By creating an account or using the Service, you agree to these terms and to the Privacy policy below. If you don&rsquo;t agree, don&rsquo;t use the Service.</p>
+
+      <h3>1. Who can use Deckard</h3>
+      <p>You must be at least 13 years old. If you are under 18, you may use Deckard only with the permission of a parent or guardian. You must give accurate information when you sign up and use the Service only where it is legal for you to do so.</p>
+
+      <h3>2. Your account</h3>
+      <p>You are responsible for your account and for everything done with it. Keep your password private and tell us right away if you think someone else has used your account. We may suspend or close accounts that break these terms.</p>
+
+      <h3>3. Education only, no professional advice</h3>
+      <p>Deckard is an educational tool. Nothing in it is financial, investment, legal, tax, accounting, lending or valuation advice, and nothing in it is an offer or recommendation to buy, sell, finance or invest in any business. Scores, grades, Go Forward results, prices and returns are estimates from simplified models and from numbers you enter. They can be wrong. You alone decide what to do, and you should confirm every number and talk to qualified professionals before acting. Using Deckard does not create an advisor, broker, attorney or client relationship.</p>
+
+      <h3>4. Your content</h3>
+      <p>You own what you enter into Deckard, such as company names, notes, scores and numbers (&ldquo;Your Content&rdquo;). You give us a limited permission to store, copy and display Your Content only as needed to run the Service for you. You are responsible for Your Content and promise you have the right to enter it. Don&rsquo;t enter information you are bound to keep confidential, such as a seller&rsquo;s private financials under an NDA, or other people&rsquo;s personal or financial information.</p>
+
+      <h3>5. Acceptable use</h3>
+      <p>You agree not to:</p>
+      <ul class="ab-list">
+        <li>break the law or anyone else&rsquo;s rights while using the Service;</li>
+        <li>try to access other users&rsquo; accounts or data, or any part of the Service you aren&rsquo;t meant to reach;</li>
+        <li>probe, scan, overload, disrupt or attack the Service or its infrastructure;</li>
+        <li>copy, scrape, resell or redistribute the Service or its content in bulk, or use it to build a competing product;</li>
+        <li>reverse engineer the Service except where the law allows it;</li>
+        <li>upload viruses, malicious code, spam or unlawful, harassing or infringing material.</li>
+      </ul>
+
+      <h3>6. Our content and ownership</h3>
+      <p>Except for Your Content and material owned by others, the Service, including its design, code, graphics, lessons, quizzes, wording and the Deckard name and logo, belongs to Mic Rogers and is protected by copyright and other laws. You may use it for your own personal learning. Course frameworks and other third-party materials belong to their owners and are used with credit, for education.</p>
+
+      <h3>7. Feedback</h3>
+      <p>If you send ideas or suggestions, we may use them freely without owing you anything.</p>
+
+      <h3>8. Third-party services</h3>
+      <p>Deckard relies on services run by others, including Google (sign-in, database and hosting). Their own terms and privacy policies apply to them, and we aren&rsquo;t responsible for them. Links to outside sites are for convenience only.</p>
+
+      <h3>9. Changes and availability</h3>
+      <p>Deckard is a work in progress. We may add, change or remove features, or pause or shut down the Service at any time, with or without notice. We don&rsquo;t promise the Service will always be available or that your data will be kept forever, so keep your own copy of anything important.</p>
+
+      <h3>10. Disclaimer of warranties</h3>
+      <p class="ab-caps">The Service is provided &ldquo;as is&rdquo; and &ldquo;as available&rdquo;, without warranties of any kind, express or implied, including warranties of merchantability, fitness for a particular purpose, accuracy, non-infringement, and uninterrupted or error-free operation.</p>
+
+      <h3>11. Limitation of liability</h3>
+      <p class="ab-caps">To the fullest extent the law allows, Mic Rogers and anyone credited on this page will not be liable for any indirect, incidental, special, consequential or punitive damages, or for any lost profits, lost investments, lost data or business losses, arising from or related to the Service or any decision made using it, even if told such damages were possible. Our total liability for any claim related to the Service is limited to the greater of the amount you paid us to use it in the 12 months before the claim, or $50.</p>
+
+      <h3>12. Indemnity</h3>
+      <p>You agree to defend and hold harmless Mic Rogers from claims, losses and costs (including reasonable legal fees) that come from your misuse of the Service, Your Content, or your breaking these terms or the law.</p>
+
+      <h3>13. Ending your use</h3>
+      <p>You can stop using Deckard at any time and ask us to delete your account. We may suspend or end your access if you break these terms or to protect the Service or other users. Sections 3, 4, 6, and 10 to 15 continue after your use ends.</p>
+
+      <h3>14. Governing law and disputes</h3>
+      <p>These terms are governed by the laws of the State of Utah and of the United States, without regard to conflict-of-law rules. Any dispute will be handled in the state or federal courts located in Utah County, Utah, and you and we agree to those courts&rsquo; jurisdiction. Before filing a claim, please contact us so we can try to resolve it informally.</p>
+
+      <h3>15. General</h3>
+      <p>These terms and the Privacy policy are the whole agreement about the Service. If any part is found unenforceable, the rest still applies. Our not enforcing a part of these terms is not a waiver. You may not transfer your rights under these terms; we may transfer ours. We may update these terms by posting a new version here and changing the effective date. Using the Service after that means you accept the update.</p>
+    </div>
+
+    <div class="sectitle" id="ab-privacy">Privacy policy</div>
+    <div class="prose ab-legal">
+      <p class="tiny">Effective December 14, 2026</p>
+      <h3>What we collect</h3>
+      <ul class="ab-list">
+        <li><b>Account details.</b> If you sign in: your name, email address and profile photo from Google, or the email address you sign up with.</li>
+        <li><b>What you save.</b> Companies, scores, numbers, notes, starred industries, course progress, quiz answers and review schedules.</li>
+        <li><b>Basic technical data.</b> Our hosting and sign-in providers automatically log things like IP address, browser type and time of access to keep the Service running and secure.</li>
+      </ul>
+      <h3>How we use it</h3>
+      <p>Only to run Deckard for you: to sign you in, save your work and sync it across your devices, keep the Service secure, fix problems, and answer you when you contact us.</p>
+      <h3>What we don&rsquo;t do</h3>
+      <p>We don&rsquo;t sell or rent your personal information, we don&rsquo;t show ads, and we don&rsquo;t track you across other websites.</p>
+      <h3>Where it&rsquo;s stored and who sees it</h3>
+      <p>Your data is stored with Google Firebase (Google Cloud) in the United States. Passwords are handled by Firebase and are never visible to Deckard. Database rules allow only you to read your saved work through the app. The site owner can technically access the database and will do so only to keep the Service running, fix a problem you report, or when required by law. We may share information if the law requires it, or to protect the safety or rights of users or others.</p>
+      <h3>Cookies and browser storage</h3>
+      <p>Deckard stores your work in your browser&rsquo;s local storage so it loads fast and works offline, and Google sign-in uses its own cookies to keep you signed in. We don&rsquo;t use advertising or tracking cookies.</p>
+      <h3>How long we keep it</h3>
+      <p>We keep your data while your account exists. If you ask us to delete your account, we delete your saved data within 30 days, except where we must keep something by law. Work saved only in your browser stays until you clear it.</p>
+      <h3>Security</h3>
+      <p>Your connection to Deckard is encrypted, and access to the database is limited by account. No system is perfectly secure, so we can&rsquo;t guarantee it, and you use the Service at your own risk.</p>
+      <h3>Your choices and rights</h3>
+      <p>You can remove Deckard&rsquo;s data from this browser at any time by clearing your browser&rsquo;s site data. To see, correct, export or delete your account data, contact us using the details below. Depending on where you live, you may have additional privacy rights, and we will honor valid requests.</p>
+      <h3>Children</h3>
+      <p>Deckard is not for children under 13, and we don&rsquo;t knowingly collect their information. If you believe a child under 13 has given us information, contact us and we will delete it.</p>
+      <h3>Changes</h3>
+      <p>We may update this policy by posting a new version here and changing the effective date.</p>
+    </div>
+
+    <div class="sectitle" id="ab-copyright">Copyright &amp; takedown</div>
+    <div class="prose ab-legal">
+      <p>We respect the work of others. If you believe something on Deckard uses your copyrighted material without permission, or credits it wrongly, contact us with: what the work is, where it appears on Deckard, how to reach you, and a statement that you believe the use isn&rsquo;t authorized. We will review it promptly and remove or correct it where appropriate.</p>
+    </div>
+
+    <div class="sectitle" id="ab-contact">Contact &amp; support</div>
+    <div class="prose">
+      <p>Something broken, confusing or wrong? Want your data deleted, or a credit changed? Reach out:</p>
+      <p class="ab-phone"><b>Customer support:</b> <a href="tel:+14699936703">469-993-6703</a> <span>(call or text)</span></p>
+    </div>
+
+    <p class="tiny" style="margin-top:28px">&copy; 2026 Mic Rogers. Course frameworks &copy; their authors. Last updated December 14, 2026.</p>
   </section>
 
 </main>

@@ -275,6 +275,7 @@ function openAuth(mode, prefill = '') {
         '<p class="au-err" id="au-err" role="alert"></p>' +
         '<button class="btn au-go" id="au-go" type="submit">' + (up ? 'Create account' : 'Sign in') + '</button>' +
       '</form>' +
+      (up ? '<p class="au-legal">By creating an account you agree to the <button class="au-link" type="button" data-terms>Terms of service and Privacy policy</button>. Deckard is for education only, not financial advice.</p>' : '') +
       '<p class="au-switch">' + (up ? 'Already have an account? ' : 'New to Deckard? ') +
         '<button class="au-link" id="au-switch" type="button">' + (up ? 'Sign in' : 'Create an account') + '</button></p>' +
     '</div>',
@@ -383,6 +384,8 @@ function boot() {
   const leaving = () => { finalizePending(); saveLocal(); flushNow(); };
   window.addEventListener('pagehide', leaving);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') leaving(); });
+  document.addEventListener('click', (e) => { const a = e.target.closest && e.target.closest('[data-ab]'); if (a) { const el = document.getElementById(a.dataset.ab); if (el) el.scrollIntoView({ behavior: 'smooth' }); } });
+  document.addEventListener('click', (e) => { const t = e.target.closest && e.target.closest('[data-terms]'); if (t) { closeModal(); go('notes'); setTimeout(() => { const el = document.getElementById('ab-terms'); if (el) el.scrollIntoView(); }, 50); } });
   $('#acct').addEventListener('click', handleAccountClick);
   $('#signin').addEventListener('click', handleAccountClick);
   $('#signup').addEventListener('click', handleAccountClick);
@@ -422,7 +425,7 @@ function boot() {
   $('#sclear').addEventListener('click', () => { if (nCard()) ask('Clear these scores?', 'This removes all ' + nCard() + ' scorecard scores on ' + esc((activeCompany() || {}).name) + '.', 'Clear scores', clearS); });
   $('#ireset').addEventListener('click', () => ask('Reset the model?', 'This puts every assumption for ' + esc((activeCompany() || {}).name || 'this company') + ' back to the worked example.', 'Reset', () => { resetModel(); renderAll(); }));
   $$('#etype button').forEach((b) => b.addEventListener('click', () => { setEtype(b.dataset.t); renderAll(); }));
-  $('#resetall').addEventListener('click', () => {
+  $('#resetall')?.addEventListener('click', () => {
     openModal('Clear everything',
       '<p style="color:var(--tx2)">This removes every saved company, your assessment and your learning progress from this browser' +
       (state.sync === 'cloud' ? ' and from your account' : '') + '. It cannot be undone.</p>',
