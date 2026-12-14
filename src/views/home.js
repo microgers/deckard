@@ -3,6 +3,7 @@
  * someone who has never bought a business. It carries no account state: the
  * user's companies live on the Companies page and in the rail.
  */
+import { QS } from '../data/questions.js';
 import { art, journey } from '../art.js';
 import { $ } from '../ui.js';
 import { state, SEED_ID } from '../store.js';
@@ -15,6 +16,22 @@ const DOTS = ['A', 'B', 'C', 'C'].map((g, n) => '<i' + (n === 0 ? ' class="on"' 
 const CHART = '<svg viewBox="0 0 220 70" preserveAspectRatio="none" aria-hidden="true">' +
   '<path d="M4 60 L48 52 L92 44 L136 34 L180 22 L216 8" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>' +
   '<circle cx="216" cy="8" r="6" fill="currentColor"/></svg>';
+
+/** The Operator Assessment lives at the bottom of Home: a test about you, not a company. */
+function operatorSection() {
+  const n = Object.keys(state.assessment || {}).length, done = n >= QS.length;
+  const label = done ? 'See your result' : n ? 'Resume (' + n + ' of ' + QS.length + ')' : 'Start the test';
+  return '<section class="hm-op">' +
+    '<div class="hm-op-t">' +
+      '<div class="kicker">About you &middot; ' + QS.length + ' questions &middot; 3 minutes</div>' +
+      '<h2>The Operator Assessment</h2>' +
+      '<p>Are you ready to own and run a business? Answer ' + QS.length + ' quick statements and see where you stand.</p>' +
+      '<p class="hm-op-why">Why it matters: when you buy a small business, you become the operator. Banks expect it, and you personally guarantee the loan. Know your weak spots before you buy.</p>' +
+      '<button class="btn hm-cta" data-go="assess">' + label + '</button>' +
+    '</div>' +
+    '<div class="hm-op-art">' + art('operator') + '</div>' +
+  '</section>';
+}
 
 export function renderHome() {
   const box = $('#homeintro'); if (!box) return;
@@ -52,6 +69,8 @@ export function renderHome() {
         '<div class="hm-nums"><span><b>83%</b>Diamond</span><span><b>79%</b>Scorecard</span><span><b>28%</b>Return</span></div>' +
       '</div>' +
     '</section>' +
+
+    operatorSection() +
 
     '<p class="tiny hm-foot">Educational tool, not financial advice &middot; <button class="lnk" id="hmabout">About and sources</button></p>';
 
