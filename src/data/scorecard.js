@@ -44,7 +44,7 @@ export const SC = [
     ask: 'What could realistically make customers stop needing your service?',
     lo: 'Technology or regulation could replace it soon', hi: 'Hard to imagine customers not needing this',
     teach: 'Whether something could make the service unnecessary. A high score means the need is durable: pipes still clog and lawns still grow no matter what software does.' },
-  { k: 'earnings', q: 'How easily could you grow profit about 5% a year?', one: 'Growing profit would be a struggle', five: 'Growing profit would come easily', n: '5% Earnings Growth Prospects',
+  { k: 'earnings', q: 'How easily could you grow profit about 5% every year?', one: 'Growing profit would be a struggle', five: 'Growing profit would come easily', n: '5% Earnings Growth Prospects',
     ask: 'How easily could a new owner grow profits by 5% a year?',
     lo: 'No obvious way to grow', hi: 'Several clear, easy ways to grow',
     teach: 'Whether a new owner could realistically grow profit by about five percent a year. Look for simple levers the seller never pulled: raising prices, basic marketing, adding a service.' },
