@@ -2040,3 +2040,6 @@ body[data-ctx="company"] .ratetabs .rt-tabs{display:none}
 .ab-phone a{color:#2997ff;text-decoration:none;font-weight:600}
 .ab-phone span{font-size:14px;opacity:.8}
 .hm-foot a.lnk{color:inherit}
+.ab-legal h3{font-size:17px;margin:22px 0 6px}
+.ab-legal p{font-size:15.5px;line-height:1.6}
+.ab-caps{text-transform:uppercase;font-size:13.5px!important;letter-spacing:.01em}
