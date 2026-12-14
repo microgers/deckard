@@ -8,14 +8,11 @@ import { state, activeCompany, touchCompany, companyById } from '../store.js';
 import { stageProgress } from '../progress.js';
 import { openModal } from '../modal.js';
 
-/** The quick reminder behind each criterion's name: what it means, the question, a 1 and a 5. */
+/** Behind each criterion's name: the one question it asks, and what a 1 and a 5 look like. */
 function explain(c) {
-  var first = (c.teach || '').split(/(?<=\.)\s/)[0];
   openModal(c.n,
-    '<p class="scx-p">' + esc(first) + '</p>' +
-    ((c.ask || c.find) ? '<p class="scx-q"><span>' + (c.ask ? 'Ask the owner' : 'Find out yourself') + '</span>' + esc(c.ask || c.find) + '</p>' : '') +
-    '<div class="scx-ends"><div><b>1</b>' + esc(c.one || c.lo) + '</div><div><b>5</b>' + esc(c.five || c.hi) + '</div></div>' +
-    '<p class="scx-more">Want the full lesson? It\u2019s in Learn \u2192 The Industry Scorecard.</p>',
+    '<p class="scx-ask">' + esc(c.q || c.n) + '</p>' +
+    '<div class="scx-ends"><div><b>1</b>' + esc(c.one || c.lo) + '</div><div><b>5</b>' + esc(c.five || c.hi) + '</div></div>',
     '<button class="btn sm" data-close>Got it</button>');
 }
 
