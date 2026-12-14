@@ -72,7 +72,7 @@ export function renderHome() {
 
     operatorSection() +
 
-    '<p class="tiny hm-foot">Built by Mic Rogers &middot; Course material from Professor Reid Tileston &middot; For education only, not financial advice &middot; <button class="lnk" id="hmabout">About, sources &amp; terms</button></p>';
+    '<p class="tiny hm-foot">Built by Mic Rogers &middot; Course material from Professor Reid Tileston &middot; For education only, not financial advice &middot; <button class="lnk" id="hmabout">About, sources &amp; terms</button> &middot; Support: <a class="lnk" href="tel:+14699936703">469-993-6703</a></p>';
 
   Array.prototype.forEach.call(box.querySelectorAll('[data-go]'), (b) => { b.onclick = () => nav(b.dataset.go); });
   $('#hmadd').onclick = () => $('#newproj').click();

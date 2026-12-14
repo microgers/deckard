@@ -2036,3 +2036,7 @@ body[data-ctx="company"] .ratetabs .rt-tabs{display:none}
 .ab-warn p{margin:10px 0 0;font-size:15.5px;line-height:1.55;color:#fff}
 .au-legal{font-size:12.5px;line-height:1.45;color:#fff;opacity:.8;margin:12px 0 0;text-align:center}
 .hm-foot{line-height:1.7}
+.ab-phone{font-size:18px}
+.ab-phone a{color:#2997ff;text-decoration:none;font-weight:600}
+.ab-phone span{font-size:14px;opacity:.8}
+.hm-foot a.lnk{color:inherit}
