@@ -2014,3 +2014,10 @@ body[data-ctx="company"] .showex{display:none}
   .rt-tabs .rt-sep{display:none}
   .rt-tabs .rt-ph{grid-column:1 / -1;padding:6px 10px 0}
 }
+/* Double Diamond result: Total, Lowest, Go Forward, like the class sheet */
+.ddsum{display:grid;grid-template-columns:repeat(3,1fr);gap:0;padding:0}
+.ddsum>div{padding:18px 22px;display:flex;flex-direction:column;gap:4px}
+.ddsum>div+div{border-left:1px solid #1d1d1f}
+.ddsum span{font-size:13px;color:#fff}
+.ddsum b{font-size:28px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+@media (max-width:720px){ .ddsum{flex-direction:row} .ddsum>div{padding:14px 12px} .ddsum b{font-size:21px} }
