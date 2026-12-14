@@ -2078,3 +2078,4 @@ body[data-ctx="company"] .ratetabs .rt-tabs{display:none}
 .dr-joke{font-size:16px;line-height:1.45}
 .dr-stats{font-size:13px;margin-top:10px;opacity:.75}
 @media (prefers-reduced-motion:reduce){.dr-cam,.dr-tile,.dr-lm{transition:none}.dr-bob,.dr-hint,.dr-lm.pop{animation:none}}
+.dr-stage,.dr-stage *{touch-action:manipulation}

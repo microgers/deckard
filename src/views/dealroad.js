@@ -132,7 +132,14 @@ export function initDealRoad() {
 
   st = { i: -1, pos: [0, 0], moving: false, lastTap: 0, coffee: 0 };
   const stage = document.getElementById('drstage');
-  stage.addEventListener('click', step);
+  // Taps go straight to the walk: no double-tap zoom, no 300ms wait, no text selection.
+  let touched = 0;
+  let sx = 0, sy = 0, moved = false;
+  stage.addEventListener('touchstart', (e) => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; moved = false; }, { passive: true });
+  stage.addEventListener('touchmove', (e) => { const t = e.touches[0]; if (Math.abs(t.clientX - sx) > 10 || Math.abs(t.clientY - sy) > 10) moved = true; }, { passive: true });
+  stage.addEventListener('touchend', (e) => { if (moved) return; e.preventDefault(); touched = Date.now(); step(); }, { passive: false });
+  stage.addEventListener('dblclick', (e) => e.preventDefault());
+  stage.addEventListener('click', () => { if (Date.now() - touched > 600) step(); });
   stage.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') { e.preventDefault(); step(); } });
   place(PATH[0], true);
   st.i = 0;
