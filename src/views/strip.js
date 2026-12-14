@@ -37,7 +37,7 @@ export function renderStrips() {
   const mm = p ? projMetrics(p) : null;
   draw('#dstrip', sp ? sp.diamond.n : 0, 16, 'scored',
     mm && mm.dd
-      ? 'Total <b>' + (mm.dd.total * 100).toFixed(1) + '%</b> &middot; Lowest <b>' + (mm.dd.lowest * 100).toFixed(1) + '%</b> &middot; Go forward <b class="' + (mm.dd.go ? 'up' : 'down') + '">' + (mm.dd.go ? 'YES' : 'NO') + '</b>'
+      ? 'Total <b>' + (mm.dd.total * 100).toFixed(1) + '%</b> &middot; Go forward <b class="' + (mm.dd.go ? 'up' : 'down') + '">' + (mm.dd.go ? 'YES' : 'NO') + '</b>'
       : 'Go Forward appears at sixteen',
     '#dres', mm && mm.dd ? 'See result' : '');
   draw('#sstrip', sp ? sp.scorecard.n : 0, 16, 'scored',
