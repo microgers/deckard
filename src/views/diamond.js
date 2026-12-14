@@ -7,6 +7,7 @@ import { $, el, esc, keepInPlace } from '../ui.js';
 import { GROUPS, ROWS, CELLS, cellsOf, rowOf, scoreDiamond, GO_TOTAL, GO_LOWEST } from '../data/diamond.js';
 import { state, activeCompany, touchCompany, companyById } from '../store.js';
 import { stageProgress } from '../progress.js';
+import { openModal, closeModal } from '../modal.js';
 
 let nav = () => {};
 let notify = () => {};
@@ -71,11 +72,68 @@ function boxRow(cid, c, v) {
 
 function set(cid, k, v) {
   var c2 = companyById(cid); if (!c2) return;
-  keepInPlace('#ddboard [data-k="' + k + '"] .gchips', function () {
-    if (v == null) delete c2.g[k]; else c2.g[k] = v;
-    touchCompany(cid); renderDD(); scoreD();
-  });
+  if (v == null) delete c2.g[k]; else c2.g[k] = v;
+  touchCompany(cid); renderDD(); scoreD();
   onChange();
+}
+
+/* ── the scoring pop-up ───────────────────────────────────────────────── */
+var KEYS = [];
+ROWS.forEach(function (r) { GROUPS.forEach(function (g) { KEYS.push(g.k + '_' + r.k); }); });
+var cellBy = {}; CELLS.forEach(function (c) { cellBy[c.k] = c; });
+var openKey = null, openCid = null;
+
+function allFilled(g) { return KEYS.every(function (k) { return g[k] != null; }); }
+
+function openBox(cid, k) {
+  openKey = k; openCid = cid;
+  var c = cellBy[k], grp = GROUPS.find(function (x) { return x.k === c.g; }), row = rowOf(c.r);
+  openModal(grp.n + ' \u00b7 ' + row.n,
+    '<p class="ddx-q">' + esc(c.ask || c.q) + '</p>' +
+    '<div class="scx-ends"><div><b>0</b>' + esc(c.zero || c.lo) + '</div><div><b>10</b>' + esc(c.ten || c.hi) + '</div></div>' +
+    '<div class="ddx-pick" id="ddxpick"></div>' +
+    '<div class="ddx-half"><span>In between two numbers?</span><button type="button" class="ddx-hb" id="ddxhalf">+ &frac12;</button></div>',
+    '<button class="lnk" id="ddxclear">Clear</button><button class="btn sm" id="ddxnext">Next box</button>');
+  paintBox();
+  $('#ddxhalf').onclick = function () {
+    var p = companyById(openCid), v = p && p.g[openKey]; if (v == null || v >= 10) return;
+    set(openCid, openKey, v % 1 ? Math.floor(v) : v + 0.5); paintBox();
+  };
+  $('#ddxclear').onclick = function () { set(openCid, openKey, null); paintBox(); };
+  $('#ddxnext').onclick = function () {
+    var p = companyById(openCid); if (!p) return;
+    if (allFilled(p.g)) { closeModal(); finish(); return; }
+    var i = KEYS.indexOf(openKey);
+    var nk = KEYS.slice(i + 1).concat(KEYS.slice(0, i)).find(function (x) { return p.g[x] == null; });
+    if (nk) openBox(openCid, nk);
+  };
+}
+
+function paintBox() {
+  var w = $('#ddxpick'); if (!w) return;
+  var p = companyById(openCid), v = p ? p.g[openKey] : null;
+  var whole = v == null ? null : Math.floor(v), half = v != null && v % 1 !== 0;
+  w.innerHTML = '';
+  for (var n = 0; n <= 10; n++) {
+    var b = el('button', whole === n ? 'on' : null, String(n)); b.type = 'button';
+    b.setAttribute('aria-pressed', whole === n ? 'true' : 'false');
+    b.onclick = (function (nn) { return function () { set(openCid, openKey, nn); paintBox(); }; })(n);
+    w.appendChild(b);
+  }
+  var hb = $('#ddxhalf'); hb.classList.toggle('on', half); hb.disabled = v == null || v >= 10;
+  var nx = $('#ddxnext'), done = p && allFilled(p.g);
+  if (done !== nx.classList.contains('done')) { nx.classList.toggle('done', !!done); nx.textContent = done ? 'Done' : 'Next box'; }
+}
+
+/** Every box is in: flash the table, then bring the answer up. */
+function finish() {
+  var cells = document.querySelectorAll('#ddgrid td.c');
+  cells.forEach(function (td, i) { td.style.animationDelay = (i * 35) + 'ms'; td.classList.remove('flash'); void td.offsetWidth; td.classList.add('flash'); });
+  setTimeout(function () {
+    var r = $('#dres .ddgo2'); if (!r) return;
+    r.classList.remove('reveal'); void r.offsetWidth; r.classList.add('reveal');
+    r.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, cells.length * 35 + 250);
 }
 
 /**
@@ -84,68 +142,38 @@ function set(cid, k, v) {
  * half points. While a box has focus only the other cells and the totals are
  * redrawn, so typing and tabbing are never interrupted.
  */
+/**
+ * The class sheet, as a table: pillars across, the four questions down, then
+ * Score (/40), Percent and Grade. Tapping a box opens the scoring pop-up.
+ */
 function renderGrid() {
   var w = $('#ddgrid'); if (!w) return;
   var p = activeCompany();
-  if (!p) { w.innerHTML = ''; return; }
-  var res = scoreDiamond(p.g), focus = document.activeElement;
-  if (w.querySelector('table') && w.contains(focus)) {
-    w.querySelectorAll('input[data-k]').forEach(function (i) {
-      if (i !== focus) { var v = p.g[i.dataset.k]; i.value = v == null ? '' : fmt(v); }
-    });
-    w.querySelector('tfoot').innerHTML = gridFoot(res);
-    return;
-  }
-  w.innerHTML = '<div class="card ddgrid"><table><thead><tr><th></th>' +
+  if (!p) { w.innerHTML = '<div class="note"><b>No company selected.</b> Add one from Companies, then score it here.</div>'; return; }
+  var res = scoreDiamond(p.g), cid = p.id;
+  w.innerHTML = '<div class="ddt"><table><colgroup><col class="lab">' + GROUPS.map(function () { return '<col>'; }).join('') +
+    '</colgroup><thead><tr><th></th>' +
     GROUPS.map(function (g) { return '<th>' + esc(g.n) + '</th>'; }).join('') + '</tr></thead><tbody>' +
     ROWS.map(function (r) {
       return '<tr><th>' + esc(r.n) + '</th>' + GROUPS.map(function (g) {
         var k = g.k + '_' + r.k, v = p.g[k];
-        return '<td><input data-k="' + k + '" inputmode="decimal" autocomplete="off" placeholder="&ndash;" aria-label="' +
-          esc(g.n + ' ' + r.n + ', 0 to 10') + '" value="' + (v == null ? '' : fmt(v)) + '"></td>';
+        return '<td class="c' + (v == null ? ' e' : '') + '"><button type="button" data-k="' + k + '" aria-label="' +
+          esc(g.n + ' ' + r.n + (v == null ? ', not scored' : ', ' + fmt(v) + ' of 10')) + '">' + (v == null ? '+' : fmt(v)) + '</button></td>';
       }).join('') + '</tr>';
     }).join('') + '</tbody><tfoot>' + gridFoot(res) + '</tfoot></table></div>';
-  var cid = p.id;
-  w.querySelectorAll('input[data-k]').forEach(function (i) {
-    i.addEventListener('change', function () {
-      var t = i.value.trim(), v = null;
-      if (t !== '') {
-        v = Number(t.replace(',', '.'));
-        if (!isFinite(v)) { var o = (companyById(cid) || {}).g || {}; i.value = o[i.dataset.k] == null ? '' : fmt(o[i.dataset.k]); return; }
-        v = Math.max(0, Math.min(10, Math.round(v * 2) / 2));
-      }
-      i.value = v == null ? '' : fmt(v);
-      set(cid, i.dataset.k, v);
-    });
-    i.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); i.blur(); } });
-  });
+  w.querySelectorAll('button[data-k]').forEach(function (b) { b.onclick = function () { openBox(cid, b.dataset.k); }; });
 }
 
 function gridFoot(res) {
   var g = res.groups;
-  return '<tr class="gsum"><th>Score (/40)</th>' + g.map(function (x) { return '<td>' + (x.done ? fmt(x.sum) : '&ndash;') + '</td>'; }).join('') + '</tr>' +
+  return '<tr class="gsum"><th>Score /40</th>' + g.map(function (x) { return '<td>' + (x.done ? fmt(x.sum) : '&ndash;') + '</td>'; }).join('') + '</tr>' +
     '<tr><th>Percent</th>' + g.map(function (x) { return '<td>' + (x.done ? pc(x.pct, 1) : '&ndash;') + '</td>'; }).join('') + '</tr>' +
     '<tr class="ggrade"><th>Grade</th>' + g.map(function (x) { return '<td class="' + (x.done ? tone(x.grade) : '') + '">' + (x.done ? x.grade : '&ndash;') + '</td>'; }).join('') + '</tr>';
 }
 
 function renderDD() {
   renderGrid();
-  var w = $('#ddboard'); w.innerHTML = '';
-  var p = activeCompany(), cid = p && p.id;
-  if (!p) { w.innerHTML = '<div class="note"><b>No company selected.</b> Add one from Companies, then score it here.</div>'; return; }
-  var res = scoreDiamond(p.g);
-  GROUPS.forEach(function (g, i) {
-    var gr = res.groups[i];
-    var box = el('div', 'critwrap gwrap');
-    box.appendChild(el('div', 'crithead',
-      '<span class="dm"></span><b>' + esc(g.n) + '</b>' +
-      '<span class="tiny" style="flex:1 1 100%;order:9">' + esc(g.d) + '</span>' +
-      '<span class="sc ' + (gr.done ? tone(gr.grade) : '') + '">' +
-        (gr.done ? fmt(gr.sum) + '<small>/40 &middot; ' + pc(gr.pct, 1) + ' &middot; ' + gr.grade + '</small>'
-                 : gr.scored + '<small>/4 scored</small>') + '</span>'));
-    cellsOf(g.k).forEach(function (c) { box.appendChild(boxRow(cid, c, p.g[c.k])); });
-    w.appendChild(box);
-  });
+  var w = $('#ddboard'); if (w) w.innerHTML = '';
 }
 
 /** The result card, shared with the report. `res` must be complete. */
@@ -171,26 +199,12 @@ export function ddResultHtml(res, name) {
 
 function scoreD() {
   var out = $('#dres'), p = activeCompany();
+  if (!out) return;
   if (!p) { out.innerHTML = ''; return; }
   var res = scoreDiamond(p.g);
-  if (!res.complete) {
-    out.innerHTML = '<div class="note"><b>' + (res.of - res.n) + ' of 16 boxes still unscored.</b> ' +
-      'Go Forward appears when all sixteen are in. Each pillar gets its grade as soon as its four boxes are scored.</div>';
-    return;
-  }
-  // The weakest boxes, so a NO (or a narrow YES) says where to look.
-  var low = [];
-  GROUPS.forEach(function (g) { cellsOf(g.k).forEach(function (c) { if (p.g[c.k] <= 6) low.push({ c: c, g: g, v: p.g[c.k] }); }); });
-  low.sort(function (a, b) { return a.v - b.v; });
-  var lowHtml = low.length
-    ? '<div class="sectitle">Lowest boxes</div><div class="gauges">' + low.slice(0, 4).map(function (x) {
-        return '<div class="gauge"><div class="gh"><span class="gn">' + esc(x.g.n) + ' &middot; ' + esc(rowOf(x.c.r).n) + '</span>' +
-          '<span class="gv">' + fmt(x.v) + ' / 10</span></div>' +
-          '<div class="track"><div class="tf" style="width:' + (x.v * 10) + '%;background:' + (x.v <= 3 ? 'var(--down)' : 'var(--warn)') + '"></div></div>' +
-          '<div class="gd">' + esc(x.c.q) + '</div></div>';
-      }).join('') + '</div>'
-    : '';
-  out.innerHTML = ddResultHtml(res, p.name) + lowHtml;
+  out.innerHTML = res.complete
+    ? '<div class="ddgo2"><b class="' + (res.go ? 'up' : 'down') + '">Go Forward: ' + (res.go ? 'YES' : 'NO') + '</b><span>Total ' + pc(res.total, 1) + '</span></div>'
+    : '<div class="ddgo2"><b>' + res.n + ' of 16</b><span>Go Forward appears when every box is scored.</span></div>';
 }
 
 export { renderDD, scoreD, ROWS };

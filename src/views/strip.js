@@ -84,7 +84,8 @@ export function renderRateTabs() {
   const quick = state.prefs.ctx === 'rate';
   const h = (quick
       ? '<div class="rt-co rt-quick"><span>Quick rating &middot; not saved</span><b>Rate anything, fast</b></div>'
-      : '<button class="rt-co" data-rtgo="hub" title="Back to this company"><span>&lsaquo; Company</span><b>' + (p ? esc(p.name) : 'No company selected') + '</b></button>') +
+      : '<button class="rt-back" data-rtgo="hub" type="button"><svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><path d="M8.5 1.5 2 8l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+        '<span>Back to <b>' + (p ? esc(p.name) : 'Companies') + '</b></span></button>') +
     '<div class="rt-tabs" role="tablist">' +
       '<span class="rt-ph">1 &middot; Screen</span>' + tabs.slice(0, 2).map(btn).join('') +
       '<span class="rt-sep" aria-hidden="true"></span>' +

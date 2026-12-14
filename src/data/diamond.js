@@ -108,6 +108,29 @@ export const CELLS = [
     'A second supplier is already approved and receives ten percent of orders so the account stays active.')
 ];
 
+/* The scoring pop-up on the Double Diamond page: one plain "how" question per
+   box, and what a 0 and a 10 look like. Deckard's wording, kept simple; the
+   course keeps its own q / lo / hi above. */
+const ASK = {
+  cust_conc: ['How spread out is revenue across customers?', 'Losing one customer would sink the business', 'Losing any one customer would barely be noticed'],
+  cust_sust: ['How likely are customers to keep buying year after year?', 'Every sale has to be won again', 'Customers keep coming back on their own'],
+  cust_power: ['How much say do customers have over your prices?', 'Customers set the price', 'You set the price'],
+  cust_planz: ['How well could you recover if your biggest customers left?', 'The business would not survive', 'You could replace them quickly'],
+  comp_conc: ['How spread out is the competition?', 'One or two giants control the market', 'Many small rivals, none of them dominant'],
+  comp_sust: ['How well can the business hold its edge over competitors?', 'Anyone could copy it next month', 'Rivals would need years to catch up'],
+  comp_power: ['How much pressure do competitors put on the business?', 'Rivals set the terms', 'Rivals barely affect it'],
+  comp_planz: ['How well could you respond if a strong competitor moved in?', 'You would have no answer', 'You have a clear plan to hold your ground'],
+  team_conc: ['How spread out is the know-how across the team?', 'It all lives in one person', 'It is shared across the whole team'],
+  team_sust: ['How likely is the team to stay after the sale?', 'Key people plan to leave', 'The team plans to stay'],
+  team_power: ['How much leverage does any one employee have?', 'One person could hold the business hostage', 'No one person could'],
+  team_planz: ['How well could you cover if a key person left?', 'Work would stop', 'Someone could step in right away'],
+  supp_conc: ['How spread out are the suppliers?', 'One supplier provides everything', 'Many suppliers to choose from'],
+  supp_sust: ['How reliable will the suppliers be over the long run?', 'Supply could dry up', 'Supply will stay steady for years'],
+  supp_power: ['How much say do suppliers have over your costs?', 'Suppliers set your costs', 'You negotiate your costs'],
+  supp_planz: ['How well could you recover if a key supplier failed?', 'The business would stop', 'You could switch with barely a pause'],
+};
+CELLS.forEach((c) => { const a = ASK[c.k]; if (a) { c.ask = a[0]; c.zero = a[1]; c.ten = a[2]; } });
+
 export const CELL_KEYS = CELLS.map((c) => c.k);
 export const cellsOf = (g) => CELLS.filter((c) => c.g === g);
 export const groupOf = (k) => GROUPS.find((g) => g.k === k);
