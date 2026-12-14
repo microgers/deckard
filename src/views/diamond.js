@@ -205,7 +205,6 @@ function scoreD() {
   out.innerHTML = res.complete
     ? '<div class="ddgo2 ddsum">' +
         '<div><span>Total</span><b>' + pc(res.total, 2) + '</b></div>' +
-        '<div><span>Lowest</span><b>' + pc(res.lowest, 2) + '</b></div>' +
         '<div><span>Go Forward</span><b class="' + (res.go ? 'up' : 'down') + '">' + (res.go ? 'YES' : 'NO') + '</b></div>' +
       '</div>'
     : '<div class="ddgo2"><b>' + res.n + ' of 16</b><span>Go Forward appears when every box is scored.</span></div>';
