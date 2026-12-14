@@ -2044,3 +2044,37 @@ body[data-ctx="company"] .ratetabs .rt-tabs{display:none}
 .ab-legal p{font-size:15.5px;line-height:1.6}
 .ab-caps{text-transform:uppercase;font-size:13.5px!important;letter-spacing:.01em}
 #p-notes .prose h3{font-size:17px;margin:22px 0 6px}
+
+/* ═══ The deal road (bottom of About) ═══ */
+.dr-wrap{margin:64px 0 24px;padding-top:40px;border-top:1px solid #1d1d1f}
+.dr-kick{font-size:13px;letter-spacing:.12em;text-transform:uppercase;font-weight:600}
+.dr-h{font-size:34px;font-weight:700;letter-spacing:-.02em;margin:6px 0 6px}
+.dr-sub{font-size:16px;line-height:1.5;margin:0 0 18px;max-width:60ch}
+.dr-stage{position:relative;border-radius:22px;background:radial-gradient(120% 90% at 50% 110%,#11131a 0%,#000 70%);border:1px solid #1d1d1f;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;outline:none}
+.dr-stage:focus-visible{box-shadow:0 0 0 2px #0071e3}
+.dr-svg{display:block;width:100%;height:auto;aspect-ratio:720/400}
+.dr-cam{transition:transform .55s cubic-bezier(.3,.7,.3,1)}
+.dr-tile{filter:saturate(.15) brightness(.45);transition:filter .4s}
+.dr-tile.on{filter:none}
+.dr-lm{opacity:.18;transition:opacity .4s}
+.dr-lm.on{opacity:1}
+.dr-lm.pop{animation:drpop .55s cubic-bezier(.3,1.6,.5,1)}
+@keyframes drpop{0%{transform:scale(.2) translateY(20px)}100%{transform:scale(1)}}
+.dr-bob{animation:drbob 1.6s ease-in-out infinite}
+@keyframes drbob{50%{transform:translateY(-3px)}}
+.dr-hint{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);font-size:14px;padding:8px 14px;border-radius:99px;background:rgba(28,28,30,.6);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);animation:drpulse 1.8s ease-in-out infinite;pointer-events:none}
+.dr-hint[hidden]{display:none}
+@keyframes drpulse{50%{opacity:.55}}
+.dr-bubble{position:absolute;left:50%;top:16px;transform:translateX(-50%);max-width:86%;text-align:center;font-size:15px;font-weight:600;color:#000;background:#fff;padding:10px 16px;border-radius:16px;pointer-events:none}
+.dr-bubble[hidden]{display:none}
+.dr-bubble.in{animation:drbub .35s cubic-bezier(.3,1.5,.5,1)}
+@keyframes drbub{from{transform:translateX(-50%) scale(.6);opacity:0}}
+.dr-confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.dr-confetti i{position:absolute;top:-12px;width:8px;height:12px;border-radius:2px;animation:drfall 2s cubic-bezier(.25,.6,.5,1) forwards}
+@keyframes drfall{to{transform:translateY(460px) rotate(var(--r));opacity:.2}}
+.dr-cap{padding:16px 4px 0;min-height:120px}
+.dr-step{font-size:13px;letter-spacing:.08em;text-transform:uppercase;font-weight:600}
+.dr-title{font-size:22px;font-weight:700;margin:4px 0 4px}
+.dr-joke{font-size:16px;line-height:1.45}
+.dr-stats{font-size:13px;margin-top:10px;opacity:.75}
+@media (prefers-reduced-motion:reduce){.dr-cam,.dr-tile,.dr-lm{transition:none}.dr-bob,.dr-hint,.dr-lm.pop{animation:none}}
