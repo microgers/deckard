@@ -103,7 +103,7 @@ export function renderHub() {
     sc.n / sc.of, sc.done ? Math.round(mm.sc.pct * 100) + '%' : sc.n ? sc.n + '/16' : '', sc.done ? 'Score' : 'In progress', sc.done ? 'up' : '',
     btnFor(sc, sc.done), nextId === 'sc');
   h += row('hubdd', 'Double Diamond',
-    dd.done ? 'Total ' + (mm.dd.total * 100).toFixed(1) + '% &middot; Lowest ' + (mm.dd.lowest * 100).toFixed(0) + '%' : dd.n ? dd.n + ' of 16 scored' : '16 boxes, 0 to 10',
+    dd.done ? 'Total ' + (mm.dd.total * 100).toFixed(1) + '%' : dd.n ? dd.n + ' of 16 scored' : '16 boxes, 0 to 10',
     dd.n / dd.of, dd.done ? (mm.dd.go ? 'YES' : 'NO') : dd.n ? dd.n + '/16' : '', dd.done ? 'Go Forward' : 'In progress', dd.done ? (mm.dd.go ? 'up' : 'dn') : '',
     btnFor(dd, dd.done), nextId === 'dd');
   h += '</div>';
