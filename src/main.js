@@ -4,6 +4,7 @@ import { $, $$, esc, markScrollers } from './ui.js';
 import { state, loadLocal, saveLocal, connectCloud, disconnectCloud, activeCompany, ensureCompany, clearLearning, clearCompanies, queueProfilePush, flushNow } from './store.js';
 import { isConfigured, signInWithGoogle, signOutUser, watchAuth, prepareSignIn, emailSignIn, emailSignUp, sendPasswordReset } from './firebase.js';
 import { initModal, openModal, closeModal } from './modal.js';
+import { initDealRoad } from './views/dealroad.js';
 import { DG_CLASS } from './data/diamond.js';
 import { SC_SAMPLE } from './data/scorecard.js';
 import { SAMPLE } from './data/questions.js';
@@ -425,6 +426,7 @@ function boot() {
   $('#sclear').addEventListener('click', () => { if (nCard()) ask('Clear these scores?', 'This removes all ' + nCard() + ' scorecard scores on ' + esc((activeCompany() || {}).name) + '.', 'Clear scores', clearS); });
   $('#ireset').addEventListener('click', () => ask('Reset the model?', 'This puts every assumption for ' + esc((activeCompany() || {}).name || 'this company') + ' back to the worked example.', 'Reset', () => { resetModel(); renderAll(); }));
   $$('#etype button').forEach((b) => b.addEventListener('click', () => { setEtype(b.dataset.t); renderAll(); }));
+  initDealRoad();
   $('#resetall')?.addEventListener('click', () => {
     openModal('Clear everything',
       '<p style="color:var(--tx2)">This removes every saved company, your assessment and your learning progress from this browser' +
