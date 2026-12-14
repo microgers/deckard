@@ -437,7 +437,7 @@ function boot() {
 
   renderAll();
   renderAccount();
-  try { history.replaceState({ panel: state.prefs.panel || 'home' }, ''); } catch (e) { /* sandboxed frame */ }
+  try { history.replaceState({ panel: state.prefs.panel || 'home', ctx: state.prefs.ctx }, ''); } catch (e) { /* sandboxed frame */ }
   // Signed in last time: hide the signed-out pills and profile until Firebase
   // answers, so a reload does not flash the signed-out page first.
   const AUTH_HINT = 'deckard:signedin';
@@ -445,7 +445,7 @@ function boot() {
   try { hinted = isConfigured && localStorage.getItem(AUTH_HINT) === '1'; } catch (e) { /* storage blocked */ }
   const authSettled = () => document.body.classList.remove('authwait');
   if (hinted) { document.body.classList.add('authwait'); setTimeout(authSettled, 4000); }
-  go(state.prefs.panel || 'home');
+  go(state.prefs.panel || 'home', { keepCtx: true });
 
   // Auth is optional and always late. The app is fully usable before it answers.
   watchAuth(async (user) => {
