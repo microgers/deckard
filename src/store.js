@@ -22,6 +22,7 @@ export const state = {
   assessment: {},          // { questionIndex: 1..5 }
   companies: {},           // { id: {id,name,d,i,created,updated} }
   active: null,
+  scratch: null,            // the Rate tab's own unsaved sheet; never in companies, never synced
   srs: {},                 // { itemId: card }
   reviewLog: [],           // append-only, kept for a later scheduler upgrade
   prefs: { theme: 'system', panel: 'home' },
@@ -37,7 +38,7 @@ function readLocal() { try { return JSON.parse(localStorage.getItem(KEY)); } cat
 export function saveLocal() {
   try {
     localStorage.setItem(KEY, JSON.stringify({
-      assessment: state.assessment, companies: state.companies, active: state.active,
+      assessment: state.assessment, companies: state.companies, active: state.active, scratch: state.scratch,
       srs: state.srs, reviewLog: state.reviewLog.slice(-500), prefs: state.prefs
     }));
   } catch { /* private mode — memory only */ }
@@ -216,18 +217,32 @@ export function dedupeIdentical() {
   });
   return removed;
 }
-export function activeCompany() { return state.companies[state.active] || null; }
+/* The Rate tab is quick use: it works on its own blank sheet (state.scratch), not
+   on a saved company. prefs.ctx says which one the tool panels are showing:
+   'rate' (the scratch sheet) or 'company' (state.active). */
+export const SCRATCH_ID = '__rate';
+export function scratchCompany() {
+  if (!state.scratch) {
+    state.scratch = { id: SCRATCH_ID, name: 'Quick rating', d: {}, g: {}, s: {}, i: { ...DEF }, created: Date.now(), updated: Date.now() };
+  }
+  return normalizeCompany(state.scratch);
+}
+export function inRate() { return state.prefs.ctx === 'rate'; }
+export function companyById(id) { return id === SCRATCH_ID ? scratchCompany() : state.companies[id]; }
+export function activeCompany() { return inRate() ? scratchCompany() : (state.companies[state.active] || null); }
 let seedFill = null;
 /** The example's scores, registered at boot so every ingress can apply them. */
 export function setSeed(seed) { seedFill = seed; }
 export function ensureCompany(seed) {
+  if (inRate()) return scratchCompany();
   if (Object.keys(state.companies).length) {
     if (!state.companies[state.active]) state.active = Object.keys(state.companies)[0];
     return normalizeCompany(activeCompany());
   }
   return newCompany('Cascade Septic & Drain', { id: SEED_ID });
 }
-export function touchCompany(id = state.active) {
+export function touchCompany(id = (activeCompany() || {}).id) {
+  if (id === SCRATCH_ID) { if (state.scratch) state.scratch.updated = Date.now(); saveLocal(); return; }
   const c = state.companies[id];
   if (c) c.updated = Date.now();
   saveLocal(); queuePush([id]);
@@ -474,7 +489,7 @@ export function loadLocal(seed) {
   const l = readLocal();
   if (!l) migrateOld();
   if (l) Object.assign(state, {
-    assessment: l.assessment || {}, companies: l.companies || {}, active: l.active || null,
+    assessment: l.assessment || {}, companies: l.companies || {}, active: l.active || null, scratch: l.scratch || null,
     srs: l.srs || {}, reviewLog: l.reviewLog || [], prefs: { ...state.prefs, ...(l.prefs || {}) }
   });
   // Every company that enters state gets a prog, including ones saved by a

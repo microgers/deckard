@@ -4,15 +4,24 @@
  */
 import { $, el, esc, keepInPlace } from '../ui.js';
 import { SC, scoreCard } from '../data/scorecard.js';
-import { state, activeCompany, touchCompany } from '../store.js';
+import { state, activeCompany, touchCompany, companyById } from '../store.js';
 import { stageProgress } from '../progress.js';
+import { openModal } from '../modal.js';
+
+/** Behind each criterion's name: the one question it asks, and what a 1 and a 5 look like. */
+function explain(c) {
+  openModal(c.n,
+    '<p class="scx-ask">' + esc(c.q || c.n) + '</p>' +
+    '<div class="scx-ends"><div><b>1</b>' + esc(c.one || c.lo) + '</div><div><b>5</b>' + esc(c.five || c.hi) + '</div></div>',
+    '<button class="btn sm" data-close>Got it</button>');
+}
 
 let nav = () => {};
 let notify = () => {};
 export function initScorecard(opts = {}) { notify = opts.onChange || notify; nav = opts.nav || nav; }
 
 function set(cid, k, v) {
-  var c2 = state.companies[cid]; if (!c2) return;
+  var c2 = companyById(cid); if (!c2) return;
   keepInPlace('#scboard [data-k="' + k + '"] .schips', function () {
     c2.s[k] = v; touchCompany(cid); renderSC();
   });
@@ -42,10 +51,11 @@ export function renderSC() {
   SC.forEach(function (c) {
     var v = p.s[c.k];
     var row = el('div', 'scrow'); row.dataset.k = c.k;
-    var how = c.ask ? ['Ask the owner', c.ask] : ['Find out yourself', c.find];
-    row.appendChild(el('div', 'scq',
-      '<div class="scn">' + esc(c.n) + '</div>' +
-      '<div class="scask"><span class="sctag' + (c.ask ? '' : ' self') + '">' + how[0] + '</span>' + esc(how[1]) + '</div>'));
+    var q = el('div', 'scq');
+    var nb = el('button', 'scn scn-btn', esc(c.n) + '<span class="scn-i" aria-hidden="true">i</span>'); nb.type = 'button';
+    nb.setAttribute('aria-label', 'What ' + c.n + ' means');
+    nb.onclick = function () { explain(c); };
+    q.appendChild(nb); row.appendChild(q);
     var pick = el('div', 'scpick');
     var chips = el('div', 'schips');
     for (var n = 1; n <= 5; n++) {
@@ -56,7 +66,6 @@ export function renderSC() {
       chips.appendChild(b);
     }
     pick.appendChild(chips);
-    pick.appendChild(el('div', 'gends', '<span>1 &middot; ' + esc(c.lo) + '</span><span>5 &middot; ' + esc(c.hi) + '</span>'));
     row.appendChild(pick);
     box.appendChild(row);
   });

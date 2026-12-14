@@ -1878,3 +1878,80 @@ body:not([data-panel="learn"]) > #qzbar{display:none}
 #qzbar button,#flctl.fl-ctl button{transition:transform .22s cubic-bezier(.3,1.6,.5,1)}
 @media (hover:hover){ #qzbar button:hover:not(:disabled),#flctl.fl-ctl button:hover:not(:disabled){transform:scale(1.08)} }
 #qzbar #qzback:disabled{opacity:1}
+
+/* ═══ Companies: list, company page, add sheet ═══ */
+.mainnav .deskonly{display:flex}
+@media (max-width:720px){ .mainnav .deskonly{display:none} }
+.cl-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:8px 0 22px}
+.cl-head h1{margin:0}
+.cl-list{border-top:1px solid #2c2c2e}
+.cl-row{display:flex;align-items:center;gap:16px;border-bottom:1px solid #1d1d1f}
+.cl-main{all:unset;cursor:pointer;flex:1;min-width:0;padding:18px 4px;display:block}
+.cl-main b{display:block;font-size:18px;font-weight:600;color:#fff}
+.cl-main b em{font-style:normal;font-size:12px;font-weight:500;margin-left:8px;padding:2px 8px;border-radius:99px;background:#1d1d1f}
+.cl-main small{display:block;font-size:14px;color:#fff;margin-top:3px}
+.cl-main:hover b{color:#0A84FF}
+.cp-bar{display:block;height:4px;border-radius:2px;background:#2c2c2e;margin-top:10px;overflow:hidden;max-width:280px}
+.cp-bar i{display:block;height:100%;background:#fff;border-radius:2px}
+.cp-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.cp-acts{margin-left:auto;display:flex;gap:14px}
+.cp-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.cp-meta span{background:#1d1d1f;border-radius:99px;padding:6px 12px;font-size:14px;color:#fff}
+.cp-status{display:inline-flex;align-items:center;gap:8px;margin-top:16px;font-size:15px;color:#fff}
+.cp-status i{width:8px;height:8px;border-radius:50%;background:#fff}
+.cp-status i.up{background:#30D158}.cp-status i.dn{background:#FF453A}
+.cp-phase{margin-top:42px}
+.cp-ph{display:flex;align-items:baseline;gap:12px;padding-bottom:12px;border-bottom:1px solid #2c2c2e}
+.cp-ph span{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#fff}
+.cp-ph b{font-size:24px;font-weight:700;letter-spacing:-.02em}
+.cp-ph em{margin-left:auto;font-style:normal;font-size:14px;color:#fff}
+.cp-row{display:flex;align-items:center;gap:16px;padding:18px 4px;border-bottom:1px solid #1d1d1f}
+.cp-row.dim{opacity:.55}
+.cp-t{flex:1;min-width:0}
+.cp-t b{display:block;font-size:18px;font-weight:600}
+.cp-t small{display:block;font-size:14px;color:#fff;margin-top:3px}
+.cp-r{display:flex;align-items:center;gap:16px}
+.cp-v{text-align:right;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;color:#fff}
+.cp-v small{display:block;font-size:12px;font-weight:400;margin-top:2px;color:#fff}
+.cp-v.up{color:#30D158}.cp-v.dn{color:#FF453A}
+.cp-hint{margin-top:14px;font-size:15px;color:#fff}
+.phasewarn{margin-top:14px;padding:14px 16px;border-radius:14px;background:rgba(255,69,58,.12);border:1px solid rgba(255,69,58,.35);font-size:15px;line-height:1.4;color:#fff}
+.rt-warn{flex-basis:100%;margin-top:0}
+.rt-ph{align-self:center;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#fff;padding:0 6px 0 10px;white-space:nowrap}
+.rt-sep{width:1px;align-self:stretch;background:#2c2c2e;margin:4px 4px}
+/* add-a-company sheet */
+.nc-sub{font-size:15px;color:#fff;margin:-4px 0 6px}
+.nc-l{display:block;font-size:13px;font-weight:600;margin:16px 0 7px;color:#fff}
+.nc-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.nc-chips button{all:unset;cursor:pointer;font-size:13px;padding:5px 10px;border-radius:99px;background:#2c2c2e;color:#fff}
+.nc-seg{display:flex;gap:6px}
+.nc-seg button{all:unset;cursor:pointer;flex:1;text-align:center;padding:10px;border-radius:12px;border:1px solid #3a3a3c;font-size:15px;color:#fff}
+.nc-seg button[aria-checked="true"]{border-color:#0A84FF;color:#0A84FF}
+@media (max-width:720px){ .cp-r .cp-v{font-size:17px} .cp-acts{margin-left:0} }
+.cp-acts .lnk{color:#fff}.cp-acts .lnk.danger{color:#FF453A}
+body[data-ctx="company"] .showex{display:none}
+.rt-quick{cursor:default}
+.rt-quick:hover b{color:inherit}
+.nc-other{margin-top:8px}.nc-other[hidden]{display:none}
+/* Scorecard: name only; tap it for a short reminder */
+.scn-btn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;font-weight:600;color:#fff}
+.scn-btn:hover{color:#0A84FF}
+.scn-i{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;border:1px solid #3a3a3c;font-size:11px;font-style:italic;font-weight:600;color:#fff}
+.scx-p{font-size:16px;line-height:1.45;color:#fff}
+.scx-q{margin-top:14px;font-size:15px;line-height:1.4;color:#fff}
+.scx-q span{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px;color:#0A84FF}
+.scx-ends{display:grid;gap:8px;margin-top:16px}
+.scx-ends div{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:#1d1d1f;font-size:15px;line-height:1.35;color:#fff}
+.scx-ends b{flex:none;display:inline-grid;place-items:center;width:26px;height:26px;border-radius:8px;background:#2c2c2e;font-size:14px}
+.scx-more{margin-top:14px;font-size:13px;color:#fff;opacity:.7}
+.scx-ask{font-size:22px;line-height:1.3;font-weight:600;letter-spacing:-.01em;color:#fff}
+/* Home: the Operator Assessment at the bottom */
+.hm-op{display:grid;grid-template-columns:1.3fr 1fr;gap:32px;align-items:center;margin-top:64px;padding:36px;border-radius:24px;background:#0b0b0c;border:1px solid #1d1d1f}
+.hm-op h2{font-size:34px;line-height:1.1;letter-spacing:-.02em;margin:8px 0 12px}
+.hm-op p{font-size:17px;line-height:1.45;color:#fff;margin:0 0 12px}
+.hm-op .hm-op-why{opacity:.8;font-size:15px}
+.hm-op .btn{margin-top:10px}
+.hm-op-art{max-width:300px;justify-self:center}
+@media (max-width:720px){ .hm-op{grid-template-columns:1fr;padding:24px;gap:18px} .hm-op h2{font-size:28px} .hm-op-art{order:-1;max-width:200px} }
+/* Rename / Duplicate / Delete sit at the bottom of the company page */
+#p-hub .cp-acts{margin:48px 0 8px;padding-top:20px;border-top:1px solid #1d1d1f;display:flex;gap:22px}

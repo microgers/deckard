@@ -5,7 +5,7 @@
  */
 import { $, el, esc, keepInPlace } from '../ui.js';
 import { GROUPS, ROWS, CELLS, cellsOf, rowOf, scoreDiamond, GO_TOTAL, GO_LOWEST } from '../data/diamond.js';
-import { state, activeCompany, touchCompany } from '../store.js';
+import { state, activeCompany, touchCompany, companyById } from '../store.js';
 import { stageProgress } from '../progress.js';
 
 let nav = () => {};
@@ -70,7 +70,7 @@ function boxRow(cid, c, v) {
 }
 
 function set(cid, k, v) {
-  var c2 = state.companies[cid]; if (!c2) return;
+  var c2 = companyById(cid); if (!c2) return;
   keepInPlace('#ddboard [data-k="' + k + '"] .gchips', function () {
     if (v == null) delete c2.g[k]; else c2.g[k] = v;
     touchCompany(cid); renderDD(); scoreD();
@@ -111,7 +111,7 @@ function renderGrid() {
       var t = i.value.trim(), v = null;
       if (t !== '') {
         v = Number(t.replace(',', '.'));
-        if (!isFinite(v)) { var o = (state.companies[cid] || {}).g || {}; i.value = o[i.dataset.k] == null ? '' : fmt(o[i.dataset.k]); return; }
+        if (!isFinite(v)) { var o = (companyById(cid) || {}).g || {}; i.value = o[i.dataset.k] == null ? '' : fmt(o[i.dataset.k]); return; }
         v = Math.max(0, Math.min(10, Math.round(v * 2) / 2));
       }
       i.value = v == null ? '' : fmt(v);

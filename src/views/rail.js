@@ -38,7 +38,7 @@ function stageLine(sp) {
   return 'Report ready';
 }
 
-const STAGE_NAME = { dd: 'the Double Diamond', irr: 'the deal model', report: 'the report' };
+const STAGE_NAME = { sc: 'the Industry Scorecard', dd: 'the Double Diamond', irr: 'the deal model', report: 'the report' };
 
 /* Both buttons in a row select the company identically, so which one you press
    can never leave the app in two different states. */
@@ -101,12 +101,33 @@ export function renderProjects() {
 }
 
 function promptNew() {
-  openModal('New company',
-    '<label style="font-size:13px;font-weight:600;display:block;margin-bottom:7px">Company name</label>' +
-    '<input class="txt" id="newval" placeholder="e.g. Cascade Septic &amp; Drain" maxlength="60">' +
-    '<p class="tiny" style="margin-top:12px">A company holds its own Diamond scores and deal model. Your Operator assessment and your learning progress are shared across all of them.</p>',
+  openModal('Add a company',
+    '<p class="nc-sub">It&rsquo;s saved to your Companies right away.</p>' +
+    '<label class="nc-l" for="newval">Company name</label>' +
+    '<input class="txt" id="newval" placeholder="e.g. Summit HVAC Services" maxlength="60" autocomplete="off">' +
+    '<label class="nc-l" for="newind">Industry</label>' +
+    '<input class="txt" id="newind" list="newindlist" placeholder="Search industries" maxlength="80" autocomplete="off"><datalist id="newindlist"></datalist>' +
+    '<div class="nc-chips">' + ['HVAC', 'Plumbing', 'Pest control', 'Landscaping', 'Insurance agency'].map((x) => '<button type="button" data-ind="' + x + '">' + x + '</button>').join('') + '</div>' +
+    '<label class="nc-l" for="newplace">Where is it?</label>' +
+    '<input class="txt" id="newplace" placeholder="City, State" maxlength="60" autocomplete="off">' +
+    '<span class="nc-l">How did you find it?</span>' +
+    '<div class="nc-seg" role="radiogroup">' + ['Broker', 'Proprietary', 'Other'].map((x) => '<button type="button" role="radio" aria-checked="false" data-src="' + x + '">' + x + '</button>').join('') + '</div>' +
+    '<input class="txt nc-other" id="newsrcnote" placeholder="Where did you find it?" maxlength="80" autocomplete="off" hidden>',
     '<button class="btn ghost sm" data-close>Cancel</button><button class="btn sm" id="newsave">Create</button>');
   const f = $('#newval'); f.focus();
+  let source = '';
+  document.querySelectorAll('#modalbody [data-src]').forEach((b) => { b.onclick = () => {
+    source = source === b.dataset.src ? '' : b.dataset.src;
+    document.querySelectorAll('#modalbody [data-src]').forEach((x) => x.setAttribute('aria-checked', x.dataset.src === source ? 'true' : 'false'));
+    const note = $('#newsrcnote'); note.hidden = source !== 'Other'; if (!note.hidden) note.focus();
+  }; });
+  document.querySelectorAll('#modalbody [data-ind]').forEach((b) => { b.onclick = () => { $('#newind').value = b.dataset.ind; }; });
+  // The industry list is the Discover atlas, loaded only when this sheet opens.
+  import('../data/atlas.json').then((m) => {
+    const dl = $('#newindlist'); if (!dl) return;
+    const rows = (m.default || m).rows || [];
+    dl.innerHTML = rows.map((r) => '<option value="' + esc(r.t) + '">').join('');
+  }).catch(() => {});
   // ONE submit path, bound to both the button and the Enter key, so the two can
   // never drift apart: create, refresh, close, then open the new company's hub.
   // onOpen runs AFTER closeModal so the dialog's scroll and focus restore finish
@@ -115,7 +136,8 @@ function promptNew() {
     const name = (f.value || '').trim().slice(0, 60);
     // An empty name used to create "Untitled target" without a word. Ask instead.
     if (!name) { f.placeholder = 'Give it a name first'; f.classList.add('need'); f.focus(); return; }
-    const c = newCompany(name);
+    const val = (id) => (($('#' + id) || {}).value || '').trim().slice(0, 80);
+    const c = newCompany(name, { industry: val('newind'), place: val('newplace'), source, sourceNote: source === 'Other' ? val('newsrcnote') : '' });
     // newCompany already made it active; pinning it makes the hub we are about to
     // open a property of THIS call rather than of whatever ran in between.
     state.active = c.id;

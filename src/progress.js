@@ -56,7 +56,7 @@ export function touchedCount(c) {
 /**
  * @returns {{diamond:{n:number,of:number,done:boolean},
  *            model:{n:number,of:number,done:boolean},
- *            next:'dd'|'irr'|'report'}}
+ *            next:'sc'|'dd'|'irr'|'report'}}
  *
  * "Done" is a different kind of claim on each side. The Diamond is done when
  * all 16 are scored — derived, one source of truth. The model is done only
@@ -69,10 +69,11 @@ export function stageProgress(c) {
   const dn = scoredCount(c);
   const mn = touchedCount(c);
   const cn = cardCount(c);
-  // The Scorecard is reported but never gates `next`: the tools can be used in
-  // any order, and the report is ready on the Diamond and the model alone.
+  // Phase 1 (Screen) is the Scorecard then the Diamond; Phase 2 (Value) is the
+  // model then the report. `next` walks that order. Nothing is locked: a company
+  // that fails the Diamond can still be priced, with a warning on Phase 2.
   const scorecard = { n: cn, of: SCORECARD_TOTAL, done: cn >= SCORECARD_TOTAL };
   const diamond = { n: dn, of: DIAMOND_TOTAL, done: dn >= DIAMOND_TOTAL };
   const model = { n: mn, of: MODEL_TOTAL, done: !!(c && c.prog && c.prog.modelDone > 0) };
-  return { diamond, scorecard, model, next: !diamond.done ? 'dd' : !model.done ? 'irr' : 'report' };
+  return { diamond, scorecard, model, next: !scorecard.done ? 'sc' : !diamond.done ? 'dd' : !model.done ? 'irr' : 'report' };
 }

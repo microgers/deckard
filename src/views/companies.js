@@ -22,6 +22,7 @@ const bar = (n, of, done) => {
 /** The My Companies page, and the same list on the profile when it is drawn. */
 export function renderCompanies() {
   renderCompanyList($('#coroot'));
+  const add = $('#cladd'); if (add) add.onclick = () => { const n = $('#newproj'); if (n) n.click(); };
   const pf = $('#pfco'); if (pf) renderCompanyList(pf, { compact: true });
 }
 
@@ -30,50 +31,32 @@ export function renderCompanies() {
 export function renderCompanyList(root, opts = {}) {
   if (!root) return;
   const ids = Object.keys(state.companies)
-    .sort((a, b) => (state.companies[b].created || 0) - (state.companies[a].created || 0));
-  const ready = ids.filter((id) => stageProgress(state.companies[id]).next === 'report').length;
-  let h = '<div class="co-head"><p class="tiny">' + ids.length + (ids.length === 1 ? ' company' : ' companies') +
-    (ready ? ' &middot; ' + ready + ' with a finished report' : '') + '</p>' +
-    '<button class="btn' + (opts.compact ? ' ghost sm' : '') + '" data-act="new">+ New company</button></div>';
-  if (!ids.length) h += '<div class="empty">No companies yet. Add the first one to start rating it.<div class="co-emptyart">' + art('shop') + '</div></div>';
-  h += '<div class="co-grid">' + ids.map((id) => {
-    const p = state.companies[id], mm = projMetrics(p), sp = stageProgress(p);
-    const irrCls = mm.irr == null ? '' : mm.irr < 0 ? ' down' : mm.irr < 0.15 ? ' warn' : ' up';
-    const done = sp.next === 'report';
-    return '<article class="co-card' + (id === state.active ? ' active' : '') + '" data-id="' + esc(id) + '">' +
-      '<button class="co-main" data-act="open" aria-label="Open ' + esc(p.name) + '">' +
-        '<span class="co-name">' + esc(p.name) + (id === SEED_ID ? '<em>Example</em>' : '') + '</span>' +
-        '<span class="co-nums">' +
-          '<span><b class="' + (mm.dd ? (mm.dd.go ? 'up' : 'down') : '') + '">' + (mm.dd ? (mm.dd.go ? 'YES' : 'NO') : '—') + '</b>Go forward</span>' +
-          '<span><b>' + (mm.dd ? Math.round(mm.dd.total * 100) + '%' : '—') + '</b>Diamond</span>' +
-          '<span><b>' + (mm.sc ? Math.round(mm.sc.pct * 100) + '%' : '—') + '</b>Scorecard</span>' +
-          '<span><b class="' + irrCls.trim() + '">' + (mm.irr != null ? pct(mm.irr, 0) : '—') + '</b>Return</span>' +
-        '</span>' +
-        '<span class="co-prog"><span class="co-l">Scorecard</span>' + bar(sp.scorecard.n, sp.scorecard.of, sp.scorecard.done) + '</span>' +
-        '<span class="co-prog"><span class="co-l">Diamond</span>' + bar(sp.diamond.n, sp.diamond.of, sp.diamond.done) + '</span>' +
-        '<span class="co-prog"><span class="co-l">Deal model</span>' + bar(sp.model.n, sp.model.of, sp.model.done) + '</span>' +
+    .sort((a, b) => (state.companies[b].updated || state.companies[b].created || 0) - (state.companies[a].updated || state.companies[a].created || 0));
+  if (!ids.length) {
+    root.innerHTML = '<div class="empty">No companies yet. Add the first one to start screening it.<div class="co-emptyart">' + art('shop') + '</div></div>';
+    return;
+  }
+  root.innerHTML = '<div class="cl-list">' + ids.map((id) => {
+    const p = state.companies[id], sp = stageProgress(p), mm = projMetrics(p);
+    const sc = sp.scorecard, dd = sp.diamond, md = sp.model;
+    const failed = dd.done && mm.dd && !mm.dd.go;
+    const status = failed ? 'Didn&rsquo;t pass screening'
+      : !(sc.done && dd.done) ? 'Screening'
+      : !md.done ? 'Pricing' : 'Report ready';
+    const steps = (sc.done ? 1 : 0) + (dd.done ? 1 : 0) + (md.done ? 1 : 0);
+    const frac = (Math.min(1, sc.n / sc.of) + Math.min(1, dd.n / dd.of) + (md.done ? 1 : Math.min(1, md.n / md.of))) / 3;
+    const sub = [p.industry ? esc(p.industry) : '', status, steps + ' of 3 steps'].filter(Boolean).join(' &middot; ');
+    const started = sc.n || dd.n || md.n || md.done;
+    const btn = steps === 3 ? 'Open' : started ? 'Resume' : 'Start';
+    return '<div class="cl-row' + (id === state.active ? ' active' : '') + '" data-id="' + esc(id) + '">' +
+      '<button class="cl-main" data-act="open" aria-label="Open ' + esc(p.name) + '">' +
+        '<b>' + esc(p.name) + (id === SEED_ID ? '<em>Example</em>' : '') + '</b><small>' + sub + '</small>' +
+        '<span class="cp-bar"><i style="width:' + Math.round(frac * 100) + '%"></i></span>' +
       '</button>' +
-      '<div class="co-acts">' +
-        '<button class="btn sm" data-act="open">Open</button>' +
-        (done ? '<button class="btn ghost sm" data-act="report">Report</button>' : '') +
-        '<span class="co-sp"></span>' +
-        '<button class="lnk" data-act="ren">Rename</button>' +
-        '<button class="lnk" data-act="dup">Duplicate</button>' +
-        '<button class="lnk danger" data-act="del">Delete</button>' +
-      '</div></article>';
+      '<button class="btn sm' + (steps === 3 ? ' ghost' : '') + '" data-act="open">' + btn + '</button>' +
+    '</div>';
   }).join('') + '</div>';
-  root.innerHTML = h;
-
-  $('[data-act="new"]', root).onclick = () => $('#newproj').click();
-  // Rename, Duplicate and Delete are the rail's own dialogs, which act on the
-  // selected company: select this card's company, then hand over to them.
-  const RAIL = { ren: '#renproj', dup: '#dupproj', del: '#delproj' };
-  Array.prototype.forEach.call(root.querySelectorAll('.co-card [data-act]'), (b) => {
-    b.onclick = () => {
-      const id = b.closest('.co-card').dataset.id, act = b.dataset.act;
-      if (act === 'open') open(id);
-      else if (act === 'report') open(id, 'report');
-      else { select(id); const t = $(RAIL[act]); if (t) t.click(); }
-    };
+  Array.prototype.forEach.call(root.querySelectorAll('[data-act="open"]'), (b) => {
+    b.onclick = () => open(b.closest('.cl-row').dataset.id);
   });
 }
