@@ -52,7 +52,7 @@ function go(id, opts) {
   $$('#mainnav button').forEach((b) => {
     const t = b.dataset.go || b.dataset.tab;
     // My Companies is part of the profile now, so the Profile tab stays lit there.
-    b.setAttribute('aria-current', (t === id || (t === 'rate' && RATE_GROUP.includes(id)) || (t === 'learn' && id === 'flow') || (t === 'profile' && id === 'companies')) ? 'true' : 'false');
+    b.setAttribute('aria-current', (t === id || (t === 'rate' && RATE_GROUP.includes(id)) || (t === 'learn' && id === 'flow') || (t === 'companies' && id === 'hub') || (t === 'profile' && (id === 'companies' || id === 'hub') && getComputedStyle(b).display !== 'none' && !document.querySelector('#mainnav [data-go="companies"]').offsetParent)) ? 'true' : 'false');
   });
   if (RATE.includes(id)) state.prefs.rateTab = id;
   state.prefs.panel = id; saveLocal();

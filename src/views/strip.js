@@ -79,9 +79,15 @@ export function renderRateTabs() {
     ['irr', 'Price the deal', 'Price', !p ? '' : mm.irr != null ? badge(pct(mm.irr, 0), mm.irr < 0 ? 'down' : 'on') : ''],
     ['report', 'Report', 'Report', '']
   ];
+  const failed = !!(p && mm && mm.dd && !mm.dd.go);
+  const btn = (t) => '<button role="tab" data-rtgo="' + t[0] + '" aria-selected="' + (cur === t[0] ? 'true' : 'false') + '"><span class="rt-l">' + t[1] + '</span><span class="rt-s">' + t[2] + '</span>' + t[3] + '</button>';
   const h = '<button class="rt-co" data-rtgo="' + (p ? 'hub' : 'companies') + '" title="Open this company">' +
       '<span>Rating</span><b>' + (p ? esc(p.name) : 'No company selected') + '</b></button>' +
-    '<div class="rt-tabs" role="tablist">' + tabs.map((t) =>
-      '<button role="tab" data-rtgo="' + t[0] + '" aria-selected="' + (cur === t[0] ? 'true' : 'false') + '"><span class="rt-l">' + t[1] + '</span><span class="rt-s">' + t[2] + '</span>' + t[3] + '</button>').join('') + '</div>';
-  boxes.forEach((b) => { b.innerHTML = h; });
+    '<div class="rt-tabs" role="tablist">' +
+      '<span class="rt-ph">1 &middot; Screen</span>' + tabs.slice(0, 2).map(btn).join('') +
+      '<span class="rt-sep" aria-hidden="true"></span>' +
+      '<span class="rt-ph">2 &middot; Value</span>' + tabs.slice(2).map(btn).join('') + '</div>';
+  const warn = failed && (cur === 'irr' || cur === 'report')
+    ? '<div class="phasewarn rt-warn" role="note"><b>This company didn&rsquo;t pass screening.</b> Go Forward is NO on the Double Diamond. You can still price it, but it isn&rsquo;t one to pursue.</div>' : '';
+  boxes.forEach((b) => { b.innerHTML = h + warn; });
 }
