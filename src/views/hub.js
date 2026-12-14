@@ -80,7 +80,7 @@ export function renderHub() {
 
   var h = '<div class="cp-head">' +
     '<div class="cp-top"><button class="btn ghost sm" id="hubback">&lsaquo; Companies</button>' +
-    '<span class="cp-acts"><button class="lnk" id="hubren">Rename</button><button class="lnk" id="hubdup">Duplicate</button><button class="lnk danger" id="hubdel">Delete</button></span></div>' +
+    '</div>' +
     '<div class="kicker" style="margin-top:22px">Company</div>' +
     '<h1 class="big hubname">' + esc(p.name) + '</h1>' +
     (meta ? '<div class="cp-meta">' + meta + '</div>' : '') +
@@ -122,6 +122,7 @@ export function renderHub() {
     null, '', '', '', 'Open', nextId === 'report', !anyWork);
   h += '</div>';
 
+  h += '<div class="cp-acts"><button class="lnk" id="hubren">Rename</button><button class="lnk" id="hubdup">Duplicate</button><button class="lnk danger" id="hubdel">Delete</button></div>';
   root.innerHTML = h;
 
   var back = $('#hubback'); if (back) back.onclick = function () { nav('companies'); };

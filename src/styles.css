@@ -1953,3 +1953,5 @@ body[data-ctx="company"] .showex{display:none}
 .hm-op .btn{margin-top:10px}
 .hm-op-art{max-width:300px;justify-self:center}
 @media (max-width:720px){ .hm-op{grid-template-columns:1fr;padding:24px;gap:18px} .hm-op h2{font-size:28px} .hm-op-art{order:-1;max-width:200px} }
+/* Rename / Duplicate / Delete sit at the bottom of the company page */
+#p-hub .cp-acts{margin:48px 0 8px;padding-top:20px;border-top:1px solid #1d1d1f;display:flex;gap:22px}
