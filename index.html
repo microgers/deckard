@@ -229,7 +229,7 @@
       <p class="lede">Who made Deckard, where its ideas come from, and the fine print. Please read the disclaimer before you rely on anything here.</p>
     </div>
     <nav class="ab-toc" aria-label="On this page">
-      <button type="button" data-ab="ab-credits">Credits</button><button type="button" data-ab="ab-sources">Sources</button><button type="button" data-ab="ab-disclaimer">Disclaimer</button><button type="button" data-ab="ab-terms">Terms of use</button><button type="button" data-ab="ab-privacy">Privacy</button><button type="button" data-ab="ab-numbers">How the numbers work</button><button type="button" data-ab="ab-contact">Contact &amp; support</button>
+      <button type="button" data-ab="ab-credits">Credits</button><button type="button" data-ab="ab-sources">Sources</button><button type="button" data-ab="ab-disclaimer">Disclaimer</button><button type="button" data-ab="ab-terms">Terms of use</button><button type="button" data-ab="ab-privacy">Privacy</button><button type="button" data-ab="ab-contact">Contact &amp; support</button>
     </nav>
 
     <div class="sectitle" id="ab-credits">Credits</div>
@@ -291,35 +291,6 @@
       <p class="ab-phone"><b>Customer support:</b> <a href="tel:+14699936703">469-993-6703</a> <span>(call or text)</span></p>
     </div>
 
-    <div class="sectitle" id="ab-numbers">How the numbers work</div>
-    <div class="prose">
-      <h3 style="margin-top:0">SBA 7(a) terms</h3>
-      <p>Maximum loan $5,000,000. Business-acquisition and goodwill loans amortize over a maximum of <b>10 years</b>, with no SBA prepayment penalty at that maturity. Variable rates cap at Prime + 3.00% for loans over $350,000 &mdash; with the Wall Street Journal Prime Rate at <b>6.75%</b> (its level since December 2025; this page does not update, so check it) that is a 9.75% ceiling, and acquisition paper typically prices at Prime + 2.50&ndash;3.00%. Minimum equity injection for a change of ownership is <b>10% of total project cost</b>; a seller note can count for at most half of that, and only if it sits on full standby &mdash; no principal and no interest paid &mdash; for the life of the SBA loan.</p>
-      <h3>Amortization</h3>
-      <p>Debt service runs on a true <b>monthly</b> schedule, rolled up annually, so each year&rsquo;s interest/principal split is exact. Approximating annual interest as opening balance &times; rate overstates it by roughly half a year of amortization; this model doesn&rsquo;t do that.</p>
-      <h3>Taxes</h3>
-      <p>Taxed on EBITDA &minus; D&amp;A &minus; interest, floored at zero. Interest is deductible; principal is not, which is exactly why a highly levered small business can look profitable and still be cash-poor. Most SBA acquisitions are asset purchases, which step up basis and amortize goodwill over 15 years under IRC &sect;197 &mdash; a real shield this model approximates through the D&amp;A input.</p>
-      <h3>The IRR solver</h3>
-      <p>Bracketed bisection over a 2,000-point scan of [&minus;100%, +1000%], not Newton&rsquo;s method. It finds every root the scan separates; roots closer together than about half a percentage point, and returns above +1000%, fall outside it, and the model says so rather than guessing. Where several roots exist it flags them &mdash; a spreadsheet&rsquo;s <code>IRR()</code> silently returns whichever sat nearest its guess. The classic two-root case [&minus;100, 230, &minus;132] correctly returns both 10% and 20%.</p>
-      <h3>Base rates worth remembering</h3>
-      <p>Stanford&rsquo;s search fund studies report a strong <i>aggregate</i> return for the asset class, but the distribution is brutal: a substantial share of completed acquisitions lose money outright, and many searches never close at all. Any model that assumes nothing goes wrong &mdash; including this one, unless you make it &mdash; is not a model of the asset class. Run a downside case where growth is negative and the exit multiple compresses.</p>
-    </div>
-    <div class="sectitle">On the frameworks</div>
-    <div class="prose">
-      <p>&ldquo;Double Diamond&rdquo; names two different things. In design it is the UK Design Council&rsquo;s model of the innovation process &mdash; Discover, Define, Develop, Deliver &mdash; where each diamond diverges then converges. In acquisition entrepreneurship, practitioners use the same diverge/converge shape as a scorecard for rating targets.</p>
-      <p>The Double Diamond and the Industry Scorecard here follow the spreadsheets from Professor Tileston&rsquo;s class: the same boxes, the same scales and the same formulas, including the Go Forward rule (Total at least 80%, Lowest at least 60%). The plain-language question and the low and high descriptions beside each box were written for this app to make scoring easier; they are a guide, not part of the original sheets.</p>
-      <p>The ownership ladder in the Operator Assessment follows the same logic: the distinction between an employee, an equity employee, an owner, and an owner-operator is a common framing in the literature, and the four capacities scored here were chosen because they are the ones an SBA personal guarantee puts to the test.</p>
-    </div>
-    <div class="sectitle">Limits &mdash; read before you rely on this</div>
-    <div class="prose"><ul style="color:var(--tx2);padding-left:20px;font-size:15.5px;line-height:1.62">
-      <li>No search costs, no owner salary during the hold, no transaction costs at exit.</li>
-      <li>No tax on the gain at sale &mdash; exit proceeds arrive untaxed, which flatters IRR by several points.</li>
-      <li>Fixed interest rate. Real SBA variable loans reset quarterly against Prime.</li>
-      <li>No working-capital peg true-up, no earnout, no real estate, no revolver.</li>
-      <li>No probability of impairment. The model cannot lose you money unless you tell it to.</li>
-      <li>Flat tax rate. Entity choice, state tax, and pass-through treatment all matter and none are here.</li>
-      <li>SBA rules change. The 50 10 series Standard Operating Procedure is revised regularly and the equity-injection and standby provisions move with it. Confirm current terms with a lender.</li>
-    </ul></div>
     <div class="sectitle">Your data</div>
     <div id="syncinfo"></div>
     <div class="btnrow"><button class="btn danger sm" id="resetall">Clear everything on this device</button></div>
