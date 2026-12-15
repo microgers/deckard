@@ -30,7 +30,7 @@ a{color:var(--brand)}
 /* ═══════════ top bar ═══════════ */
 .top{position:sticky;top:0;z-index:60;background:var(--bg);border-bottom:1px solid var(--line)}
 .top .in{max-width:1300px;margin:0 auto;padding:0 24px;height:62px;display:flex;align-items:center;gap:26px}
-.logo{display:flex;align-items:center;gap:12px;font-family:"Space Grotesk",var(--dsp);font-weight:700;font-size:29px;
+.logo{display:flex;align-items:center;gap:12px;font-family:"Sora",var(--dsp);font-weight:700;font-size:27px;
   letter-spacing:-.04em;line-height:1;flex:0 0 auto}
 .logo svg{color:var(--brand)}
 .mainnav{display:flex;gap:2px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}
@@ -322,7 +322,7 @@ td .tt{display:none}
 }
 @media (max-width:720px){
   .top .in{padding:0 16px;height:56px;gap:14px}
-  .logo{font-size:21px;gap:9px}
+  .logo{font-size:20px;gap:9px}
   .crit{grid-template-columns:1fr;gap:12px}
   .dots{grid-template-columns:repeat(6,1fr);width:100%}
   .q{gap:14px}
