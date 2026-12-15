@@ -30,7 +30,7 @@ a{color:var(--brand)}
 /* ═══════════ top bar ═══════════ */
 .top{position:sticky;top:0;z-index:60;background:var(--bg);border-bottom:1px solid var(--line)}
 .top .in{max-width:1300px;margin:0 auto;padding:0 24px;height:62px;display:flex;align-items:center;gap:26px}
-.logo{display:flex;align-items:center;gap:10px;font-family:"Space Grotesk",var(--dsp);font-weight:700;font-size:23px;
+.logo{display:flex;align-items:center;gap:12px;font-family:"Space Grotesk",var(--dsp);font-weight:700;font-size:29px;
   letter-spacing:-.04em;line-height:1;flex:0 0 auto}
 .logo svg{color:var(--brand)}
 .mainnav{display:flex;gap:2px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}
@@ -1745,9 +1745,9 @@ body:not([data-panel="flow"]) > .fl-ctl{display:none}
 /* The header mark morphs into a tiny moving scene on hover (logomark.js). The
    scene floats over the mark, so nothing in the header moves. Each animation
    runs for about ten seconds in total, then holds its last frame. */
-.lm{position:relative;display:inline-block;width:34px;height:21px;flex:0 0 auto}
-.lm .lm-mark{display:block;transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .3s ease}
-.lm-scene{position:absolute;left:-10px;top:-17px;width:55px;height:55px;pointer-events:none;opacity:0;
+.lm{position:relative;display:inline-block;width:42px;height:26px;flex:0 0 auto}
+.lm .lm-mark{display:block;width:100%;height:100%;transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .3s ease}
+.lm-scene{position:absolute;left:-13px;top:-21px;width:68px;height:68px;pointer-events:none;opacity:0;
   transform:scale(.3) rotate(-35deg);transition:transform .5s cubic-bezier(.2,.9,.25,1.15),opacity .3s ease}
 .lm-scene svg{display:block;width:100%;height:100%;overflow:visible}
 .lm-scene g{transform-box:fill-box;transform-origin:center;animation-fill-mode:both;animation-timing-function:ease-in-out}
@@ -2196,3 +2196,9 @@ body[data-ctx="company"] .ratetabs .rt-tabs{display:none}
 /* Cards can be swiped: a sideways drag on a card turns them; vertical scrolling still works. */
 .hb-card{cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .hb-stage:active .hb-card{cursor:grabbing}
+
+/* Phone: a smaller mark beside the wordmark (after the .lm rules so it wins). */
+@media (max-width:720px){
+  .lm{width:34px;height:21px}
+  .lm-scene{left:-10px;top:-17px;width:55px;height:55px}
+}
