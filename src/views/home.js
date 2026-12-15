@@ -126,20 +126,30 @@ function countUp(el, to, dec, ms, live) {
 function animate(box) {
   const g = ++gen;
   const stage = box.querySelector('#hbstage'), cs = [...stage.children], n = cs.length;
-  const place = (f) => {
-    const wide = innerWidth >= 900;
-    const L = (wide ? 'translateX(-230px)' : 'translateX(-74px)') + ' rotateY(28deg) translateZ(-90px) rotateZ(-6deg)';
-    const R = (wide ? 'translateX(230px)' : 'translateX(74px)') + ' rotateY(-28deg) translateZ(-90px) rotateZ(6deg)';
+  // Every card sits at a (fractional) distance d from the front, so the stack
+  // can follow a finger and coast smoothly instead of jumping card to card.
+  const render = (p) => {
+    const X = innerWidth >= 900 ? 230 : 74;
     cs.forEach((c, i) => {
-      const d = (i - f + n) % n;
-      const [t, z, o, b] = d === 0 ? ['translateY(-6px) translateZ(40px)', 3, 1, 1] : d === 1 ? [R, 2, 1, .42] : d === n - 1 ? [L, 2, 1, .42] : ['translateZ(-260px) scale(.8)', 0, 0, .3];
-      c.style.transform = t; c.style.zIndex = z; c.style.opacity = o; c.style.filter = 'brightness(' + b + ')';
+      let d = ((i - p) % n + n) % n; if (d > n / 2) d -= n;
+      const a = Math.abs(d), s = Math.sign(d);
+      let tf, op = 1, br;
+      if (a <= 1) {
+        tf = 'translateX(' + d * X + 'px) translateY(' + (-6 * (1 - a)) + 'px) translateZ(' + (40 - 130 * a) + 'px) rotateY(' + (-28 * d) + 'deg) rotateZ(' + (6 * d) + 'deg)';
+        br = 1 - .58 * a;
+      } else {
+        const k = Math.min(1, a - 1);
+        tf = 'translateX(' + s * (X + k * X * .5) + 'px) translateZ(' + (-90 - 170 * k) + 'px) rotateY(' + (-28 * s) + 'deg) rotateZ(' + (6 * s) + 'deg) scale(' + (1 - .2 * k) + ')';
+        op = 1 - k; br = .42 - .12 * k;
+      }
+      c.style.transform = tf; c.style.opacity = op; c.style.zIndex = Math.round(10 - a * 3);
+      c.style.filter = 'brightness(' + br.toFixed(3) + ')';
     });
   };
   const $b = (id) => box.querySelector('#' + id);
   // Reduced motion: show every demo in its finished state, and only the cards' first fan.
   if (still()) {
-    place(0);
+    render(0);
     $b('hbtype').textContent = SEARCHES[1][0];
     $b('hbres').innerHTML = SEARCHES[1][1].map((r) => '<div class="sr in"><span>' + r[0] + '</span><em class="g">' + r[1] + '</em></div>').join('');
     box.querySelectorAll('#hbscl i,#hbddg i').forEach((i) => i.classList.add('on'));
@@ -148,44 +158,48 @@ function animate(box) {
     $b('hbcos').classList.add('in'); box.querySelector('.qa[data-r]').classList.add('ok'); $b('hbqn').classList.add('on');
     return;
   }
-  // The cards turn on their own every 2.4s. Touch a card to take over: drag
-  // sideways to swipe through them, hold to keep one still. After letting go
-  // they wait 5s, then turn on their own again.
-  let f = 0, hold = false, resumeAt = 0, nextAt = performance.now() + 2400;
-  const show = (k) => { f = (k + n) % n; place(f); };
-  show(0);
-  loop(g, stage, async () => {
-    await wait(100);
-    const now = performance.now();
-    if (hold || now < resumeAt) { nextAt = Math.max(nextAt, resumeAt, now) + (hold ? 2400 : 0); return; }
-    if (now >= nextAt) { show(f + 1); nextAt = now + 2400; }
-  });
-  let x0 = 0, pid = null, trail = [], spinning = false;
-  // A really hard flick sends the stack spinning for about 2 seconds, fast at
-  // first and slowing to a stop. An ordinary swipe just turns one card.
-  const spin = async (dir) => {
-    spinning = true; stage.classList.add('hb-spin');
-    for (let t = 0, gap = 55; t < 2000 && g === gen; t += gap, gap = Math.min(320, gap * 1.13)) { show(f + dir); await wait(gap); }
-    stage.classList.remove('hb-spin'); spinning = false;
-    resumeAt = performance.now() + 5000; nextAt = resumeAt + 2400;
+  // The stack runs on one animation loop. On its own it glides to the next card
+  // every 2.4s. Touch a card and it follows your finger; hold to keep it still.
+  // Let go and it settles on the nearest card; a really hard flick sends it
+  // spinning, slowing down for about 2 seconds. Then it waits 5s before going
+  // on its own again.
+  const S = () => (innerWidth >= 900 ? 260 : 120);         // px of drag per card
+  let p = 0, v = 0, mode = 'idle', target = 0, tau = 380, resumeAt = 0, nextAt = performance.now() + 2400;
+  let pid = null, x0 = 0, p0 = 0, trail = [], last = performance.now();
+  const settle = (t, slow) => { target = t; tau = slow ? 380 : 140; mode = 'snap'; };
+  const frame = (now) => {
+    if (g !== gen || !stage.isConnected) return;
+    const dt = Math.min(64, now - last); last = now;
+    if (mode === 'coast') {
+      p += v * dt; v *= Math.exp(-dt / 800);
+      if (Math.abs(v) < 0.004) settle(Math.round(p + v * 140), false);
+    } else if (mode === 'snap') {
+      p += (target - p) * (1 - Math.exp(-dt / tau));
+      if (Math.abs(target - p) < 0.002) { p = target; mode = 'idle'; }
+    } else if (mode === 'idle' && now >= resumeAt && now >= nextAt) {
+      settle(Math.round(p) + 1, true); nextAt = now + 2400;
+    }
+    render(p);
+    requestAnimationFrame(frame);
   };
+  render(0); requestAnimationFrame(frame);
   stage.addEventListener('pointerdown', (e) => {
-    if (spinning || !e.target.closest('.hb-card')) return;   // only a touch right on a card
-    hold = true; pid = e.pointerId; x0 = e.clientX; trail = [[e.clientX, e.timeStamp]];
+    if (!e.target.closest('.hb-card')) return;   // only a touch right on a card
+    mode = 'drag'; pid = e.pointerId; x0 = e.clientX; p0 = p; v = 0; trail = [[e.clientX, e.timeStamp]];
     try { stage.setPointerCapture(pid); } catch {}
   });
   stage.addEventListener('pointermove', (e) => {
-    if (!hold || e.pointerId !== pid) return;
+    if (mode !== 'drag' || e.pointerId !== pid) return;
     trail.push([e.clientX, e.timeStamp]); while (trail.length > 2 && e.timeStamp - trail[0][1] > 90) trail.shift();
-    const dx = e.clientX - x0;
-    if (Math.abs(dx) > 50) { show(f + (dx < 0 ? 1 : -1)); x0 = e.clientX; }
+    p = p0 - (e.clientX - x0) / S();
   });
   const letGo = (e) => {
-    if (!hold || e.pointerId !== pid) return;
-    hold = false; pid = null; resumeAt = performance.now() + 5000; nextAt = resumeAt + 2400;
-    const a = trail[0], b = [e.clientX, e.timeStamp], dt = b[1] - a[1];
-    const v = dt > 0 ? (b[0] - a[0]) / dt : 0;              // px per ms over the last ~90ms
-    if (Math.abs(v) > 2.2 && Math.abs(b[0] - a[0]) > 60) spin(v < 0 ? 1 : -1);
+    if (mode !== 'drag' || e.pointerId !== pid) return;
+    pid = null;
+    const a = trail[0], dt = e.timeStamp - a[1], vpx = dt > 0 ? (e.clientX - a[0]) / dt : 0;   // px per ms
+    resumeAt = performance.now() + 5000; nextAt = resumeAt + 2400;
+    if (Math.abs(vpx) > 2.2) { v = -vpx / S() * 1.6; mode = 'coast'; resumeAt += 2200; nextAt += 2200; }
+    else settle(Math.round(p - vpx / S() * 160), false);
   };
   stage.addEventListener('pointerup', letGo);
   stage.addEventListener('pointercancel', letGo);
