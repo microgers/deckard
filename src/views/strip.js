@@ -71,25 +71,14 @@ export function renderStrips() {
 export function renderRateTabs() {
   const boxes = document.querySelectorAll('[data-rt]'); if (!boxes.length) return;
   const p = activeCompany(), cur = document.body.dataset.panel;
-  const sp = p ? stageProgress(p) : null, mm = p ? projMetrics(p) : null;
-  const badge = (t, c) => '<i class="' + (c || '') + '">' + t + '</i>';
-  const tabs = [
-    ['sc', 'Scorecard', 'Scorecard', !p ? '' : mm.sc ? badge(Math.round(mm.sc.pct * 100) + '%', 'on') : sp.scorecard.n ? badge(sp.scorecard.n + '/16') : ''],
-    ['dd', 'Double Diamond', 'Diamond', !p ? '' : mm.dd ? badge(mm.dd.go ? 'YES' : 'NO', mm.dd.go ? 'up' : 'down') : sp.diamond.n ? badge(sp.diamond.n + '/16') : ''],
-    ['irr', 'Price the deal', 'Price', !p ? '' : mm.irr != null ? badge(pct(mm.irr, 0), mm.irr < 0 ? 'down' : 'on') : ''],
-    ['report', 'Report', 'Report', '']
-  ];
+  const mm = p ? projMetrics(p) : null;
   const failed = !!(p && mm && mm.dd && !mm.dd.go);
-  const btn = (t) => '<button role="tab" data-rtgo="' + t[0] + '" aria-selected="' + (cur === t[0] ? 'true' : 'false') + '"><span class="rt-l">' + t[1] + '</span><span class="rt-s">' + t[2] + '</span>' + t[3] + '</button>';
   const quick = state.prefs.ctx === 'rate';
   const h = (quick
-      ? '<div class="rt-co rt-quick"><span>Quick rating &middot; not saved</span><b>Rate anything, fast</b></div>'
+      ? '<button class="rt-back" data-rtgo="ratepick" type="button"><svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><path d="M8.5 1.5 2 8l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+        '<span>All <b>tools</b></span></button>'
       : '<button class="rt-back" data-rtgo="hub" type="button"><svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><path d="M8.5 1.5 2 8l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
-        '<span>Back to <b>' + (p ? esc(p.name) : 'Companies') + '</b></span></button>') +
-    '<div class="rt-tabs" role="tablist">' +
-      '<span class="rt-ph">1 &middot; Screen</span>' + tabs.slice(0, 2).map(btn).join('') +
-      '<span class="rt-sep" aria-hidden="true"></span>' +
-      '<span class="rt-ph">2 &middot; Value</span>' + tabs.slice(2).map(btn).join('') + '</div>';
+        '<span>Back to <b>' + (p ? esc(p.name) : 'Companies') + '</b></span></button>');
   const warn = failed && (cur === 'irr' || cur === 'report')
     ? '<div class="phasewarn rt-warn" role="note"><b>This company didn&rsquo;t pass screening.</b> Go Forward is NO on the Double Diamond. You can still price it, but it isn&rsquo;t one to pursue.</div>' : '';
   boxes.forEach((b) => { b.innerHTML = h + warn; });
