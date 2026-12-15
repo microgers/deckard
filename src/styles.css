@@ -2194,3 +2194,6 @@ body[data-ctx="company"] .ratetabs .rt-tabs{display:none}
 /* A <button> centers its content vertically; the tiles read top-down. */
 .hb-tile{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;text-align:left}
 .hb-tile .qn,.hb-tile .qa,.hb-tile .qq{display:block;width:100%;box-sizing:border-box}
+/* Cards can be swiped: a sideways drag on a card turns them; vertical scrolling still works. */
+.hb-card{cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.hb-stage:active .hb-card{cursor:grabbing}
