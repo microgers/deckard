@@ -148,8 +148,35 @@ function animate(box) {
     $b('hbcos').classList.add('in'); box.querySelector('.qa[data-r]').classList.add('ok'); $b('hbqn').classList.add('on');
     return;
   }
-  let f = 0;
-  loop(g, stage, async () => { place(f); await wait(2400); f = (f + 1) % n; });
+  // The cards turn on their own every 2.4s. Touch a card to take over: drag
+  // sideways to swipe through them, hold to keep one still. After letting go
+  // they wait 5s, then turn on their own again.
+  let f = 0, hold = false, resumeAt = 0, nextAt = performance.now() + 2400;
+  const show = (k) => { f = (k + n) % n; place(f); };
+  show(0);
+  loop(g, stage, async () => {
+    await wait(100);
+    const now = performance.now();
+    if (hold || now < resumeAt) { nextAt = Math.max(nextAt, resumeAt, now) + (hold ? 2400 : 0); return; }
+    if (now >= nextAt) { show(f + 1); nextAt = now + 2400; }
+  });
+  let x0 = 0, pid = null;
+  stage.addEventListener('pointerdown', (e) => {
+    if (!e.target.closest('.hb-card')) return;   // only a touch right on a card
+    hold = true; pid = e.pointerId; x0 = e.clientX;
+    try { stage.setPointerCapture(pid); } catch {}
+  });
+  stage.addEventListener('pointermove', (e) => {
+    if (!hold || e.pointerId !== pid) return;
+    const dx = e.clientX - x0;
+    if (Math.abs(dx) > 50) { show(f + (dx < 0 ? 1 : -1)); x0 = e.clientX; }
+  });
+  const letGo = (e) => {
+    if (!hold || e.pointerId !== pid) return;
+    hold = false; pid = null; resumeAt = performance.now() + 5000; nextAt = resumeAt + 2400;
+  };
+  stage.addEventListener('pointerup', letGo);
+  stage.addEventListener('pointercancel', letGo);
   loop(g, $b('hbres'), async (live) => {
     for (const [q, rows] of SEARCHES) {
       if (!live()) return;
