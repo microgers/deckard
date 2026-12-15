@@ -2228,7 +2228,8 @@ body[data-ctx="company"] .ratetabs .rt-tabs{display:none}
 
 /* ═══════════ Quick rate tools (views/quick.js) ═══════════ */
 .qk .rp-t{font-size:14px;margin:-14px 0 20px;opacity:.75}
-#p-qsc,#p-qdd,#p-qpx{max-width:640px;margin:0 auto}
+#p-qsc,#p-qpx{max-width:640px;margin:0 auto}
+#p-qdd{max-width:1060px;margin:0 auto}
 .qk .rt-back{margin-top:6px}
 .qk .lnk{color:#fff;font-weight:500;font-size:15px;background:none;border:0;padding:0;cursor:pointer}
 .qk .up{color:var(--up)} .qk .down{color:var(--down)} .qk .warn{color:var(--warn)}
@@ -2324,4 +2325,30 @@ body[data-ctx="company"] .ratetabs .rt-tabs{display:none}
   .q-grid{grid-template-columns:76px repeat(4,minmax(0,1fr));font-size:12px}
   .q-prog{top:56px}
   .q-res{padding:22px}
+}
+
+/* Double Diamond: the question on the left, the diamond filling in on the right */
+.q-ddwrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:start}
+.q-ddq .q-card{margin-top:0}
+.q-prog-in{position:static;border:0;padding:0 0 12px}
+.q-ddlive{position:sticky;top:80px;background:#0d0d0e;border:1px solid #1d1d1f;border-radius:26px;padding:20px}
+.q-ddlive .q-grid{margin-top:12px;grid-template-columns:104px repeat(4,minmax(0,1fr));font-size:13px}
+.q-ddlive .q-gh{font-size:12px;overflow:visible}
+.q-gc{background:#141416;color:#fff;transition:background .2s,box-shadow .2s}
+.q-gc.on{background:#2c2c2e}
+.q-gc.cur{box-shadow:0 0 0 2px #fff inset}
+.q-gs{display:none}
+.q-dotsep{margin:0 6px;opacity:.5}
+@media (max-width:860px){
+  .q-ddwrap{grid-template-columns:1fr;gap:14px}
+  .q-ddlive{position:static;padding:12px 14px;order:-1;border-radius:18px}
+  .q-ddlive > .q-k{display:none}
+  .q-gl{display:none} .q-gs{display:inline}
+  .q-ddlive .q-grid{grid-template-columns:92px repeat(4,minmax(0,1fr));gap:4px;font-size:12px;margin-top:0}
+  .q-ddlive .q-gh{padding:0 0 2px}
+  .q-ddlive .q-gc{height:26px;line-height:26px;border-radius:7px;font-size:13px}
+  .q-ddlive .q-gg{font-size:16px;padding-top:2px}
+  .q-ddq{display:contents}
+  .q-ddq .q-prog-in{order:-2}
+  .q-card h2{font-size:23px}
 }

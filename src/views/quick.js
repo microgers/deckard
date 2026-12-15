@@ -133,50 +133,49 @@ function ddWhy(r) {
   if (r.total < 0.8) return 'Total is ' + pct(r.total, 1) + ', and it needs 80%. Weakest: ' + low.n + ' at ' + pctW(low.pct) + '.';
   return low.n + ' is ' + pctW(low.pct) + ', and every pillar needs at least 60%.';
 }
-let ddStep = -1;     // which question is open; -1 = the overview
+let ddStep = -1;     // which question is open; -1 = the result (only once all 16 are in)
 let ddTimer = 0;
+const firstOpen = (g) => ORDER.findIndex((k) => typeof g[k] !== 'number');
+/** The 4×4 diamond itself: fills in as you answer, the open box outlined, any box tappable. */
+function ddGrid(c, r, cur) {
+  let h = '<div class="q-grid"><div></div>' + GROUPS.map((g) => '<div class="q-gh"><span class="q-gl">' + g.n + '</span><span class="q-gs">' + g.n.slice(0, 4) + '</span></div>').join('');
+  ROWS.forEach((rw) => {
+    h += '<div class="q-gr">' + rw.n + '</div>' + GROUPS.map((g) => {
+      const k = g.k + '_' + rw.k, v = c.g[k], i = ORDER.indexOf(k);
+      return '<button class="q-gc' + (i === cur ? ' cur' : '') + (typeof v === 'number' ? ' on' : '') + '" data-act="ddgo" data-i="' + i + '" type="button" aria-label="' + esc(g.n + ' ' + rw.n) + '"' + (i === cur ? ' aria-current="true"' : '') + '>' + (typeof v === 'number' ? v : '') + '</button>';
+    }).join('');
+  });
+  return h + '<div class="q-gr">Grade</div>' + r.groups.map((g) => '<div class="q-gg' + (g.done && g.pct < 0.6 ? ' down' : '') + '">' + (g.grade || '&ndash;') + '</div>').join('') + '</div>';
+}
 export function renderQDD() {
   const root = $('#p-qdd'); if (!root) return;
   const c = Q(), r = scoreDiamond(c.g), n = r.n;
-  if (ddStep >= CELLS.length) ddStep = -1;
+  // No start screen: open on the first empty box, or on the result once all 16 are in.
+  if (ddStep >= CELLS.length || (ddStep === -1 && !r.complete)) ddStep = r.complete ? -1 : firstOpen(c.g);
   let h = BACK + '<div class="q-hd"><h1 class="big">Double Diamond</h1><p class="lede">Is this specific business a go? Score 16 things from <b>0</b> (bad for you) to <b>10</b> (good for you).</p>' +
-    '<button class="lnk" data-act="ddex" type="button">See a finished example</button></div>';
-  if (ddStep === -1 && !r.complete) {
-    const first = ORDER.findIndex((k) => typeof c.g[k] !== 'number');
-    h += '<div class="q-intro"><div class="q-gem">' + art('diamond') + '</div><h2>' + (n ? n + ' of 16 done' : '16 quick questions') + '</h2>' +
-      '<p>One at a time. Tap a number and it moves on by itself.</p>' +
-      '<button class="btn" data-act="ddgo" data-i="' + (first < 0 ? 0 : first) + '" type="button">' + (n ? 'Keep going' : 'Start') + '</button>' +
-      (n ? '<p><button class="lnk" data-act="ddreset" type="button">Start over</button></p>' : '') + '</div>';
-  } else if (ddStep >= 0) {
+    '<button class="lnk" data-act="ddex" type="button">See a finished example</button>' +
+    (n ? ' <span class="q-dotsep">&middot;</span> <button class="lnk" data-act="ddreset" type="button">Start over</button>' : '') + '</div>';
+  if (ddStep >= 0) {
     const x = CELLS[ddStep], g = groupOf(x.g), rw = rowOf(x.r), v = c.g[x.k];
     const whole = typeof v === 'number' ? Math.floor(v) : null, half = typeof v === 'number' && v % 1 !== 0;
-    h += '<div class="q-prog"><span>Question <b>' + (ddStep + 1) + '</b> of 16</span><div class="q-bar"><i style="width:' + (n / 16 * 100) + '%"></i></div></div>' +
+    h += '<div class="q-ddwrap"><div class="q-ddq">' +
+      '<div class="q-prog q-prog-in"><span>Question <b>' + (ddStep + 1) + '</b> of 16</span><div class="q-bar"><i style="width:' + (n / 16 * 100) + '%"></i></div></div>' +
       '<div class="q-card"><div class="q-k">' + esc(g.n) + ' &middot; ' + esc(rw.n) + '</div>' +
       '<h2>' + esc(x.q) + '</h2><p class="q-why">' + esc(rw.n) + ': ' + esc(rw.d) + '</p>' +
       '<div class="q-chips eleven" role="radiogroup" aria-label="Score from 0 to 10">' +
         Array.from({ length: 11 }, (_, s) => '<button class="q-chip' + (whole === s ? ' on' : '') + '" data-act="dd" data-v="' + s + '" role="radio" aria-checked="' + (whole === s) + '" type="button">' + s + '</button>').join('') + '</div>' +
       '<div class="q-ends"><span><b>0</b> ' + esc(x.lo) + '</span><span><b>10</b> ' + esc(x.hi) + '</span></div>' +
       '<div class="q-foot"><button class="q-toggle' + (half ? ' on' : '') + '" data-act="ddhalf" type="button"' + (whole == null || whole === 10 ? ' disabled' : '') + '>+ &frac12;</button><span>' +
-        (ddStep > 0 ? '<button class="btn ghost sm" data-act="ddgo" data-i="' + (ddStep - 1) + '" type="button">Back</button> ' : '') +
-        '<button class="btn ghost sm" data-act="ddgo" data-i="-1" type="button">' + (r.complete ? 'See result' : 'Pause') + '</button></span></div></div>';
-  }
-  if (r.complete && ddStep === -1) {
+        (ddStep > 0 ? '<button class="btn ghost sm" data-act="ddgo" data-i="' + (ddStep - 1) + '" type="button">Back</button>' : '') +
+        (r.complete ? ' <button class="btn sm" data-act="ddgo" data-i="-1" type="button">See result</button>' : '') + '</span></div></div></div>' +
+      '<div class="q-ddlive"><div class="q-k">Your diamond</div>' + ddGrid(c, r, ddStep) + '</div></div>';
+  } else {
     h += '<div class="q-res" id="qddres"><div class="q-k">' + esc(c.q.name || 'This business') + ' &middot; Go Forward</div>' +
       '<div class="q-big ' + (r.go ? 'up' : 'down') + '">' + (r.go ? 'YES' : 'NO') + '</div><p>' + ddWhy(r) + '</p>' +
       '<div class="q-acts"><button class="btn" data-act="open" data-go="qpx" type="button">Next: Price the deal</button>' +
       '<button class="btn ghost" data-act="ddreset" type="button">Start over</button>' +
-      '<button class="btn ghost" data-act="save" type="button">Save as a company</button></div></div>';
-  }
-  if (n && ddStep === -1) {
-    h += '<div class="q-k q-gridk">Your scores &middot; tap any box to change it</div><div class="q-grid"><div></div>' +
-      GROUPS.map((g) => '<div class="q-gh">' + g.n + '</div>').join('');
-    ROWS.forEach((rw) => {
-      h += '<div class="q-gr">' + rw.n + '</div>' + GROUPS.map((g) => {
-        const k = g.k + '_' + rw.k, v = c.g[k];
-        return '<button class="q-gc" data-act="ddgo" data-i="' + ORDER.indexOf(k) + '" type="button" aria-label="' + esc(g.n + ' ' + rw.n) + '">' + (typeof v === 'number' ? v : '+') + '</button>';
-      }).join('');
-    });
-    h += '<div class="q-gr">Grade</div>' + r.groups.map((g) => '<div class="q-gg' + (g.done && g.pct < 0.6 ? ' down' : '') + '">' + (g.grade || '&ndash;') + '</div>').join('') + '</div>';
+      '<button class="btn ghost" data-act="save" type="button">Save as a company</button></div></div>' +
+      '<div class="q-k q-gridk">Your diamond &middot; tap any box to change it</div>' + ddGrid(c, r, -1);
   }
   root.innerHTML = h;
 }
@@ -306,7 +305,7 @@ function onClick(e) {
       SC.map((x) => '<div><span>' + esc(x.n) + '</span><b>' + SC_SAMPLE[x.k] + '</b></div>').join('') + '</div>' +
       '<p><b class="' + tone + '">' + pctW(p) + ' &middot; ' + v + '</b></p>');
   }
-  if (act === 'ddgo') { clearTimeout(ddTimer); ddStep = +b.dataset.i; renderQDD(); window.scrollTo(0, 0); if (ddStep === -1 && scoreDiamond(c.g).complete) showRes('#qddres'); return; }
+  if (act === 'ddgo') { clearTimeout(ddTimer); ddStep = +b.dataset.i; renderQDD(); if (ddStep === -1) showRes('#qddres'); return; }
   if (act === 'dd') {
     const k = ORDER[ddStep]; c.g[k] = +b.dataset.v; save(); renderQDD();
     clearTimeout(ddTimer);
