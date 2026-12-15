@@ -30,8 +30,8 @@ a{color:var(--brand)}
 /* ═══════════ top bar ═══════════ */
 .top{position:sticky;top:0;z-index:60;background:var(--bg);border-bottom:1px solid var(--line)}
 .top .in{max-width:1300px;margin:0 auto;padding:0 24px;height:62px;display:flex;align-items:center;gap:26px}
-.logo{display:flex;align-items:center;gap:9px;font-family:var(--dsp);font-weight:800;font-size:16.5px;
-  letter-spacing:-.03em;flex:0 0 auto}
+.logo{display:flex;align-items:center;gap:10px;font-family:"Space Grotesk",var(--dsp);font-weight:700;font-size:23px;
+  letter-spacing:-.04em;line-height:1;flex:0 0 auto}
 .logo svg{color:var(--brand)}
 .mainnav{display:flex;gap:2px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}
 .mainnav::-webkit-scrollbar{display:none}
@@ -322,7 +322,7 @@ td .tt{display:none}
 }
 @media (max-width:720px){
   .top .in{padding:0 16px;height:56px;gap:14px}
-  .logo > span:not(.lm){display:none}   /* the word only; .lm is the mark itself */
+  .logo{font-size:21px;gap:9px}
   .crit{grid-template-columns:1fr;gap:12px}
   .dots{grid-template-columns:repeat(6,1fr);width:100%}
   .q{gap:14px}
@@ -1745,9 +1745,9 @@ body:not([data-panel="flow"]) > .fl-ctl{display:none}
 /* The header mark morphs into a tiny moving scene on hover (logomark.js). The
    scene floats over the mark, so nothing in the header moves. Each animation
    runs for about ten seconds in total, then holds its last frame. */
-.lm{position:relative;display:inline-block;width:26px;height:16px;flex:0 0 auto}
+.lm{position:relative;display:inline-block;width:34px;height:21px;flex:0 0 auto}
 .lm .lm-mark{display:block;transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .3s ease}
-.lm-scene{position:absolute;left:-8px;top:-13px;width:42px;height:42px;pointer-events:none;opacity:0;
+.lm-scene{position:absolute;left:-10px;top:-17px;width:55px;height:55px;pointer-events:none;opacity:0;
   transform:scale(.3) rotate(-35deg);transition:transform .5s cubic-bezier(.2,.9,.25,1.15),opacity .3s ease}
 .lm-scene svg{display:block;width:100%;height:100%;overflow:visible}
 .lm-scene g{transform-box:fill-box;transform-origin:center;animation-fill-mode:both;animation-timing-function:ease-in-out}
@@ -2082,7 +2082,6 @@ body[data-ctx="company"] .ratetabs .rt-tabs{display:none}
 
 /* ═══ Home (direction B): headline, rotating card stack, five numbered tiles ═══ */
 .hb-hero{text-align:center;padding:26px 0 8px}
-.hb-kick{font-size:13px;letter-spacing:.1em;text-transform:uppercase;font-weight:600}
 .hb-h1{font-family:var(--dsp);font-weight:700;letter-spacing:-.04em;line-height:1.04;font-size:clamp(44px,6.4vw,78px);max-width:900px;margin:12px auto 14px}
 .hb-sub{font-size:clamp(19px,2vw,22px);line-height:1.38;max-width:640px;margin:0 auto}
 .hb-ctas{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:22px}
