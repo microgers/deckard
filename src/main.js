@@ -219,6 +219,16 @@ async function googleSignIn(e, opts = {}) {
       $('#signgo').onclick = (ev) => { closeModal(); googleSignIn(ev, { popup: true }); };
       return;
     }
+    if (code === 'auth/popup-blocked' || code === 'auth/web-storage-unsupported' || code === 'auth/operation-not-supported-in-this-environment') {
+      // Some in-app browsers (inside other apps) never let Google's window open.
+      // Give a way forward instead of a dead end: email, or a real browser.
+      openModal('Google can\u2019t open here',
+        '<p>This browser won\u2019t open Google\u2019s sign-in window. Open Deckard in Safari or Chrome to use Google, or sign in with email right here.</p>',
+        '<button class="btn ghost sm" id="signmail">Use email</button><button class="btn sm" id="signretry">Try Google again</button>');
+      $('#signmail').onclick = () => { closeModal(); openAuth('in'); };
+      $('#signretry').onclick = (ev) => { closeModal(); googleSignIn(ev, { popup: true }); };
+      return;
+    }
     const why = code === 'auth/popup-blocked'
       ? 'Your browser blocked the Google sign-in window. Allow pop-ups for this site, then try again.'
       : code === 'auth/network-request-failed'
