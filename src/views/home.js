@@ -163,7 +163,7 @@ function animate(box) {
   // Let go and it settles on the nearest card; a really hard flick sends it
   // spinning, slowing down for about 2 seconds. Then it waits 5s before going
   // on its own again.
-  const S = () => (innerWidth >= 900 ? 260 : 120);         // px of drag per card
+  const S = () => (innerWidth >= 900 ? 300 : 170);         // px of drag per card
   let p = 0, v = 0, mode = 'idle', target = 0, tau = 380, resumeAt = 0, nextAt = performance.now() + 2400;
   let pid = null, x0 = 0, p0 = 0, trail = [], last = performance.now();
   const settle = (t, slow) => { target = t; tau = slow ? 380 : 140; mode = 'snap'; };
@@ -198,8 +198,13 @@ function animate(box) {
     pid = null;
     const a = trail[0], dt = e.timeStamp - a[1], vpx = dt > 0 ? (e.clientX - a[0]) / dt : 0;   // px per ms
     resumeAt = performance.now() + 5000; nextAt = resumeAt + 2400;
-    if (Math.abs(vpx) > 2.2) { v = -vpx / S() * 1.6; mode = 'coast'; resumeAt += 2200; nextAt += 2200; }
-    else settle(Math.round(p - vpx / S() * 160), false);
+    // Only a really hard flick spins. Any other swipe moves exactly one card
+    // (or snaps back if it barely moved); a long slow drag lands where it is.
+    if (Math.abs(vpx) > 3.6) { v = -vpx / S() * 1.6; mode = 'coast'; resumeAt += 2200; nextAt += 2200; return; }
+    const moved = p - p0;
+    if (Math.abs(moved) > 1.3) return settle(Math.round(p), false);
+    const dir = Math.abs(moved) > 0.12 || Math.abs(vpx) > 0.4 ? Math.sign(moved || -vpx) : 0;
+    settle(Math.round(p0) + dir, false);
   };
   stage.addEventListener('pointerup', letGo);
   stage.addEventListener('pointercancel', letGo);
