@@ -165,7 +165,7 @@ function animate(box) {
   // on its own again.
   const S = () => (innerWidth >= 900 ? 300 : 170);         // px of drag per card
   let p = 0, v = 0, mode = 'idle', target = 0, tau = 380, resumeAt = 0, nextAt = performance.now() + 2400;
-  let pid = null, x0 = 0, p0 = 0, trail = [], last = performance.now();
+  let pid = null, x0 = 0, y0 = 0, axis = '', p0 = 0, trail = [], last = performance.now();
   const settle = (t, slow) => { target = t; tau = slow ? 380 : 140; mode = 'snap'; };
   const frame = (now) => {
     if (g !== gen || !stage.isConnected) return;
@@ -185,17 +185,30 @@ function animate(box) {
   render(0); requestAnimationFrame(frame);
   stage.addEventListener('pointerdown', (e) => {
     if (!e.target.closest('.hb-card')) return;   // only a touch right on a card
-    mode = 'drag'; pid = e.pointerId; x0 = e.clientX; p0 = p; v = 0; trail = [[e.clientX, e.timeStamp]];
+    mode = 'drag'; pid = e.pointerId; x0 = e.clientX; y0 = e.clientY; axis = ''; p0 = p; v = 0; trail = [[e.clientX, e.timeStamp]];
     try { stage.setPointerCapture(pid); } catch {}
   });
   stage.addEventListener('pointermove', (e) => {
     if (mode !== 'drag' || e.pointerId !== pid) return;
+    // Decide once whether this touch is sideways (cards) or up/down (page scroll).
+    if (!axis) {
+      const ax = Math.abs(e.clientX - x0), ay = Math.abs(e.clientY - y0);
+      if (ax < 8 && ay < 8) return;
+      axis = ax > ay ? 'x' : 'y';
+    }
+    if (axis === 'y') return;
     trail.push([e.clientX, e.timeStamp]); while (trail.length > 2 && e.timeStamp - trail[0][1] > 90) trail.shift();
     p = p0 - (e.clientX - x0) / S();
   });
   const letGo = (e) => {
     if (mode !== 'drag' || e.pointerId !== pid) return;
     pid = null;
+    // Scrolling the page, or the browser taking the touch over, never flings the
+    // cards (a cancelled touch can report a bogus position): settle where it was.
+    if (axis !== 'x' || e.type === 'pointercancel') {
+      resumeAt = performance.now() + 5000; nextAt = resumeAt + 2400;
+      return settle(Math.round(axis === 'x' ? p : p0), false);
+    }
     const a = trail[0], dt = e.timeStamp - a[1], vpx = dt > 0 ? (e.clientX - a[0]) / dt : 0;   // px per ms
     resumeAt = performance.now() + 5000; nextAt = resumeAt + 2400;
     // Only a really hard flick spins. Any other swipe moves exactly one card
