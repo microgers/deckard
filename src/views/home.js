@@ -160,20 +160,32 @@ function animate(box) {
     if (hold || now < resumeAt) { nextAt = Math.max(nextAt, resumeAt, now) + (hold ? 2400 : 0); return; }
     if (now >= nextAt) { show(f + 1); nextAt = now + 2400; }
   });
-  let x0 = 0, pid = null;
+  let x0 = 0, pid = null, trail = [], spinning = false;
+  // A really hard flick sends the stack spinning for about 2 seconds, fast at
+  // first and slowing to a stop. An ordinary swipe just turns one card.
+  const spin = async (dir) => {
+    spinning = true; stage.classList.add('hb-spin');
+    for (let t = 0, gap = 55; t < 2000 && g === gen; t += gap, gap = Math.min(320, gap * 1.13)) { show(f + dir); await wait(gap); }
+    stage.classList.remove('hb-spin'); spinning = false;
+    resumeAt = performance.now() + 5000; nextAt = resumeAt + 2400;
+  };
   stage.addEventListener('pointerdown', (e) => {
-    if (!e.target.closest('.hb-card')) return;   // only a touch right on a card
-    hold = true; pid = e.pointerId; x0 = e.clientX;
+    if (spinning || !e.target.closest('.hb-card')) return;   // only a touch right on a card
+    hold = true; pid = e.pointerId; x0 = e.clientX; trail = [[e.clientX, e.timeStamp]];
     try { stage.setPointerCapture(pid); } catch {}
   });
   stage.addEventListener('pointermove', (e) => {
     if (!hold || e.pointerId !== pid) return;
+    trail.push([e.clientX, e.timeStamp]); while (trail.length > 2 && e.timeStamp - trail[0][1] > 90) trail.shift();
     const dx = e.clientX - x0;
     if (Math.abs(dx) > 50) { show(f + (dx < 0 ? 1 : -1)); x0 = e.clientX; }
   });
   const letGo = (e) => {
     if (!hold || e.pointerId !== pid) return;
     hold = false; pid = null; resumeAt = performance.now() + 5000; nextAt = resumeAt + 2400;
+    const a = trail[0], b = [e.clientX, e.timeStamp], dt = b[1] - a[1];
+    const v = dt > 0 ? (b[0] - a[0]) / dt : 0;              // px per ms over the last ~90ms
+    if (Math.abs(v) > 2.2 && Math.abs(b[0] - a[0]) > 60) spin(v < 0 ? 1 : -1);
   };
   stage.addEventListener('pointerup', letGo);
   stage.addEventListener('pointercancel', letGo);

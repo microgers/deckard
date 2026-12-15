@@ -2197,3 +2197,4 @@ body[data-ctx="company"] .ratetabs .rt-tabs{display:none}
 /* Cards can be swiped: a sideways drag on a card turns them; vertical scrolling still works. */
 .hb-card{cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .hb-stage:active .hb-card{cursor:grabbing}
+.hb-stage.hb-spin .hb-card{transition:transform .16s linear,opacity .16s,filter .16s}
