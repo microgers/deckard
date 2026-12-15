@@ -263,9 +263,8 @@ export function renderHome() {
   }
   box.innerHTML =
     '<section class="hb-hero">' +
-      '<div class="hb-kick">Deckard</div>' +
-      '<h1 class="hb-h1">The smarter way to buy a small business.</h1>' +
-      '<p class="hb-sub">The tools and the know-how to screen it, price it and track it, all in one place.</p>' +
+      '<h1 class="hb-h1">Know why before you buy.</h1>' +
+      '<p class="hb-sub">1,057 industries. Find the one that&rsquo;s actually&nbsp;yours.</p>' +
       '<div class="hb-ctas"><button class="btn hm-cta" id="hmadd">Get started</button><button class="btn ghost hm-cta" id="hmhow">See how it works</button></div>' +
       '<div class="hb-stage" id="hbstage" aria-hidden="true">' + CARDS.join('') + '</div>' +
     '</section>' +
