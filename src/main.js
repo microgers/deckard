@@ -24,27 +24,34 @@ import { initProfile, renderProfile } from './views/profile.js';
 import { renderLearn, resetLearnView, restoreLearnView, finalizePending, openPrimer, startSession } from './views/learn.js';
 import { itemsForTrack } from './data/curriculum.js';
 import { renderStrips, renderRateTabs } from './views/strip.js';
+import { initQuick, renderPicker, renderQSC, renderQDD, renderQPX } from './views/quick.js';
 import { touchCompany } from './store.js';
 
-const PANELS = ['home', 'ind', 'companies', 'profile', 'flow', 'sc', 'hub', 'report', 'assess', 'dd', 'irr', 'learn', 'notes'];
+const PANELS = ['home', 'ind', 'companies', 'profile', 'flow', 'sc', 'hub', 'report', 'assess', 'dd', 'irr', 'learn', 'notes', 'ratepick', 'qsc', 'qdd', 'qpx'];
 
 /* Scorecard, Double Diamond and the deal model are three views of one job:
    rating the selected company. The top bar has a single "Rate" entry and the
-   three (plus the report) are sub-tabs. 'rate' is not a panel: it resolves to
-   whichever of the three was open last. */
+   three (plus the report) are sub-tabs. 'rate' is not a panel: it opens the
+   picker (ratepick), where the person chooses which tool to load. */
 const RATE = ['sc', 'dd', 'irr'];
 const RATE_GROUP = ['sc', 'dd', 'irr', 'report'];
+/* Quick rate's own tools. Opened from the Rate tab, they work on the scratch sheet. */
+const QUICK = ['ratepick', 'qsc', 'qdd', 'qpx'];
+const QUICK_OF = { sc: 'qsc', dd: 'qdd', irr: 'qpx', report: 'ratepick' };
 
 function go(id, opts) {
   opts = opts || {};
   const ctxBefore = state.prefs.ctx;
   // Which sheet the tool panels show: the Rate tab's own blank one, or a saved
   // company opened from Companies. The top bar's Rate always means quick use.
-  if (id === 'rate') { state.prefs.ctx = 'rate'; id = RATE.includes(state.prefs.rateTab) ? state.prefs.rateTab : 'sc'; }
+  if (id === 'rate' || id === 'ratepick') { state.prefs.ctx = 'rate'; id = 'ratepick'; }
   else if (opts.ctx) state.prefs.ctx = opts.ctx;
   else if (opts.fromHistory && history.state && history.state.ctx) state.prefs.ctx = history.state.ctx;
   else if (id === 'hub') state.prefs.ctx = 'company';
   else if (RATE_GROUP.includes(id) && !opts.keepCtx) state.prefs.ctx = 'rate';
+  else if (QUICK.includes(id)) state.prefs.ctx = 'rate';
+  // In quick rate the full tools are replaced by the quick ones.
+  if (state.prefs.ctx === 'rate' && QUICK_OF[id]) id = QUICK_OF[id];
   if (!PANELS.includes(id)) id = 'home';
   // An answer given but not yet rated is still an answer: record it before the
   // quiz is torn down by leaving the panel.
@@ -63,11 +70,15 @@ function go(id, opts) {
   $$('#mainnav button').forEach((b) => {
     const t = b.dataset.go || b.dataset.tab;
     // My Companies is part of the profile now, so the Profile tab stays lit there.
-    b.setAttribute('aria-current', (t === id || (t === 'rate' && RATE_GROUP.includes(id) && state.prefs.ctx === 'rate') || (t === 'learn' && id === 'flow') || (t === 'companies' && (id === 'hub' || (RATE_GROUP.includes(id) && state.prefs.ctx !== 'rate'))) || (t === 'profile' && (id === 'companies' || id === 'hub' || (RATE_GROUP.includes(id) && state.prefs.ctx !== 'rate')) && getComputedStyle(b).display !== 'none' && !document.querySelector('#mainnav [data-go="companies"]').offsetParent)) ? 'true' : 'false');
+    b.setAttribute('aria-current', (t === id || (t === 'rate' && QUICK.includes(id)) || (t === 'learn' && id === 'flow') || (t === 'companies' && (id === 'hub' || (RATE_GROUP.includes(id) && state.prefs.ctx !== 'rate'))) || (t === 'profile' && (id === 'companies' || id === 'hub' || (RATE_GROUP.includes(id) && state.prefs.ctx !== 'rate')) && getComputedStyle(b).display !== 'none' && !document.querySelector('#mainnav [data-go="companies"]').offsetParent)) ? 'true' : 'false');
   });
   if (RATE.includes(id)) state.prefs.rateTab = id;
   state.prefs.panel = id; saveLocal();
   renderRateTabs();
+  if (id === 'ratepick') renderPicker();
+  if (id === 'qsc') renderQSC();
+  if (id === 'qdd') renderQDD();
+  if (id === 'qpx') renderQPX();
   if (id === 'learn') { if (opts && opts.fromHistory) restoreLearnView(opts.lv); else resetLearnView(); renderLearn(); }
   if (id === 'hub') renderHub();
   if (id === 'report') renderReport();
@@ -382,6 +393,7 @@ function boot() {
   initDiamond({ onChange: refreshDependents, nav: goKeep });
   initScorecard({ onChange: refreshDependents, nav: goKeep });
   initModel({ onChange: refreshDependents, nav: goKeep });
+  initQuick({ onChange: refreshDependents, nav: (id, o) => go(id, o) });
 
   $$('[data-art]').forEach((e) => { e.innerHTML = art(e.dataset.art); });
   $$('[data-go]').forEach((b) => b.addEventListener('click', () => go(b.dataset.go)));
