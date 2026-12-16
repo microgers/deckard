@@ -167,7 +167,7 @@ async function search() {
   for (const f of FILTERS) if (f.words.test(q)) { auto.push(f.id); q = q.replace(f.words, ' '); }
   q = q.replace(/\s+/g, ' ').trim();
   const ids = [...new Set([...active, ...auto])];
-  root.classList.toggle('q', !!raw.trim() || active.size > 0);
+  root.classList.toggle('dv-searching', !!raw.trim() || active.size > 0);
   $('#dvapplied').innerHTML = ids.map((id) => '<button class="dv-chip on" data-f="' + id + '" type="button">' + FL[id].label + ' &times;</button>').join('');
   if (!raw.trim() && !active.size) return;
   const keep = (r) => ids.every((id) => FL[id].test(r));

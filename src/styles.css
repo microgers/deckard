@@ -2245,9 +2245,9 @@ body[data-ctx="company"] .ratetabs .rt-tabs{display:none}
 /* ═══ Discover (views/discover.js): search engine + browse feed ═══ */
 #dvroot{max-width:1120px;margin:0 auto;padding-bottom:80px}
 .dv-hero{padding:56px 0 24px;text-align:center;transition:padding .25s}
-#dvroot.q .dv-hero{padding:18px 0 8px}
+#dvroot.dv-searching .dv-hero{padding:18px 0 8px}
 .dv-hero h1{font-family:var(--dsp);font-size:56px;letter-spacing:-.045em;margin:0 0 22px;line-height:1.05}
-#dvroot.q .dv-hero h1{display:none}
+#dvroot.dv-searching .dv-hero h1{display:none}
 .dv-box{position:relative;max-width:720px;margin:0 auto}
 .dv-box input{width:100%;height:62px;border-radius:31px;border:1px solid #2c2c2e;background:#141416;color:#fff;font-size:19px;padding:0 56px 0 58px;outline:none;-webkit-appearance:none;appearance:none;transition:border-color .15s,box-shadow .15s}
 .dv-box input::-webkit-search-cancel-button{display:none}
@@ -2255,16 +2255,16 @@ body[data-ctx="company"] .ratetabs .rt-tabs{display:none}
 .dv-box input::placeholder{color:#7c7c80}
 .dv-mag{position:absolute;left:22px;top:50%;transform:translateY(-50%);width:20px;height:20px;color:#a1a1a6;pointer-events:none}
 .dv-x{position:absolute;right:14px;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;border:0;background:#2c2c2e;color:#fff;cursor:pointer;display:none;font-size:18px}
-#dvroot.q .dv-x{display:block}
+#dvroot.dv-searching .dv-x{display:block}
 .dv-sugg,.dv-applied{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px}
 .dv-applied:empty{display:none}
-#dvroot.q .dv-sugg{display:none}
+#dvroot.dv-searching .dv-sugg{display:none}
 .dv-chip{border:1px solid #2c2c2e;background:transparent;color:#e5e5ea;border-radius:99px;padding:8px 14px;font-size:14px;cursor:pointer}
 .dv-chip:hover{background:#1d1d1f}
 .dv-chip.on{background:#fff;color:#000;border-color:#fff}
 #dvresults{display:none;max-width:720px;margin:10px auto 0}
-#dvroot.q #dvresults{display:block}
-#dvroot.q #dvfeed{display:none}
+#dvroot.dv-searching #dvresults{display:block}
+#dvroot.dv-searching #dvfeed{display:none}
 .dv-meta{color:#6e6e73;font-size:13px;margin:6px 4px 10px;display:flex;justify-content:space-between;gap:10px}
 .dv-r{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid #1d1d1f;padding:16px 4px;cursor:pointer;color:#fff}
 .dv-r:hover .dv-rt{text-decoration:underline}
