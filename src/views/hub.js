@@ -112,7 +112,7 @@ export function renderHub() {
   if (failed) h += '<div class="phasewarn" role="note"><b>This company didn&rsquo;t pass screening.</b> Go Forward is NO. You can still price it, but the Double Diamond says don&rsquo;t pursue it.</div>';
   else if (!phase1Done) h += '<p class="cp-hint">Finish Phase 1 first to know if this company is worth pricing.</p>';
   var dimP2 = !phase1Done && !failed;
-  h += row('hubirr', 'Price the deal',
+  h += row('hubirr', 'IRR Model',
     md.done ? 'Reviewed and confirmed' : md.n ? md.n + ' of ' + md.of + ' reviewed' : 'Not started',
     md.done ? 1 : md.n / md.of, md.n || md.done ? (mm.irr != null ? pct(mm.irr, 0) : '&mdash;') : '', 'Return', mm.irr != null && mm.irr < 0 ? 'dn' : 'up',
     failed && !md.n ? 'Start anyway' : btnFor(md, md.done), nextId === 'irr', dimP2);
