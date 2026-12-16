@@ -2374,3 +2374,20 @@ body[data-ctx="company"] .ratetabs .rt-tabs{display:none}
   .q-stot{margin-top:6px;padding-top:6px} .q-stot b{font-size:18px}
   .q-chip.big{height:54px;line-height:54px}
 }
+
+/* IRR Model: your pay line and the cash-by-year chart */
+.q-pay{margin:14px 0 0;color:#d1d1d6;font-size:15px}
+.q-chart{margin:20px 0 6px;padding:16px;border-radius:18px;background:#0d0d0e;border:1px solid #1d1d1f}
+.q-ck{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#a1a1a6;margin-bottom:12px}
+.q-bars{display:flex;align-items:flex-end;gap:8px}
+.q-bc{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px}
+.q-bs{width:100%;max-width:56px;height:140px;display:flex;flex-direction:column;justify-content:flex-end;gap:2px}
+.q-bs i,.q-leg i{display:block;border-radius:6px}
+.q-bs i.out,.q-leg i.out{background:#ff453a}
+.q-bs i.in,.q-leg i.in{background:#fff}
+.q-bs i.sale,.q-leg i.sale{background:#30d158}
+.q-bc span{font-size:12px;color:#a1a1a6}
+.q-bc em{font-style:normal;font-size:12px;font-weight:600;white-space:nowrap}
+.q-leg{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-size:12px;color:#a1a1a6}
+.q-leg span{display:flex;align-items:center;gap:6px} .q-leg i{width:10px;height:10px;border-radius:3px}
+@media (max-width:520px){ .q-bars{gap:4px} .q-bc em{font-size:10px} .q-bs{height:110px} }

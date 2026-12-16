@@ -4,10 +4,10 @@
  * chooses "Save as a company". Answers stay on this device (state.scratch)
  * until "Start over".
  *
- *   ratepick  the picker: Industry Scorecard, Double Diamond, Price the deal
+ *   ratepick  the picker: Industry Scorecard, Double Diamond, IRR Model
  *   qsc       Industry Scorecard, every row's 1–5 right under its question
  *   qdd       Double Diamond, one question at a time, auto-advancing
- *   qpx       Price the deal, asking price + profit in, one verdict out
+ *   qpx       IRR Model, asking price + profit in, one verdict out
  *
  * Saved companies keep the full tools (sc, dd, irr, report).
  */
@@ -86,7 +86,7 @@ export function renderPicker() {
     '<div class="rp-grid">' +
       card('qsc', 'scorecard', 'Screen &middot; the industry', 'Industry Scorecard', 'Is this kind of business worth buying into?', '16 taps &middot; about 2 minutes' + (ss ? ' &middot; ' + ss : ''), sb) +
       card('qdd', 'diamond', 'Screen &middot; the business', 'Double Diamond', 'Is this specific business a go?', '16 questions &middot; about 3 minutes' + (ds ? ' &middot; ' + ds : ''), db) +
-      card('qpx', 'model', 'Value &middot; the price', 'Price the deal', 'Is the asking price a good deal for you?', '2 numbers &middot; about 30 seconds' + (px ? ' &middot; filled in' : ''), px ? 'See result' : 'Start') +
+      card('qpx', 'model', 'Value &middot; the price', 'IRR Model', 'Is the asking price a good deal for you?', '2 numbers &middot; about 30 seconds' + (px ? ' &middot; filled in' : ''), px ? 'See result' : 'Start') +
     '</div>';
 }
 
@@ -189,7 +189,7 @@ export function renderQDD() {
   } else {
     h += '<div class="q-res" id="qddres"><div class="q-k">' + esc(c.q.name || 'This business') + ' &middot; Go Forward</div>' +
       '<div class="q-big ' + (r.go ? 'up' : 'down') + '">' + (r.go ? 'YES' : 'NO') + '</div><p>' + ddWhy(r) + '</p>' +
-      '<div class="q-acts"><button class="btn" data-act="open" data-go="qpx" type="button">Next: Price the deal</button>' +
+      '<div class="q-acts"><button class="btn" data-act="open" data-go="qpx" type="button">Next: IRR Model</button>' +
       '<button class="btn ghost" data-act="ddreset" type="button">Start over</button>' +
       '<button class="btn ghost" data-act="save" type="button">Save as a company</button></div></div>' +
       '<div class="q-k q-gridk">Your diamond &middot; tap any box to change it</div>' + ddGrid(c, r, -1);
@@ -197,7 +197,7 @@ export function renderQDD() {
   root.innerHTML = h;
 }
 
-/* ───────── Price the deal ───────── */
+/* ───────── IRR Model ───────── */
 const PXDEF = { down: 0.15, growth: DEF.growth, years: DEF.holdYears, rate: DEF.sbaRate };
 const sdeOf = (q) => q.sde !== false;
 function pxReady(q) { return !!(q && q.price > 0 && q.profit > 0 && (!sdeOf(q) || q.owner > 0)); }
@@ -211,6 +211,8 @@ function pxParams(q) {
     entryMultiple: q.price / q.profit,
     sbaPct: Math.max(0, 1 - a.down - DEF.sellerPct), sellerPct: DEF.sellerPct, sbaRate: a.rate,
     growth: a.growth, holdYears: a.years,
+    // Write-offs scale with the deal: a buyer writes the price off over 15 years (goodwill, IRS §197).
+    da: q.price / 15,
     // Sell at the multiple you paid, on the same profit (after owner pay) it is earned on.
     exitMultiple: ebitda0 > 0 ? q.price / ebitda0 : DEF.exitMultiple
   };
@@ -237,7 +239,7 @@ const chk = (t, s) => '<li><span class="q-dot ' + t + '"></span><span>' + s + '<
 export function renderQPX() {
   const root = $('#p-qpx'); if (!root) return;
   const q = Q().q, a = { ...PXDEF, ...(q.adj || {}) }, sde = sdeOf(q);
-  let h = BACK + '<div class="q-hd"><h1 class="big">Price the deal</h1><p class="lede">Is the asking price a good deal for you? Enter two numbers from the listing.</p>' +
+  let h = BACK + '<div class="q-hd"><h1 class="big">IRR Model</h1><p class="lede">Is the asking price a good deal for you? Enter two numbers from the listing.</p>' +
     (q.example ? '' : '<button class="lnk" data-act="pxex" type="button">Try an example</button>') + '</div>';
   if (q.example) h += '<div class="q-exbar"><span><b>Example:</b> an HVAC company in Ogden, UT</span><button class="lnk" data-act="pxclear" type="button">Clear</button></div>';
   h += field('price', 'Asking price', q.price, '1,600,000', q.price > 0 && q.profit > 0 ? 'That’s ' + (q.price / q.profit).toFixed(2) + '&times; the yearly profit. Most small businesses sell for 2&ndash;5&times;.' : '') +
@@ -259,6 +261,8 @@ function pxCard(q, a, m) {
   return '<div class="q-res" id="qpxres"><div class="q-k">Your answer</div><div class="q-verdict big2 ' + V.tone + '">' + V.v + '</div>' +
     '<div class="q-three"><div><small>You put in</small><b>' + money(m.equity) + '</b></div><div><small>You get back</small><b>' + money(m.inflow) + '</b></div>' +
     '<div><small>Return per year</small><b class="' + V.tone + '">' + (V.irr == null ? 'n/a' : pctW(V.irr)) + '</b></div></div>' +
+    (sdeOf(q) ? '<p class="q-pay">Plus <b>' + money(q.owner) + ' a year</b> in pay if you run it yourself. That&rsquo;s already taken out above.</p>' : '') +
+    pxChart(m) +
     '<ul class="q-checks">' +
       chk(V.minD >= 1.25 ? 'up' : V.minD >= 1 ? 'warn' : 'down', V.minD >= 1
         ? 'The business can pay its loans every year. Tightest year: year ' + V.worst.y + ', $' + V.minD.toFixed(2) + ' of profit for every $1 owed.'
@@ -268,6 +272,20 @@ function pxCard(q, a, m) {
     '</ul>' +
     '<p class="q-hint">Assumes ' + pctW(a.down) + ' down, a bank loan at ' + pct(a.rate, 1) + ' over ' + DEF.sbaTerm + ' years, the seller lending ' + pctW(DEF.sellerPct) + ', ' + pct(a.growth, 1) + ' profit growth a year, and selling after ' + a.years + ' years at the same multiple you paid.</p>' +
     '<div class="q-acts"><button class="btn" data-act="save" type="button">Save as a company</button><button class="btn ghost" data-act="pxclear" type="button">Start over</button></div></div>';
+}
+function pxChart(m) {
+  const n = m.rows.length, yrs = m.rows.map((r) => r.fcfe), sale = m.exitEquity;
+  const top = Math.max(m.equity, ...yrs.map((v, i) => Math.max(0, v) + (i === n - 1 ? Math.max(0, sale) : 0)), 1);
+  const hgt = (v) => Math.max(1.5, Math.abs(v) / top * 100).toFixed(1);
+  let bars = '<div class="q-bc"><div class="q-bs"><i class="out" style="height:' + hgt(m.equity) + '%"></i></div><span>Today</span><em>&minus;' + money(m.equity) + '</em></div>';
+  yrs.forEach((v, i) => {
+    const last = i === n - 1;
+    bars += '<div class="q-bc"><div class="q-bs">' +
+      (last && sale > 0 ? '<i class="sale" style="height:' + hgt(sale) + '%"></i>' : '') +
+      '<i class="' + (v < 0 ? 'out' : 'in') + '" style="height:' + hgt(v) + '%"></i></div><span>Yr ' + (i + 1) + '</span><em>' + money(v + (last ? sale : 0)) + '</em></div>';
+  });
+  return '<div class="q-chart"><div class="q-ck">Your cash, year by year</div><div class="q-bars">' + bars + '</div>' +
+    '<div class="q-leg"><span><i class="out"></i>You put in</span><span><i class="in"></i>Cash to you</span><span><i class="sale"></i>When you sell</span></div></div>';
 }
 function pxMath(m) {
   if (m.error) return '';

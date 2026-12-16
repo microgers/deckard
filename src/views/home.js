@@ -40,7 +40,7 @@ const CARDS = [
   card('<h4>Company page</h4><div class="big2">Cougar Tail Carpet</div><div class="m">Carpet cleaning · Provo, UT</div>' +
     '<div class="ph"><span>Phase 1 · Screen</span><b class="yes">Passed</b></div><div class="pbar"><i style="width:100%"></i></div>' +
     '<div class="ph"><span>Phase 2 · Value</span><b>In progress</b></div><div class="pbar"><i style="width:45%"></i></div>'),
-  card('<h4>Price the deal</h4><div class="big">28%</div><div class="m">Return on your cash</div>' +
+  card('<h4>IRR Model</h4><div class="big">28%</div><div class="m">Return on your cash</div>' +
     '<div class="bars">' + [30, 45, 60, 78, 100].map((h) => '<i style="height:' + h + '%"></i>').join('') + '</div>'),
   card('<h4>My companies</h4><div class="big">47</div><div class="m">looked at · 0 bought</div>' +
     '<div class="crow"><span>Cougar Tail Carpet</span><b>82.8%</b></div><div class="crow"><span>Mic Rogers Vibe Consulting</span><b class="no">31%</b></div><div class="crow"><span>Pyramid Scheme Oils</span><b class="no">NO</b></div>'),
