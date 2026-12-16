@@ -94,33 +94,50 @@ export function renderPicker() {
 function scVerdict(p) {
   return p >= 0.8 ? ['up', 'Strong. Worth a closer look.'] : p >= 0.6 ? ['warn', 'Mixed. Look hard at the low scores.'] : ['down', 'Weak. Probably pass.'];
 }
+let scStep = -1;    // which criterion is open; -1 = the result (only once all 16 are in)
+let scTimer = 0;
+const scFirstOpen = (sc) => SC.findIndex((x) => !sc[x.k]);
+/** The live sheet: all 16 criteria, each with its score as five pips; tap one to jump to it. */
+function scSheet(c, cur) {
+  const total = SC.reduce((a, x) => a + (c.s[x.k] || 0), 0);
+  return '<div class="q-sheet">' + SC.map((x, i) => {
+    const v = c.s[x.k] || 0;
+    return '<button class="q-srow' + (i === cur ? ' cur' : '') + '" data-act="scgo" data-i="' + i + '" type="button"' + (i === cur ? ' aria-current="true"' : '') + '>' +
+      '<span class="q-sn">' + esc(x.n) + '</span><span class="q-pips" aria-label="' + (v ? v + ' of 5' : 'not scored') + '">' +
+      [1, 2, 3, 4, 5].map((p) => '<i' + (p <= v ? ' class="on"' : '') + '></i>').join('') + '</span></button>';
+  }).join('') + '</div><div class="q-stot"><span>Total</span><b>' + total + ' <small>of 80</small></b></div>';
+}
 export function renderQSC() {
   const root = $('#p-qsc'); if (!root) return;
   const c = Q(), n = scN(c), total = SC.reduce((a, x) => a + (c.s[x.k] || 0), 0), p = total / (SC.length * 5);
+  const done = n === SC.length;
+  if (scStep >= SC.length || (scStep === -1 && !done)) scStep = done ? -1 : scFirstOpen(c.s);
   let h = BACK +
-    '<div class="q-hd"><h1 class="big">Industry Scorecard</h1><p class="lede">Rate each one from <b>1</b> (bad for you) to <b>5</b> (good for you).</p>' +
-    '<button class="lnk" data-act="scex" type="button">See a finished example</button></div>' +
-    '<input class="q-name" data-in="name" placeholder="What are you rating? (optional, e.g. HVAC)" value="' + esc(c.q.name || '') + '" aria-label="What are you rating?">' +
-    '<div class="q-prog"><span><b>' + n + '</b> of ' + SC.length + '</span><div class="q-bar"><i style="width:' + (n / SC.length * 100) + '%"></i></div>' +
-      (n ? '<button class="lnk" data-act="screset" type="button">Start over</button>' : '') + '</div>';
-  SC.forEach((x) => {
-    const v = c.s[x.k];
-    h += '<div class="q-row' + (v ? ' done' : '') + '" id="qsc-' + x.k + '" role="radiogroup" aria-label="' + esc(x.n) + '">' +
-      '<div class="q-rtop"><h3>' + esc(x.n) + '</h3><span class="q-tag">' + (x.ask ? 'Ask the owner' : 'Research it') + '</span></div>' +
-      '<p class="q-q">' + esc(x.q) + '</p><div class="q-chips">' +
-      [1, 2, 3, 4, 5].map((s) => '<button class="q-chip' + (v === s ? ' on' : '') + '" data-act="sc" data-k="' + x.k + '" data-v="' + s + '" role="radio" aria-checked="' + (v === s) + '" type="button">' + s + '</button>').join('') +
-      '</div><div class="q-ends"><span><b>1</b> ' + esc(x.one) + '</span><span><b>5</b> ' + esc(x.five) + '</span></div></div>';
-  });
-  if (n === SC.length) {
+    '<div class="q-hd"><h1 class="big">Industry Scorecard</h1><p class="lede">Is this kind of business worth buying into? Rate 16 things from <b>1</b> (bad for you) to <b>5</b> (good for you).</p>' +
+    '<button class="lnk" data-act="scex" type="button">See a finished example</button>' +
+    (n ? ' <span class="q-dotsep">&middot;</span> <button class="lnk" data-act="screset" type="button">Start over</button>' : '') + '</div>';
+  if (scStep >= 0) {
+    const x = SC[scStep], v = c.s[x.k];
+    h += '<div class="q-ddwrap"><div class="q-ddq">' +
+      '<div class="q-prog q-prog-in"><span>Question <b>' + (scStep + 1) + '</b> of 16</span><div class="q-bar"><i style="width:' + (n / 16 * 100) + '%"></i></div></div>' +
+      '<div class="q-card"><div class="q-k">' + esc(x.n) + ' &middot; ' + (x.ask ? 'Ask the owner' : 'Find out yourself') + '</div>' +
+      '<h2>' + esc(x.q) + '</h2>' + (x.ask || x.find ? '<p class="q-why">' + (x.ask ? 'Ask: ' : 'Look into: ') + esc(x.ask || x.find) + '</p>' : '<p class="q-why"></p>') +
+      '<div class="q-chips" role="radiogroup" aria-label="Score from 1 to 5">' +
+        [1, 2, 3, 4, 5].map((s) => '<button class="q-chip big' + (v === s ? ' on' : '') + '" data-act="sc" data-v="' + s + '" role="radio" aria-checked="' + (v === s) + '" type="button">' + s + '</button>').join('') + '</div>' +
+      '<div class="q-ends"><span><b>1</b> ' + esc(x.one) + '</span><span><b>5</b> ' + esc(x.five) + '</span></div>' +
+      '<div class="q-foot"><span></span><span>' +
+        (scStep > 0 ? '<button class="btn ghost sm" data-act="scgo" data-i="' + (scStep - 1) + '" type="button">Back</button>' : '') +
+        (done ? ' <button class="btn sm" data-act="scgo" data-i="-1" type="button">See result</button>' : '') + '</span></div></div></div>' +
+      '<div class="q-ddlive"><div class="q-k">Your scorecard</div>' + scSheet(c, scStep) + '</div></div>';
+  } else {
     const [tone, v] = scVerdict(p), low = SC.filter((x) => c.s[x.k] <= 2).map((x) => esc(x.n));
     h += '<div class="q-res" id="qscres"><div class="q-k">' + esc(c.q.name || 'Your industry') + ' &middot; Industry Scorecard</div>' +
       '<div class="q-big ' + tone + '">' + pctW(p) + '</div><div class="q-verdict">' + v + '</div>' +
       '<p>' + total + ' of 80 points. ' + (low.length ? 'Lowest: ' + low.join(', ') + '.' : 'Nothing scored below 3.') + '</p>' +
       '<div class="q-acts"><button class="btn" data-act="open" data-go="qdd" type="button">Next: Double Diamond</button>' +
       '<button class="btn ghost" data-act="screset" type="button">Rate another</button>' +
-      '<button class="btn ghost" data-act="save" type="button">Save as a company</button></div></div>';
-  } else {
-    h += '<div class="q-wait">Your score shows up here after the last one.</div>';
+      '<button class="btn ghost" data-act="save" type="button">Save as a company</button></div></div>' +
+      '<div class="q-k q-gridk">Your scorecard &middot; tap any one to change it</div><div class="q-ddlive q-static">' + scSheet(c, -1) + '</div>';
   }
   root.innerHTML = h;
 }
@@ -287,17 +304,21 @@ function onClick(e) {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const c = Q(), act = b.dataset.act;
   if (act === 'picker') return nav('ratepick');
-  if (act === 'open') { if (b.dataset.go === 'qdd') ddStep = -1; return nav(b.dataset.go); }
+  if (act === 'open') { if (b.dataset.go === 'qdd') ddStep = -1; if (b.dataset.go === 'qsc') scStep = -1; return nav(b.dataset.go); }
   if (act === 'save') return saveAsCompany();
   if (act === 'sc') {
-    const k = b.dataset.k, v = +b.dataset.v;
-    if (c.s[k] === v) delete c.s[k]; else c.s[k] = v;
-    save();
-    const y = window.scrollY; renderQSC(); window.scrollTo(0, y);
-    if (scN(c) === SC.length && c.s[k]) showRes('#qscres');
+    const k = SC[scStep].k; c.s[k] = +b.dataset.v; save(); renderQSC();
+    clearTimeout(scTimer);
+    scTimer = setTimeout(() => {
+      const next = SC.findIndex((x, j) => j > scStep && !c.s[x.k]);
+      scStep = next >= 0 ? next : scFirstOpen(c.s);
+      renderQSC();
+      if (scStep === -1) showRes('#qscres');
+    }, 280);
     return;
   }
-  if (act === 'screset') return confirmBox('Start over?', 'This clears all 16 scores.', 'Start over', () => { c.s = {}; c.q.name = ''; save(); renderQSC(); window.scrollTo(0, 0); });
+  if (act === 'scgo') { clearTimeout(scTimer); scStep = +b.dataset.i; renderQSC(); if (scStep === -1) showRes('#qscres'); return; }
+  if (act === 'screset') return confirmBox('Start over?', 'This clears all 16 scores.', 'Start over', () => { c.s = {}; scStep = -1; save(); renderQSC(); window.scrollTo(0, 0); });
   if (act === 'scex') {
     const tot = SC.reduce((a, x) => a + (SC_SAMPLE[x.k] || 0), 0), p = tot / (SC.length * 5), [tone, v] = scVerdict(p);
     return openModal('Example: a septic & drain company',

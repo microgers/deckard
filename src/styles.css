@@ -2228,8 +2228,8 @@ body[data-ctx="company"] .ratetabs .rt-tabs{display:none}
 
 /* ═══════════ Quick rate tools (views/quick.js) ═══════════ */
 .qk .rp-t{font-size:14px;margin:-14px 0 20px;opacity:.75}
-#p-qsc,#p-qpx{max-width:640px;margin:0 auto}
-#p-qdd{max-width:1060px;margin:0 auto}
+#p-qpx{max-width:640px;margin:0 auto}
+#p-qdd,#p-qsc{max-width:1060px;margin:0 auto}
 .qk .rt-back{margin-top:6px}
 .qk .lnk{color:#fff;font-weight:500;font-size:15px;background:none;border:0;padding:0;cursor:pointer}
 .qk .up{color:var(--up)} .qk .down{color:var(--down)} .qk .warn{color:var(--warn)}
@@ -2351,4 +2351,26 @@ body[data-ctx="company"] .ratetabs .rt-tabs{display:none}
   .q-ddq{display:contents}
   .q-ddq .q-prog-in{order:-2}
   .q-card h2{font-size:23px}
+}
+
+/* Industry Scorecard: one question at a time, the 16-row sheet filling in beside it */
+.q-chip.big{height:60px;line-height:60px;font-size:22px;border-radius:14px}
+.q-sheet{display:flex;flex-direction:column;gap:2px;margin-top:10px}
+.q-srow{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 10px;border-radius:10px;font-size:14px;transition:background .15s,box-shadow .15s}
+.q-srow:hover{background:#1d1d1f}
+.q-srow.cur{box-shadow:0 0 0 2px #fff inset}
+.q-srow:focus-visible{outline:2px solid #0a84ff}
+.q-sn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.q-pips{display:flex;gap:4px;flex:0 0 auto}
+.q-pips i{width:12px;height:12px;border-radius:4px;background:#1d1d1f}
+.q-pips i.on{background:#fff}
+.q-stot{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;padding:12px 10px 0;border-top:1px solid #1d1d1f}
+.q-stot b{font-family:var(--dsp);font-size:24px;letter-spacing:-.03em} .q-stot small{font-size:14px;font-weight:500}
+.q-ddlive.q-static{position:static;margin-top:12px}
+@media (max-width:860px){
+  .q-sheet{display:grid;grid-template-columns:1fr 1fr;column-gap:10px;row-gap:0;margin-top:0}
+  .q-srow{padding:4px 6px;font-size:11px;gap:6px}
+  .q-pips{gap:2px} .q-pips i{width:7px;height:7px;border-radius:2px}
+  .q-stot{margin-top:6px;padding-top:6px} .q-stot b{font-size:18px}
+  .q-chip.big{height:54px;line-height:54px}
 }
