@@ -33,7 +33,8 @@ const TONE = { dr: (v) => (RECUR.has(v) ? 'up' : v === 'D' || v === 'P' ? 'warn'
 
 // Filters a person can add by typing plain words, or by tapping a list.
 const FILTERS = [
-  { id: 'law', means: 'industries customers have to buy by law or code, so demand holds up in a recession.', label: 'Required by law', test: (r) => r.dr === 'M', words: /\b(recession[- ]?proof|required by law|by law|compliance|mandated|steady)\b/ },
+  { id: 'law', means: 'customers have to buy it because a law or code says so, like inspections and testing.', label: 'Required by law', test: (r) => r.dr === 'M', words: /\b(required by law|by law|compliance|mandated|regulated)\b/ },
+  { id: 'recess', means: 'demand holds up when money is tight: customers need it again and again, under contract, or by law, not on a whim or for a new project.', label: 'Recession proof', test: (r) => ['M', 'N', 'C', 'S'].includes(r.dr), words: /\b(recession[- ]?(proof|resistant)|steady( demand)?|essential|downturn)\b/ },
   { id: 'recur', means: 'customers pay again and again: contracts, routes, subscriptions or reorders.', label: 'Recurring revenue', test: (r) => RECUR.has(r.dr), words: /\b(recurring|repeat( customers)?|subscriptions?|contracts?|routes?)\b/ },
   { id: 'nolic', means: 'no special license to own or run it.', label: 'No license needed', test: (r) => r.li === '0', words: /\b(no licen[cs]e( needed)?|without a licen[cs]e|unlicensed)\b/ },
   { id: 'light', means: 'not much equipment or property to buy.', label: 'Light capital', test: (r) => r.ca === 'L', words: /\b(low capital|cheap( to start)?|low cost|light capital|inexpensive)\b/ },
@@ -41,8 +42,8 @@ const FILTERS = [
   { id: 'homes', means: 'customers are households.', label: 'Sells to households', test: (r) => r.cu === 'H', words: /\b(homeowners?|households?|consumers?|residential)\b/ },
 ];
 const FL = Object.fromEntries(FILTERS.map((f) => [f.id, f]));
-const LISTS = [['law', 'Demand set by code, not taste'], ['recur', 'Customers come back on their own'], ['nolic', 'Nothing to pass before you buy'],
-  ['light', 'Not much equipment'], ['b2b', 'Fewer, bigger customers'], ['homes', 'Many small customers']];
+const LISTS = [['recess', 'Demand holds when money is tight'], ['law', 'Demand set by code, not taste'], ['recur', 'Customers come back on their own'], ['nolic', 'Nothing to pass before you buy'],
+  ['light', 'Not much equipment'], ['b2b', 'Fewer, bigger customers']];
 const SUGG = ['plumber', 'work with kids', 'food truck', 'recession proof', 'no license needed', 'helping old people'];
 const TREND = [['561730', 41, 18], ['562991', 33, 25], ['238220', 29, 4], ['811192', 22, 11], ['621210', 17, 6]];
 const MIMETIC = /pool|pest|janitorial|landscape|hvac|garage door|tree service/i;
