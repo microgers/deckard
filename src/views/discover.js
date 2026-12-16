@@ -48,17 +48,17 @@ const LISTS = [['recess', 'Demand holds when money is tight'], ['law', 'Demand s
 // The filter panel: the questions a buyer should ask, each tied to the course's Scorecard.
 // Within a group, options widen (any of); across groups, they narrow (all of).
 const FACETS = [
-  { k: 'dr', q: 'How do customers pay?', why: 'Repeat customers make cash flow predictable, and buyers and banks pay more for it.', sc: 'Recurring Revenue',
+  { k: 'dr', name: 'Revenue', q: 'How do customers pay?', why: 'Repeat customers make cash flow predictable, and buyers and banks pay more for it.', sc: 'Recurring Revenue',
     opts: [['M', 'Required by law'], ['C', 'Contracts and routes'], ['S', 'Subscriptions'], ['R', 'Reorders'], ['N', 'A need that keeps coming back'], ['A', 'Renting out equipment or property'], ['P', 'Once per customer'], ['D', 'When they feel like spending']] },
-  { k: 'rp', q: 'Does demand hold up in a recession?', why: 'If customers can cut it when money is tight, your loan payments don’t shrink with them.', sc: 'Threat of Disruption',
+  { k: 'rp', name: 'Recession proof', q: 'Does demand hold up in a recession?', why: 'If customers can cut it when money is tight, your loan payments don’t shrink with them.', sc: 'Threat of Disruption',
     opts: [['1', 'Yes, it holds up']] },
-  { k: 'cu', q: 'Who are the customers?', why: 'Many small customers means no single one can sink you. A few big ones can.', sc: 'Customer Concentration',
+  { k: 'cu', name: 'Customers', q: 'Who are the customers?', why: 'Many small customers means no single one can sink you. A few big ones can.', sc: 'Customer Concentration',
     opts: [['H', 'Households'], ['B', 'Other businesses'], ['G', 'Government']] },
-  { k: 'li', q: 'Do you need a license?', why: 'Licenses keep competitors out, but you or a key employee has to hold one.', sc: 'Permitting/License, Barriers to Entry',
+  { k: 'li', name: 'License', q: 'Do you need a license?', why: 'Licenses keep competitors out, but you or a key employee has to hold one.', sc: 'Permitting/License, Barriers to Entry',
     opts: [['0', 'No special license'], ['1', 'Staff need licenses'], ['2', 'A licensed person must hold it or run it']] },
-  { k: 'ca', q: 'How much equipment or property?', why: 'Equipment costs money to buy and to replace, and that comes out of your cash.', sc: 'CapEx',
+  { k: 'ca', name: 'Equipment', q: 'How much equipment or property?', why: 'Equipment costs money to buy and to replace, and that comes out of your cash.', sc: 'CapEx',
     opts: [['L', 'Little'], ['M', 'Some'], ['H', 'A lot']] },
-  { k: 'g', q: 'Do people like you buy these?', why: 'Some industries rarely sell to an individual buyer, or only to someone licensed.', sc: null,
+  { k: 'g', name: 'Buyability', q: 'Do people like you buy these?', why: 'Some industries rarely sell to an individual buyer, or only to someone licensed.', sc: null,
     opts: [['A', 'Commonly bought'], ['B', 'Bought, with a catch'], ['L', 'Licensed buyers only'], ['X', 'Not practical to buy']] },
 ];
 const facet = Object.fromEntries(FACETS.map((f) => [f.k, new Set()]));
@@ -236,13 +236,11 @@ async function search() {
   updateFilterBtn();
   const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
   $('#dvapplied').innerHTML = ids.map((id) => '<button class="dv-chip on" data-f="' + id + '" type="button">' + esc(cap(said[id] || FL[id].label)) + ' &times;</button>').join('') +
-    FACETS.flatMap(({ k }) => [...facet[k]].map((v) => '<button class="dv-chip on" data-fk="' + k + '" data-fv="' + v + '" type="button">' + esc(optLabel(k, v)) + ' &times;</button>')).join('') +
     (ids.length ? '<div class="dv-means">' + ids.map((id) => '<span><b>' + esc(cap(said[id] || FL[id].label)) + ':</b> ' + FL[id].means + '</span>').join('') + '</div>' : '');
   if (!on) { $('#dvresults').innerHTML = ''; return; }
   const keep = (r) => ids.every((id) => FL[id].test(r)) && passFacets(r);
   const my = ++seq;
-  const head = (n) => '<div class="dv-meta"><span>' + n + '</span><label class="dv-sort">Sort <select id="dvsort" aria-label="Sort results">' +
-    SORTS.filter(([v]) => q || v !== 'best').map(([v, l]) => '<option value="' + v + '"' + (v === (q || sortBy !== 'best' ? sortBy : 'bought') ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label></div>';
+  const head = (n) => '<div class="dv-meta"><span>' + n + '</span><span>' + SORTS.find(([v]) => v === sortBy)[1] + (sortBy === 'best' && !q ? '' : '') + '</span></div>';
   if (!q) {
     let pool = atlas.filter((r) => keep(r)).sort((a, b) => GW[a.g] - GW[b.g] || ((b.p || []).length > 0) - ((a.p || []).length > 0) || RECUR.has(b.dr) - RECUR.has(a.dr));
     pool = sortRows(pool);
@@ -270,34 +268,39 @@ async function search() {
   const el = $('#dvrel'); if (el) el.innerHTML = rel.length ? rel.map((x) => row(BY[x.c])).join('') : '<div class="dv-thinking">Nothing else close.</div>';
 }
 
-/* ── filter panel ─────────────────────────────────────── */
-function updateFilterBtn() {
-  const b = $('#dvfbtn'); if (!b) return;
-  const n = facetCount();
-  b.innerHTML = FILTER_ICON + 'Filter' + (n ? ' <span class="dv-fn">' + n + '</span>' : '');
-  b.classList.toggle('on', n > 0);
+/* ── filter bar: one chip per question, each opens a short menu ── */
+const CARET = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+let openMenu = null;
+function chipText(f) {
+  const v = [...facet[f.k]];
+  if (f.k === 'rp') return f.name;
+  if (!v.length) return f.name;
+  return v.length === 1 ? optLabel(f.k, v[0]) : f.name + ' · ' + v.length;
 }
-const FILTER_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>';
-function panelCount() {
-  const q = $('#dvq').value.trim();
-  return q ? null : atlas.filter((r) => [...active].every((id) => FL[id].test(r)) && passFacets(r)).length;
+function renderBar() {
+  const bar = $('#dvbar'); if (!bar) return;
+  const sortL = SORTS.find(([v]) => v === sortBy)[1];
+  bar.innerHTML =
+    '<div class="dv-fc"><button class="dv-chipd' + (sortBy !== 'best' ? ' on' : '') + '" data-menu="sort" type="button" aria-expanded="' + (openMenu === 'sort') + '">' + (sortBy === 'best' ? 'Sort' : sortL) + CARET + '</button>' +
+      (openMenu === 'sort' ? '<div class="dv-menu" role="menu">' + SORTS.map(([v, l]) => '<button role="menuitemradio" aria-checked="' + (v === sortBy) + '" data-sort="' + v + '" type="button">' + l + '</button>').join('') + '</div>' : '') + '</div>' +
+    FACETS.filter((f) => f.k !== 'g').map((f) => {
+      const on = facet[f.k].size > 0;
+      if (f.k === 'rp') return '<div class="dv-fc"><button class="dv-chipd' + (on ? ' on' : '') + '" data-fk="rp" data-fv="1" type="button" aria-pressed="' + on + '">' + f.name + '</button></div>';
+      return '<div class="dv-fc"><button class="dv-chipd' + (on ? ' on' : '') + '" data-menu="' + f.k + '" type="button" aria-expanded="' + (openMenu === f.k) + '">' + esc(chipText(f)) + CARET + '</button>' +
+        (openMenu === f.k ? '<div class="dv-menu" role="menu"><div class="dv-mq">' + f.q + '</div>' +
+          f.opts.map(([v, l]) => '<button role="menuitemcheckbox" aria-checked="' + facet[f.k].has(v) + '" data-fk="' + f.k + '" data-fv="' + v + '" type="button">' + esc(l) + '</button>').join('') +
+          '<div class="dv-mwhy">' + f.why + '</div></div>' : '') + '</div>';
+    }).join('') +
+    (facetCount() || sortBy !== 'best' ? '<button class="dv-reset" data-fclear type="button">Reset</button>' : '');
+  // On phones the menu is a bottom sheet. The page panel is transformed, which would
+  // pin a fixed sheet to the panel instead of the screen, so it lives on <body>.
+  let host = document.getElementById('dvmenuhost');
+  if (!host) { host = document.createElement('div'); host.id = 'dvmenuhost'; document.body.appendChild(host); host.addEventListener('click', onClick); }
+  host.innerHTML = '';
+  const m = bar.querySelector('.dv-menu');
+  if (m && matchMedia('(max-width:760px)').matches) host.appendChild(m);
 }
-function renderPanel() {
-  const p = $('#dvpanel'); if (!p) return;
-  const n = panelCount();
-  p.innerHTML = '<div class="dv-ph"><div><h2>What should you look for?</h2><p>Each question is one a buyer should ask. Pick what matters to you.</p></div><button class="dv-pclose" data-pclose type="button" aria-label="Close filters">&times;</button></div>' +
-    FACETS.map((f) => '<fieldset class="dv-fs"><legend>' + f.q + '</legend><p class="dv-fy">' + f.why + (f.sc ? ' <span class="dv-sc">Scorecard: ' + f.sc + '</span>' : '') + '</p><div class="dv-fo">' +
-      f.opts.map(([v, l]) => { const c = atlas.filter((r) => f.k === 'rp' ? !!r.rp : f.k === 'cu' ? r.cu === v || (r.cu === 'X' && v !== 'G') : String(r[f.k]) === v).length;
-        return '<button class="dv-opt' + (facet[f.k].has(v) ? ' on' : '') + '" data-fk="' + f.k + '" data-fv="' + v + '" data-toggle type="button" aria-pressed="' + facet[f.k].has(v) + '">' + esc(l) + '<small>' + c + '</small></button>'; }).join('') +
-      '</div></fieldset>').join('') +
-    '<div class="dv-pf"><button class="dv-clear" data-fclear type="button">Clear all</button><button class="dv-show" data-pclose type="button">' + (n == null ? 'Show results' : 'Show ' + n + ' industr' + (n === 1 ? 'y' : 'ies')) + '</button></div>';
-}
-function togglePanel(open) {
-  const p = $('#dvpanel'); if (!p) return;
-  const show = open ?? p.hidden;
-  p.hidden = !show; $('#dvfbtn').setAttribute('aria-expanded', show);
-  if (show) renderPanel();
-}
+const updateFilterBtn = renderBar;
 
 /* ── feed ─────────────────────────────────────────────── */
 function feedHTML() {
@@ -306,15 +309,15 @@ function feedHTML() {
   const LW = { M: 'Required by law', C: 'Contracts', R: 'Reorders', N: 'Recurring need', S: 'Subscriptions' };
   const w = stars().filter((c) => BY[c]);
   const last = w[w.length - 1];
-  return '<section class="dv-shelf"><div class="dv-h"><h2>Overlooked</h2><p>Repeat or law-required work in industries people do buy, leaving out the usual picks like HVAC, pest control and landscaping.</p></div><div class="dv-rail">' +
-      over.map(({ r, p }) => '<button class="dv-oc" data-c="' + r.c + '" type="button"><div class="dv-k">' + esc(r.sub || r.sec) + '</div><h3>' + esc(p.n) + '</h3><p>' + esc(p.w || p.what) + '</p>' +
-        '<div class="dv-ft"><span class="dv-pill">' + (LW[p.dr] || DR[p.dr]) + '</span><span class="dv-pill">' + CA[p.ca] + ' capital</span></div></button>').join('') + '</div></section>' +
-    '<section class="dv-shelf' + (SHOW_TREND ? ' dv-two' : '') + '">' +
+  return '<section class="dv-shelf"><div class="dv-h"><h2>Overlooked</h2><p>Steady work most buyers never think of.</p></div><div class="dv-rail">' +
+      over.map(({ r, p }) => '<button class="dv-oc" data-c="' + r.c + '" type="button"><h3>' + esc(p.n) + '</h3><p>' + esc(p.w || p.what) + '</p>' +
+        '<div class="dv-ft">' + (LW[p.dr] || DR[p.dr]) + ' &middot; ' + CA[p.ca] + ' capital</div></button>').join('') + '</div></section>' +
+    (!last && !SHOW_TREND ? '' : '<section class="dv-shelf' + (SHOW_TREND ? ' dv-two' : '') + '">' +
       (SHOW_TREND ? '<div class="dv-panel"><div class="dv-h"><h2>Trending with students</h2><p>Most watched this week.</p></div>' +
         TREND.map(([c, n, d], i) => '<button class="dv-mv" data-c="' + c + '" type="button"><span class="n">' + (i + 1) + '</span><span><b>' + esc(nm(BY[c])) + '</b><small>' + G[BY[c].g] + '</small></span><span class="d">+' + d + '<small>' + n + ' watching</small></span></button>').join('') + '</div>' : '') +
       '<div class="dv-panel"><div class="dv-h"><h2>' + (last ? 'Similar to ' + esc(nm(BY[last])) : 'Similar industries') + '</h2><p>' + (last ? 'Closest to it by what the business does and sells.' : 'Watch an industry and similar ones show up here.') + '</p></div>' +
         '<div id="dvbecause">' + (last ? '<div class="dv-thinking">Loading&hellip;</div>' : '') + '</div></div>' +
-    '</section>' +
+    '</section>') +
     '<section class="dv-shelf"><div class="dv-h"><h2>Lists</h2><p>Tap one to see every industry in it.</p></div><div class="dv-lists">' +
       LISTS.map(([id, s]) => '<button class="dv-li" data-list="' + id + '" type="button"><b>' + FL[id].label + '</b><span>' + atlas.filter((r) => r.g !== 'X' && FL[id].test(r)).length + ' industries &middot; ' + s + '</span></button>').join('') +
     '</div></section>';
@@ -371,15 +374,15 @@ function onClick(e) {
     const q = scratchCompany(); q.q = { ...(q.q || {}), name: nm(BY[b.dataset.rate]) }; touchCompany(SCRATCH_ID);
     closeSheet(); return document.dispatchEvent(new CustomEvent('deckard:go', { detail: 'qsc' }));
   }
-  if (b.id === 'dvfbtn') return togglePanel();
-  if (b.dataset.pclose != null) { togglePanel(false); return $('#dvresults').scrollIntoView({ block: 'start', behavior: 'smooth' }); }
-  if (b.dataset.fclear != null) { FACETS.forEach(({ k }) => facet[k].clear()); renderPanel(); return search(); }
-  if (b.dataset.fk) { const set = facet[b.dataset.fk], v = b.dataset.fv; set.has(v) ? set.delete(v) : set.add(v); if (!$('#dvpanel').hidden) renderPanel(); return search(); }
+  if (b.dataset.menu) { openMenu = openMenu === b.dataset.menu ? null : b.dataset.menu; return renderBar(); }
+  if (b.dataset.sort) { sortBy = b.dataset.sort; openMenu = null; return search(); }
+  if (b.dataset.fclear != null) { FACETS.forEach(({ k }) => facet[k].clear()); sortBy = 'best'; openMenu = null; return search(); }
+  if (b.dataset.fk) { const set = facet[b.dataset.fk], v = b.dataset.fv; set.has(v) ? set.delete(v) : set.add(v); return search(); }
   if (b.dataset.c) return openInd(b.dataset.c);
   if (b.dataset.s) { $('#dvq').value = b.dataset.s; return search(); }
   if (b.dataset.list) { active.clear(); active.add(b.dataset.list); $('#dvq').value = ''; window.scrollTo(0, 0); return search(); }
   if (b.dataset.f) { const f = FL[b.dataset.f]; active.delete(b.dataset.f); $('#dvq').value = $('#dvq').value.replace(f.words, ' ').replace(/\s+/g, ' ').trim(); return search(); }
-  if (b.id === 'dvx') { $('#dvq').value = ''; active.clear(); FACETS.forEach(({ k }) => facet[k].clear()); sortBy = 'best'; if (!$('#dvpanel').hidden) renderPanel(); search(); $('#dvq').focus(); }
+  if (b.id === 'dvx') { $('#dvq').value = ''; active.clear(); FACETS.forEach(({ k }) => facet[k].clear()); sortBy = 'best'; openMenu = null; search(); $('#dvq').focus(); }
 }
 export function renderAtlas() {
   const root = $('#dvroot'); if (!root) return;
@@ -394,13 +397,11 @@ export function renderAtlas() {
       '<div class="dv-box"><svg class="dv-mag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="M16 16l5.5 5.5"/></svg>' +
         '<input id="dvq" type="search" autocomplete="off" spellcheck="false" placeholder="Try &ldquo;plumber&rdquo; or &ldquo;work with kids&rdquo;" aria-label="Search industries">' +
         '<button class="dv-x" id="dvx" type="button" aria-label="Clear search">&times;</button></div>' +
-      '<div class="dv-tools"><button class="dv-fbtn" id="dvfbtn" type="button" aria-expanded="false" aria-controls="dvpanel"></button></div>' +
-      '<div class="dv-panel-f" id="dvpanel" hidden></div>' +
-      '<div class="dv-sugg">' + SUGG.map((s) => '<button class="dv-chip" data-s="' + s + '" type="button">' + s + '</button>').join('') + '</div>' +
+      '<div class="dv-bar" id="dvbar"></div>' +
       '<div class="dv-applied" id="dvapplied"></div></div>' +
       '<div id="dvresults"></div><div id="dvfeed"></div>';
     root.addEventListener('click', onClick);
-    root.addEventListener('change', (e) => { if (e.target.id === 'dvsort') { sortBy = e.target.value; search(); } });
+    document.addEventListener('click', (e) => { if (openMenu && !e.target.closest('.dv-fc, .dv-menu')) { openMenu = null; renderBar(); } });
     $('#dvq').addEventListener('input', () => { clearTimeout(t); t = setTimeout(search, 120); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
     // Warm up the meaning model in the background once the page is up.
