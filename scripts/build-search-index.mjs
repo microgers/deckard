@@ -22,7 +22,8 @@ for (const r of atlas) {
   const tt = terms[r.c] || [];
   const extra = [...(r.p || []).map((p) => p.n + '. ' + (p.what || '')), ...(r.n || []).map((n) => (typeof n === 'string' ? n : n.n || ''))].join(' ');
   const attrs = [DRW[r.dr], CUW[r.cu], LIW[r.li], CAW[r.ca]].filter(Boolean).join(', ');
-  const text = r.t + '. ' + attrs + '. ' + (r.note || '') + ' ' + (r.d || '').slice(0, 300) + ' ' + tt.slice(0, 25).join(', ') + ' ' + extra.slice(0, 400);
+  const kinds = (r.ty || []).map((t) => t.n + ': ' + t.d).join(' ');
+  const text = (r.pn ? r.pn + '. ' : '') + r.t + '. ' + attrs + '. ' + (r.al || []).join(', ') + '. ' + kinds + ' ' + (r.note || '') + ' ' + (r.d || '').slice(0, 300) + ' ' + tt.slice(0, 25).join(', ') + ' ' + extra.slice(0, 400);
   const v = await ext(text, { pooling: 'mean', normalize: true });
   const q = Array.from(v.data, (x) => Math.max(-127, Math.min(127, Math.round(x * 127))));
   out.push({ c: r.c, terms: tt, v: Buffer.from(Int8Array.from(q).buffer).toString('base64') });
