@@ -9,6 +9,7 @@
  */
 import { $, el, esc, money, dollars, pct, markScrollers } from '../ui.js';
 import { model } from '../engine.js';
+import { RULES, retTone, covTone } from '../data/fields.js';
 import { stageProgress } from '../progress.js';
 import { state, activeCompany } from '../store.js';
 import { GROUPS, cellsOf, rowOf, scoreDiamond } from '../data/diamond.js';
@@ -63,12 +64,13 @@ export function renderReport() {
   var r = m ? m.irr : null;
   var irrOk = r && r.ok && r.unique;
   var irrTxt = irrOk ? pct(r.irr, 1) : (r && r.ok ? pct(r.allRoots[0], 1) + '*' : '—');
-  var irrCls = irrOk ? (r.irr < 0 ? 'down' : r.irr < 0.15 ? 'warn' : 'up') : 'warn';
+  var irrCls = irrOk ? retTone(r.irr) : 'warn';
 
   var d1 = m && m.rows.length ? m.rows[0] : null;
   var y1coc = (d1 && m.equity > 0) ? d1.fcfe / m.equity : null;
-  var y1Dscr = d1 ? d1.dscr : null;
-  var dCls = y1Dscr == null ? '' : y1Dscr < 1 ? 'down' : y1Dscr < 1.25 ? 'warn' : 'up';
+  // Coverage in the tightest year (lender basis), labelled with that year.
+  var tl = m ? m.tightLender : null, minDscr = tl ? tl.dscr : null;
+  var dCls = covTone(minDscr);
 
   var updated = p.updated ? new Date(p.updated).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
 
@@ -95,7 +97,7 @@ export function renderReport() {
   } else if (m) {
     h += '<div class="card"><div class="statrow">' +
       '<div class="st"><div class="k">MOIC</div><div class="v">' + (m.moic != null && isFinite(m.moic) ? m.moic.toFixed(2) + '&times;' : '—') + '</div><div class="s">' + dollars(m.inflow) + ' back on ' + dollars(m.outflow) + '</div></div>' +
-      '<div class="st"><div class="k">Year-1 DSCR</div><div class="v ' + dCls + '">' + (y1Dscr != null ? y1Dscr.toFixed(2) + '&times;' : '—') + '</div><div class="s">' + (y1Dscr == null ? 'no debt' : y1Dscr < 1.25 ? 'Below the 1.25&times; threshold' : 'Clears the 1.25&times; threshold') + '</div></div>' +
+      '<div class="st"><div class="k">Lowest DSCR' + (tl ? ' (year ' + tl.y + ')' : '') + '</div><div class="v ' + dCls + '">' + (minDscr != null ? minDscr.toFixed(2) + '&times;' : '—') + '</div><div class="s">' + (minDscr == null ? 'no debt' : minDscr < 1 ? 'Loan not serviceable' : minDscr < RULES.COVER ? 'Below the ' + RULES.COVER.toFixed(2) + '&times; threshold' : 'Clears the ' + RULES.COVER.toFixed(2) + '&times; threshold') + '</div></div>' +
       '<div class="st"><div class="k">Yr-1 cash yield</div><div class="v ' + (y1coc != null && y1coc < 0 ? 'down' : '') + '">' + (y1coc != null ? pct(y1coc, 0) : '—') + '</div><div class="s">On equity invested</div></div>' +
       '<div class="st"><div class="k">Purchase price</div><div class="v">' + money(m.price) + '</div><div class="s">' + (p.i.etype === 'sde' ? dollars(p.i.earnings) + ' SDE &times; ' + p.i.entryMultiple.toFixed(1) : dollars(m.ebitda0) + ' EBITDA &times; ' + p.i.entryMultiple.toFixed(1)) + '</div></div>' +
       '<div class="st"><div class="k">Equity in</div><div class="v">' + money(m.equity) + '</div><div class="s">' + pct(m.totalUses > 0 ? m.equity / m.totalUses : 0, 1) + ' of total uses</div></div>' +
@@ -136,7 +138,7 @@ export function renderReport() {
     var rows = m.rows.map(function (x) {
       return '<tr><td>Year ' + x.y + '</td><td>' + dollars(x.ebitda) + '</td><td>' + dollars(-x.capex) + '</td><td>' + dollars(-x.interest) + '</td><td>' + dollars(-x.principal) + '</td><td>' + dollars(-x.taxes) + '</td>' +
         '<td class="' + (x.fcfe < 0 ? 'neg' : '') + '"><b>' + dollars(x.fcfe) + '</b></td>' +
-        '<td class="' + (x.dscr != null && x.dscr < 1.25 ? 'neg' : '') + '">' + (x.dscr != null ? x.dscr.toFixed(2) + '&times;' : '—') + '</td><td>' + dollars(x.debt) + '</td></tr>';
+        '<td class="' + (x.dscr != null && x.dscr < RULES.COVER ? 'neg' : '') + '">' + (x.dscr != null ? x.dscr.toFixed(2) + '&times;' : '—') + '</td><td>' + dollars(x.debt) + '</td></tr>';
     }).join('');
     h += '<div class="sectitle">Year by year</div><div class="xs"><table><thead><tr><th>Period</th><th>EBITDA</th><th>Capex</th><th>Interest</th><th>Principal</th><th>Tax</th><th>Cash to equity</th><th>DSCR</th><th>Debt left</th></tr></thead><tbody>' + rows +
       '<tr style="background:var(--surf)"><td><b>Exit (Y' + p.i.holdYears + ')</b></td><td>' + dollars(m.exitEbitda) + '</td>' +

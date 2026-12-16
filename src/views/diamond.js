@@ -90,7 +90,7 @@ function openBox(cid, k) {
   var c = cellBy[k], grp = GROUPS.find(function (x) { return x.k === c.g; }), row = rowOf(c.r);
   openModal(grp.n + ' \u00b7 ' + row.n,
     '<p class="ddx-q">' + esc(c.ask || c.q) + '</p>' +
-    '<div class="scx-ends"><div><b>0</b>' + esc(c.zero || c.lo) + '</div><div><b>10</b>' + esc(c.ten || c.hi) + '</div></div>' +
+    '<div class="scx-ends"><div><b>0</b>' + esc(c.lo) + '</div><div><b>10</b>' + esc(c.hi) + '</div></div>' +
     '<div class="ddx-pick" id="ddxpick"></div>' +
     '<div class="ddx-half"><span>In between two numbers?</span><button type="button" class="ddx-hb" id="ddxhalf">+ &frac12;</button></div>',
     '<button class="lnk" id="ddxclear">Clear</button><button class="btn sm" id="ddxnext">Next box</button>');

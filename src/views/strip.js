@@ -12,6 +12,7 @@ import { scoreAssessment } from '../data/questions.js';
 import { projMetrics } from './metrics.js';
 import { stageProgress } from '../progress.js';
 import { model } from '../engine.js';
+import { retTone, loanCover } from '../data/fields.js';
 
 function draw(id, n, of, unit, summary, target, cta) {
   const w = $(id); if (!w) return;
@@ -41,7 +42,7 @@ export function renderStrips() {
       : 'Go Forward appears at sixteen',
     '#dres', mm && mm.dd ? 'See result' : '');
   draw('#sstrip', sp ? sp.scorecard.n : 0, 16, 'scored',
-    mm && mm.sc ? 'Total <b>' + mm.sc.total + '</b> of 80 &middot; Score <b>' + (mm.sc.pct * 100).toFixed(1) + '%</b>' : 'Score appears at sixteen',
+    mm && mm.sc ? 'Total <b>' + mm.sc.total + '</b> of 80 &middot; Score <b>' + Math.round(mm.sc.pct * 100) + '%</b>' : 'Score appears at sixteen',
     '#sres', mm && mm.sc ? 'See score' : '');
 
   let sum = 'Add a company to model a deal';
@@ -51,10 +52,11 @@ export function renderStrips() {
       if (m.error) sum = 'Fix the inputs to see a return';
       else {
         const ok = m.irr.ok && m.irr.unique;
-        const d1 = m.rows.length ? m.rows[0].dscr : null;
-        sum = 'Return <b class="' + (ok ? (m.irr.irr < 0 ? 'down' : m.irr.irr < 0.15 ? 'warn' : 'up') : '') + '">' + (ok ? pct(m.irr.irr, 1) : '—') + '</b> a year' +
+        // Loans judged in the tightest year, after taxes and equipment (loanCover).
+        const L = loanCover(m);
+        sum = 'Return <b class="' + (ok ? retTone(m.irr.irr) : '') + '">' + (ok ? pct(m.irr.irr, 1) : '—') + '</b> a year' +
           ' &middot; <b>' + (m.moic != null && isFinite(m.moic) ? m.moic.toFixed(1) + '&times;' : '—') + '</b> your money' +
-          ' &middot; loans <b class="' + (d1 == null ? '' : d1 < 1 ? 'down' : d1 < 1.25 ? 'warn' : 'up') + '">' + (d1 == null ? '—' : d1 < 1 ? 'not covered' : d1 < 1.25 ? 'tight' : 'covered') + '</b>';
+          ' &middot; loans <b class="' + (L.none ? '' : L.tone) + '">' + (L.none ? '—' : L.tone === 'down' ? 'not covered' : L.tone === 'warn' ? 'tight' : 'covered') + '</b>' + (L.none ? '' : ' in year ' + L.y);
       }
     } catch (e) { sum = ''; }
   }

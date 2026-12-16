@@ -29,10 +29,11 @@ function set(cid, k, v) {
 }
 
 export function scResultHtml(res, name) {
-  var tone = res.pct >= 0.8 ? 'up' : res.pct >= 0.6 ? 'warn' : 'down';
+  // Neutral: the course defines no good/bad cut-offs for this score, so none
+  // are drawn. Whole percent, the same rounding as the quick tool and the hub.
   return '<div class="card scres">' +
     '<div><div class="kicker" style="margin-bottom:4px">' + esc(name) + ' &middot; industry scorecard</div>' +
-    '<b class="scpct ' + tone + '">' + (res.pct * 100).toFixed(2) + '%</b>' +
+    '<b class="scpct">' + Math.round(res.pct * 100) + '%</b>' +
     '<p>Total <b>' + res.total + '</b> of ' + res.max + '. Score is the total divided by 80.</p></div>' +
     '<div class="track sctrack"><div class="tf" style="width:' + (res.pct * 100) + '%"></div></div></div>';
 }

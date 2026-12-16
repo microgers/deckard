@@ -3,6 +3,7 @@ import { state, activeCompany, newCompany, deleteCompany, touchCompany, saveLoca
 import { projMetrics, sparkFor } from './metrics.js';
 import { openModal, closeModal } from '../modal.js';
 import { stageProgress } from '../progress.js';
+import { retTone } from '../data/fields.js';
 
 let onChange = () => {};
 let onOpen = () => {};
@@ -20,18 +21,22 @@ export function initRail(opts = {}) {
 const CHEV = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M9 5l7 7-7 7"/></svg>';
 
 /**
- * Where this company stands, in one line, in the funnel's own order.
- * "Diamond · 6 of 16" → "Model · not started" → "Model · 6 of 18" → "Report ready".
+ * Where this company stands, in one line, in the funnel's own order — built
+ * from `sp.next`, the same next step the hub, My Companies and Resume use, so
+ * the rail can never say one thing while Resume goes somewhere else.
+ * "Scorecard · 4 of 16" → "Diamond · 6 of 16" → "Model · not started" →
+ * "Model · 6 of 18" → "Report ready".
  *
- * Both numbers are true rather than convenient. The Diamond count is derived from
- * `d` — a key exists only where a dot was pressed. The model count is the size of
- * `prog.t`, the record of inputs the user actually touched, because `i` is
- * pre-filled and its values prove nothing. "Reviewed", never "changed": someone
- * who drags a slider and puts it back has still reviewed that assumption.
+ * Both numbers are true rather than convenient. The Scorecard and Diamond
+ * counts are derived from `s` and `g` — a key exists only where a score was
+ * pressed. The model count is the size of `prog.t`, the record of inputs the
+ * user actually touched, because `i` is pre-filled and its values prove
+ * nothing. "Reviewed", never "changed".
  */
 function stageLine(sp) {
-  if (!sp.diamond.done) return 'Diamond &middot; ' + sp.diamond.n + ' of ' + sp.diamond.of;
-  if (!sp.model.done) {
+  if (sp.next === 'sc') return 'Scorecard &middot; ' + sp.scorecard.n + ' of ' + sp.scorecard.of;
+  if (sp.next === 'dd') return 'Diamond &middot; ' + sp.diamond.n + ' of ' + sp.diamond.of;
+  if (sp.next === 'irr') {
     return sp.model.n ? 'Model &middot; ' + sp.model.n + ' of ' + sp.model.of
                       : 'Model &middot; not started';
   }
@@ -53,7 +58,7 @@ export function renderProjects() {
     // the row you just opened jump to the top from under the cursor.
     .sort((a, b) => (state.companies[b].created || 0) - (state.companies[a].created || 0));
   if (!ids.length) {
-    w.innerHTML = '<div class="empty">No companies saved yet.<br>Score a target in Diamond or model a deal, then it appears here.</div>';
+    w.innerHTML = '<div class="empty">No companies saved yet.<br>Add a company, or save one from Rate.</div>';
   } else {
     ids.forEach((id) => {
       const p = state.companies[id], mm = projMetrics(p), sp = stageProgress(p);
@@ -63,7 +68,7 @@ export function renderProjects() {
       const row = el('div', 'prow');
       const b = el('button', 'pitem' + (id === state.active ? ' active' : ''));
       const irrTxt = mm.irr != null ? pct(mm.irr, 0) : '—';
-      const irrCls = mm.irr == null ? '' : mm.irr < 0 ? 'color:var(--down)' : 'color:var(--up)';
+      const irrCls = { up: 'color:var(--up)', down: 'color:var(--down)' }[retTone(mm.irr)] || '';
       b.innerHTML =
         '<span class="pn"><b title="' + esc(p.name) + '">' + esc(p.name) + '</b><span>' + (p.id === 'seed-cascade' ? 'Example &middot; ' : '') + stageLine(sp) + '</span></span>' +
         sparkFor(p) +

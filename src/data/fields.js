@@ -7,6 +7,37 @@ export const DEF = {
   closingCosts: 0, holdYears: 5, exitMultiple: 4
 };
 
+/**
+ * The rules of thumb every rating tool judges against. One copy, so the quick
+ * tool, the saved model, the strip, the hub and the report can never disagree
+ * about what "good" means.
+ *   RET_GOOD  buyers of small businesses often aim for about 25% a year
+ *   RET_OK    below 15% a year the return is weak for the risk
+ *   COVER     banks want $1.25 of profit for every $1 of loan payments
+ *   MIN_DOWN  the SBA's 10% minimum down payment on a change of ownership
+ */
+export const RULES = { RET_GOOD: 0.25, RET_OK: 0.15, COVER: 1.25, MIN_DOWN: 0.10 };
+/** Colour class for a yearly return: up at 25%+, warn 15–25%, down below 15%. */
+export const retTone = (irr) => irr == null ? '' : irr >= RULES.RET_GOOD ? 'up' : irr >= RULES.RET_OK ? 'warn' : 'down';
+/** Colour class for a coverage ratio: down under 1, warn under 1.25, up at 1.25+. */
+export const covTone = (c) => c == null ? '' : c < 1 ? 'down' : c < RULES.COVER ? 'warn' : 'up';
+/** The EBITDA multiple a price implies — the basis the sale multiple is applied on. */
+export const impliedMultOf = (P) => {
+  const e = P.etype === 'sde' ? P.earnings - P.ownerComp : P.earnings;
+  return e > 0 ? P.earnings * P.entryMultiple / e : null;
+};
+/**
+ * Can the business pay its loans? Judged in the tightest year, on profit left
+ * after taxes and equipment spending (engine: dscrCash), and never "yes" in a
+ * year where cash to the owner is negative.
+ */
+export function loanCover(m) {
+  const t = m.tightCash, neg = m.rows.filter((r) => r.fcfe < 0).map((r) => r.y);
+  if (!t) return { none: true, neg, tone: neg.length ? 'warn' : 'up' };
+  const c = t.dscrCash;
+  return { c, y: t.y, neg, tone: c < 1 ? 'down' : (c < RULES.COVER || neg.length) ? 'warn' : 'up' };
+}
+
 export const FIELD_GROUPS = [
   { id: "grpBiz", name: "The business" },
   { id: "grpCap", name: "The capital stack" },
@@ -71,9 +102,11 @@ export const FIELDS = {
   {k:"holdYears",n:"Hold period",u:"yrs",min:2,max:15,step:1,kind:"int",
    hint:()=>"years to exit",
    teach:"How long you own it before selling. IRR is sensitive to this in both directions: a longer hold gives debt more time to amortize but discounts the exit proceeds harder."},
-  {k:"exitMultiple",n:"Exit multiple",u:"×",min:1,max:12,step:0.1,kind:"mult",
-   hint:(P)=>P.exitMultiple>P.entryMultiple?"expansion assumed":P.exitMultiple<P.entryMultiple?"compression assumed":"no expansion — the honest default",
-   teach:"What a future buyer pays per dollar of earnings. Setting it equal to entry is the honest default, because any expansion you assume is a bet on the buyer pool rather than on anything you did. It is also the single most powerful lever in the model, which is exactly why it deserves the least trust."}
+  {k:"exitMultiple",n:"Exit multiple (× EBITDA)",u:"×",min:1,max:12,step:0.1,kind:"mult",
+   hint:(P)=>{ const im=impliedMultOf(P); if(im==null) return "× profit after owner pay";
+     const d=P.exitMultiple-im, at="you paid "+im.toFixed(1)+"× on this basis";
+     return "× profit after owner pay; "+(Math.abs(d)<0.05?"same as "+at:d>0?"expansion assumed ("+at+")":"markdown assumed ("+at+")"); },
+   teach:"What a future buyer pays per dollar of EBITDA — profit after a market salary for the owner's job. It is always applied to EBITDA, even when the price was quoted on SDE, so compare it with the implied EBITDA multiple you paid, not with the entry multiple. Setting it equal to that implied multiple is the honest default, because any expansion you assume is a bet on the buyer pool rather than on anything you did. It is also the single most powerful lever in the model, which is exactly why it deserves the least trust."}
  ]
 };
 
@@ -86,7 +119,7 @@ export const OUTPUTS = [
  {k:"moic",n:"MOIC",
   teach:"Multiple on invested capital — total cash back divided by cash in. IRR rewards speed: a two-year double out-IRRs a five-year triple. MOIC ignores time entirely and says how much money you ended up with, which is the part you actually spend. Always read the two together."},
  {k:"dscr",n:"DSCR",
-  teach:"Debt service coverage ratio — earnings divided by loan payments. The lender's test at origination, not yours. Below 1.25× most SBA lenders decline; below 1.0× the business cannot pay its own loan out of its own earnings. Note it is struck before you pay yourself anything."},
+  teach:"Debt service coverage ratio — earnings divided by loan payments. The lender's test at origination, not yours. Below 1.25× most SBA lenders decline; below 1.0× the business cannot pay its own loan out of its own earnings. Note it is struck after a market salary for the owner's job, but before any distributions to you."},
  {k:"coc",n:"Year-1 cash yield",
   teach:"First-year distribution divided by the equity you invested. It answers the question IRR never asks: what does this pay me while I own it? A deal can carry a spectacular IRR driven entirely by the exit and still pay you nothing for five years."},
  {k:"price",n:"Purchase price",

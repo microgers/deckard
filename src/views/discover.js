@@ -5,8 +5,8 @@
  *            name, the Census Bureau's 20,000 everyday terms ("plumber", "daycare"),
  *            and the niches inside it; plain phrases like "no license needed" become
  *            filters; and a small model in the browser adds matches by meaning.
- *   Feed     Overlooked niches, Trending (sample numbers until real counts exist),
- *            look-alikes of what you watch, and Lists.
+ *   Feed     Overlooked niches, industries similar to what you watch, and Lists.
+ *            (Trending stays off until real watch counts exist: SHOW_TREND.)
  *   Page     one industry: the verdict, four plain sentences, the deal notes, and
  *            similar industries.
  *
@@ -20,35 +20,45 @@ import { state, saveLocal, queueProfilePush, scratchCompany, touchCompany, SCRAT
 const nm = (r) => r.pn || r.t;
 const G = { A: 'Commonly bought', B: 'Bought, with a catch', L: 'Licensed buyers only', X: 'Not practical to buy' };
 const GW = { A: 0, B: 1, L: 2, X: 3 };
-const DR = { M: 'Required by law or code', C: 'Contracts and routes', R: 'Reorders', N: 'Recurring need', A: 'Rent on an asset', S: 'Subscriptions', D: 'Consumer spending', P: 'Project work' };
+const DR = { M: 'Required by law or code', C: 'Contracts and routes', R: 'Reorders', N: 'Recurring need', A: 'Rent on an asset', S: 'Subscriptions', D: 'Consumer spending', P: 'One-time customers' };
 const CA = { L: 'Light', M: 'Medium', H: 'Heavy' };
-const RECUR = new Set(['M', 'C', 'R', 'N', 'S']);
+// The same customers pay again and again. Law-required work (M) is not assumed to repeat.
+const RECUR = new Set(['C', 'R', 'N', 'S']);
 const GLANCE = {
-  dr: { M: 'Customers must buy it: required by law or code', C: 'Paid on contracts and routes', R: 'Customers reorder on their own', N: 'Customers need it again and again', A: 'You rent out equipment or property', S: 'Customers pay a subscription', D: 'People buy it when they feel like spending', P: 'One-off projects, so you keep finding new work' },
+  dr: { M: 'Customers must buy it: required by law or code', C: 'Paid on contracts and routes', R: 'Customers reorder on their own', N: 'Customers need it again and again', A: 'You rent out equipment or property', S: 'Customers pay a subscription', D: 'People buy it when they feel like spending', P: 'Each customer buys once, so you keep finding new ones' },
   cu: { B: 'You sell to other businesses', H: 'You sell to households', G: 'You sell to government', X: 'You sell to a mix of customers' },
-  li: { 0: 'No special license needed', 1: 'Your staff need licenses or permits', 2: 'You need a license yourself to own it' },
+  li: { 0: 'No special license needed', 1: 'Your staff need licenses or permits', 2: 'A licensed person must hold the license or run it' },
   ca: { L: 'Little equipment needed', M: 'Some equipment needed', H: 'Lots of equipment or property needed' },
 };
-const TONE = { dr: (v) => (RECUR.has(v) ? 'up' : v === 'D' || v === 'P' ? 'warn' : ''), li: (v) => (v === '2' ? 'warn' : ''), ca: (v) => (v === 'H' ? 'warn' : v === 'L' ? 'up' : '') };
+const TONE = { dr: (v) => (RECUR.has(v) || v === 'M' ? 'up' : v === 'D' || v === 'P' ? 'warn' : ''), li: (v) => (v === '2' ? 'warn' : ''), ca: (v) => (v === 'H' ? 'warn' : v === 'L' ? 'up' : '') };
 
 // Filters a person can add by typing plain words, or by tapping a list.
 const FILTERS = [
-  { id: 'law', means: 'customers have to buy it because a law or code says so, like inspections and testing.', label: 'Required by law', test: (r) => r.dr === 'M', words: /\b(required by law|by law|compliance|mandated|regulated)\b/ },
-  { id: 'recess', means: 'demand holds up when money is tight: customers need it again and again, under contract, or by law, not on a whim or for a new project.', label: 'Recession proof', test: (r) => ['M', 'N', 'C', 'S'].includes(r.dr), words: /\b(recession[- ]?(proof|resistant)|steady( demand)?|essential|downturn)\b/ },
-  { id: 'recur', means: 'customers pay again and again: contracts, routes, subscriptions or reorders.', label: 'Recurring revenue', test: (r) => RECUR.has(r.dr), words: /\b(recurring|repeat( customers)?|subscriptions?|contracts?|routes?)\b/ },
+  { id: 'law', means: 'customers have to buy it because a law or code says so, like inspections and testing.', label: 'Required by law', test: (r) => r.dr === 'M', words: /\b(required by law|legally required|mandated by law|law[- ]mandated)\b/ },
+  { id: 'recess', means: 'demand holds up when money is tight: health care, food, fuel, utilities, waste, required testing, and repairs and upkeep people can\u2019t put off. Picked one industry at a time.', label: 'Recession proof', test: (r) => !!r.rp, words: /\b(recession[- ]?(proof|resistant)|downturn[- ]proof|steady demand|essential services?)\b/ },
+  { id: 'recur', means: 'the same customers pay again and again: contracts, routes, subscriptions, reorders, or a need that keeps coming back (like oil changes or haircuts).', label: 'Recurring revenue', test: (r) => RECUR.has(r.dr), words: /\b(recurring( revenue)?|repeat (customers|business)|subscription (revenue|model|business)|service contracts)\b/ },
   { id: 'nolic', means: 'no special license to own or run it.', label: 'No license needed', test: (r) => r.li === '0', words: /\b(no licen[cs]e( needed)?|without a licen[cs]e|unlicensed)\b/ },
-  { id: 'light', means: 'not much equipment or property to buy.', label: 'Light capital', test: (r) => r.ca === 'L', words: /\b(low capital|cheap( to start)?|low cost|light capital|inexpensive)\b/ },
-  { id: 'b2b', means: 'customers are other businesses.', label: 'Sells to businesses', test: (r) => r.cu === 'B', words: /\b(b2b|sells? to businesses|commercial clients?)\b/ },
-  { id: 'homes', means: 'customers are households.', label: 'Sells to households', test: (r) => r.cu === 'H', words: /\b(homeowners?|households?|consumers?|residential)\b/ },
+  { id: 'light', means: 'not much equipment or property to buy.', label: 'Light capital', test: (r) => r.ca === 'L', words: /\b(low capital|light capital|cheap to (start|buy)|low[- ]cost to (start|buy)|inexpensive to (start|buy))\b/ },
+  { id: 'b2b', means: 'customers are other businesses (alone or alongside households).', label: 'Sells to businesses', test: (r) => r.cu === 'B' || r.cu === 'X', words: /\b(b2b|sells? to businesses|commercial clients?)\b/ },
+  { id: 'homes', means: 'customers are households (alone or alongside businesses).', label: 'Sells to households', test: (r) => r.cu === 'H' || r.cu === 'X', words: /\b(homeowners?|households?|sells? to households)\b/ },
 ];
 const FL = Object.fromEntries(FILTERS.map((f) => [f.id, f]));
-const LISTS = [['recess', 'Demand holds when money is tight'], ['law', 'Demand set by code, not taste'], ['recur', 'Customers come back on their own'], ['nolic', 'Nothing to pass before you buy'],
-  ['light', 'Not much equipment'], ['b2b', 'Fewer, bigger customers']];
+const LISTS = [['recess', 'Demand holds when money is tight'], ['law', 'Demand set by code, not taste'], ['recur', 'The same customers keep paying'], ['nolic', 'Nothing to pass before you buy'],
+  ['light', 'Not much equipment'], ['b2b', 'Other businesses are customers']];
 const SUGG = ['plumber', 'work with kids', 'food truck', 'recession proof', 'no license needed', 'helping old people'];
+// Trending needs real watch counts; these are placeholders, so the shelf stays off.
+const SHOW_TREND = false;
 const TREND = [['561730', 41, 18], ['562991', 33, 25], ['238220', 29, 4], ['811192', 22, 11], ['621210', 17, 6]];
 const MIMETIC = /pool|pest|janitorial|landscape|hvac|garage door|tree service/i;
 const STOP = new Set(['a', 'an', 'the', 'and', 'or', 'of', 'to', 'in', 'on', 'with', 'for', 'business', 'businesses', 'company', 'companies', 'industry', 'industries', 'i', 'me', 'my', 'like', 'love', 'want', 'something', 'things', 'stuff', 'people', 'own', 'buy', 'work', 'job']);
 const ALIAS = { daycare: 'day care', childcare: 'child care', carwash: 'car wash', eldercare: 'elder care', lawncare: 'lawn care' };
+
+/** The note, unless it only repeats the industry's name ("Steel foundries."). */
+function noteOf(r) {
+  if (!r.note) return '';
+  const nw = new Set(words(nm(r) + ' ' + r.t).map(stem));
+  return words(r.note).every((w) => nw.has(stem(w)) || STOP.has(w)) ? '' : r.note;
+}
 
 /* ── data ─────────────────────────────────────────────── */
 let atlas = null, BY = {}, DOCS = [], VEC = [], CODES = [], loading = null;
@@ -175,7 +185,7 @@ const active = new Set();
 const dot = (g) => '<span class="dv-dot g' + g + '"></span>';
 const row = (r, why) => '<button class="dv-r" data-c="' + r.c + '" type="button"><div class="dv-rt">' + esc(nm(r)) + '</div>' + (r.pn && r.pn.toLowerCase() !== r.t.toLowerCase() ? '<div class="dv-off">' + esc(r.t) + '</div>' : '') +
   '<div class="dv-rs">' + dot(r.g) + G[r.g] + (r.g !== 'X' ? ' &middot; ' + DR[r.dr] : '') + '</div>' +
-  (r.note ? '<div class="dv-rn">' + esc(r.note) + '</div>' : '') + (why ? '<div class="dv-why">Matched &ldquo;<b>' + esc(why) + '</b>&rdquo;</div>' : '') + '</button>';
+  (noteOf(r) ? '<div class="dv-rn">' + esc(noteOf(r)) + '</div>' : '') + (why ? '<div class="dv-why">Matched &ldquo;<b>' + esc(why) + '</b>&rdquo;</div>' : '') + '</button>';
 let seq = 0;
 async function search() {
   const root = $('#dvroot'); if (!root) return;
@@ -221,18 +231,18 @@ async function search() {
 
 /* ── feed ─────────────────────────────────────────────── */
 function feedHTML() {
-  const over = atlas.flatMap((r) => (r.p || []).map((p) => ({ r, p }))).filter(({ p }) => !MIMETIC.test(p.n) && RECUR.has(p.dr))
+  const over = atlas.filter((r) => r.g === 'A' || r.g === 'B').flatMap((r) => (r.p || []).map((p) => ({ r, p }))).filter(({ p }) => !MIMETIC.test(p.n) && (RECUR.has(p.dr) || p.dr === 'M'))
     .sort((a, b) => (a.p.dr === 'M' ? 0 : 1) - (b.p.dr === 'M' ? 0 : 1) || (a.p.ca === 'L' ? 0 : 1) - (b.p.ca === 'L' ? 0 : 1)).slice(0, 14);
   const LW = { M: 'Required by law', C: 'Contracts', R: 'Reorders', N: 'Recurring need', S: 'Subscriptions' };
   const w = stars().filter((c) => BY[c]);
   const last = w[w.length - 1];
-  return '<section class="dv-shelf"><div class="dv-h"><h2>Overlooked</h2><p>Buyable, steady, and not what everyone in class is chasing.</p></div><div class="dv-rail">' +
+  return '<section class="dv-shelf"><div class="dv-h"><h2>Overlooked</h2><p>Repeat or law-required work in industries people do buy, leaving out the usual picks like HVAC, pest control and landscaping.</p></div><div class="dv-rail">' +
       over.map(({ r, p }) => '<button class="dv-oc" data-c="' + r.c + '" type="button"><div class="dv-k">' + esc(r.sub || r.sec) + '</div><h3>' + esc(p.n) + '</h3><p>' + esc(p.w || p.what) + '</p>' +
         '<div class="dv-ft"><span class="dv-pill">' + (LW[p.dr] || DR[p.dr]) + '</span><span class="dv-pill">' + CA[p.ca] + ' capital</span></div></button>').join('') + '</div></section>' +
-    '<section class="dv-shelf dv-two">' +
-      '<div class="dv-panel"><div class="dv-h"><h2>Trending with students</h2><p>Most watched this week. <span class="dv-tag">Sample</span></p></div>' +
-        TREND.map(([c, n, d], i) => '<button class="dv-mv" data-c="' + c + '" type="button"><span class="n">' + (i + 1) + '</span><span><b>' + esc(nm(BY[c])) + '</b><small>' + G[BY[c].g] + '</small></span><span class="d">+' + d + '<small>' + n + ' watching</small></span></button>').join('') + '</div>' +
-      '<div class="dv-panel"><div class="dv-h"><h2>' + (last ? 'Because you watch ' + esc(nm(BY[last])) : 'Look-alikes') + '</h2><p>' + (last ? 'Industries that work the same way.' : 'Watch an industry and its look-alikes show up here.') + '</p></div>' +
+    '<section class="dv-shelf' + (SHOW_TREND ? ' dv-two' : '') + '">' +
+      (SHOW_TREND ? '<div class="dv-panel"><div class="dv-h"><h2>Trending with students</h2><p>Most watched this week.</p></div>' +
+        TREND.map(([c, n, d], i) => '<button class="dv-mv" data-c="' + c + '" type="button"><span class="n">' + (i + 1) + '</span><span><b>' + esc(nm(BY[c])) + '</b><small>' + G[BY[c].g] + '</small></span><span class="d">+' + d + '<small>' + n + ' watching</small></span></button>').join('') + '</div>' : '') +
+      '<div class="dv-panel"><div class="dv-h"><h2>' + (last ? 'Similar to ' + esc(nm(BY[last])) : 'Similar industries') + '</h2><p>' + (last ? 'Closest to it by what the business does and sells.' : 'Watch an industry and similar ones show up here.') + '</p></div>' +
         '<div id="dvbecause">' + (last ? '<div class="dv-thinking">Loading&hellip;</div>' : '') + '</div></div>' +
     '</section>' +
     '<section class="dv-shelf"><div class="dv-h"><h2>Lists</h2><p>Tap one to see every industry in it.</p></div><div class="dv-lists">' +
@@ -264,7 +274,7 @@ function openInd(c) {
                 ...(r.n || []).filter((n) => n && n.n).map((n) => ({ n: n.n, w: n.w, e: n.e, k: n.k, u: n.u, m: n.m }))];
   let h = '<button class="dv-back" data-close type="button">&lsaquo; Back</button><div class="dv-ip"><div class="dv-ipk">' + esc(r.sub) + '</div><h1>' + esc(nm(r)) + '</h1>' + (r.pn && r.pn.toLowerCase() !== r.t.toLowerCase() ? '<div class="dv-ipo">Official name: ' + esc(r.t) + '</div>' : '') +
     '<div class="dv-bigg">' + dot(r.g) + G[r.g] + '</div>' +
-    (r.note ? '<p class="dv-note">' + (r.g === 'B' ? '<b>The catch:</b> ' : '') + esc(r.note) + '</p>' : '') +
+    (noteOf(r) ? '<p class="dv-note">' + (r.g === 'B' && r.ck ? '<b>The catch:</b> ' : '') + esc(noteOf(r)) + '</p>' : '') +
     '<div class="dv-acts"><button class="btn" data-rate="' + c + '" type="button">Rate a business here</button>' +
     '<button class="btn ghost' + (watching(c) ? ' on' : '') + '" data-watch="' + c + '" type="button">' + (watching(c) ? '&#9733; Watching' : '&#9734; Watch') + '</button></div>';
   if (r.g !== 'X') h += '<h2>At a glance</h2><ul class="dv-glance">' + ['dr', 'cu', 'li', 'ca'].map((k) => {
@@ -272,7 +282,7 @@ function openInd(c) {
   if ((r.ty || []).length) h += '<h2>Kinds you could buy</h2><div class="dv-types">' + r.ty.map((t) => '<div class="dv-type"><b>' + esc(t.n) + '</b><p>' + esc(t.d) + '</p></div>').join('') + '</div>';
   if (deep.length) h += '<h2>' + (deep.length > 1 ? 'Where the deals are' : 'What to know') + '</h2>' + deep.slice(0, 5).map((d, i) => '<details class="dv-deal"' + (i === 0 ? ' open' : '') + '><summary>' + esc(d.n) + '</summary>' +
     (d.what ? '<p class="dv-dw">' + esc(d.what) + '</p>' : '') +
-    [['Why demand is steady', d.w], ['Who is selling', d.e], ['Watch out for', d.k], ['How an owner grows it', d.u], ['Competition', d.m]]
+    [['Why demand is steady', d.w], ['Who owns them now', d.e], ['Watch out for', d.k], ['Tools that help', d.u], ['Competition', d.m]]
       .filter(([, v]) => v).map(([l, v]) => '<div class="dv-dk"><small>' + l + '</small><p>' + esc(v) + '</p></div>').join('') + '</details>').join('');
   h += '<h2>Similar industries</h2><div id="dvsim">' + (embed || VEC.length ? '' : '<div class="dv-thinking">Loading&hellip;</div>') + '</div></div>';
   $('#dvsheetin').innerHTML = h; s.scrollTop = 0;

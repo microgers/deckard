@@ -9,7 +9,7 @@
  * Learn's own count.
  */
 import { $, esc } from '../ui.js';
-import { state } from '../store.js';
+import { state, SEED_ID } from '../store.js';
 import { art } from '../art.js';
 import { renderCompanyList } from './companies.js';
 import { starredIndustries, starredCount, openIndustry } from './discover.js';
@@ -34,11 +34,11 @@ function signedOut(root) {
     '<div class="pf pf-out">' +
       '<div class="pf-outart">' + art('companies') + '</div>' +
       '<h1 class="big">Your profile</h1>' +
-      '<p class="pf-outtx">Sign in to keep your companies, starred industries and learning in one place, on every device.</p>' +
+      '<p class="pf-outtx">Sign in to keep your companies, starred industries and learning progress in your account, on every device you sign in on.</p>' +
       // Same order and emphasis as the header: Sign in dark, Sign up blue.
       '<div class="pf-outbtns"><button class="btn ghost" id="pfsignin">Sign in</button>' +
       '<button class="btn" id="pfsignup">Sign up</button></div>' +
-      '<p class="pf-outnote">Anything you have done on this device is kept and joins your account when you sign in.</p>' +
+      '<p class="pf-outnote">Anything you did on this device while signed out joins your account when you sign in. When you sign out, your work leaves this device and stays in your account.</p>' +
     '</div>';
   $('#pfsignin').onclick = (e) => signIn(e);
   $('#pfsignup').onclick = (e) => signIn(e);
@@ -62,7 +62,8 @@ function signedIn(root, u) {
   const initial = esc(who[0].toUpperCase());
   const since = memberSince(u);
   const ls = learnSummary();
-  const nCo = Object.keys(state.companies).length;   // as the list below counts them
+  // The built-in worked example is not one of yours, so it is not counted.
+  const nCo = Object.keys(state.companies).filter((id) => id !== SEED_ID).length;
   const nInd = starredCount();
   const stat = (v, l) => '<div class="pf-stat"><b>' + v + '</b><span>' + l + '</span></div>';
 

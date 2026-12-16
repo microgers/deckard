@@ -148,21 +148,26 @@ function renderAccount() {
   const box = $('#syncinfo');
   if (box) {
     box.innerHTML = signedIn && state.sync === 'cloud'
-      ? '<div class="note ok"><b>Synced to your Google account.</b> Your saved companies, their scores and models, your assessment and your learning progress are stored against ' + (state.user.email || 'your account') + '. Open this site on any device, sign in with the same account, and it is all there. Nobody else can read it — the security rules scope every document to your user id.</div>'
+      ? '<div class="note ok"><b>Synced to your account.</b> Your saved companies, their scores and models, your assessment, your starred industries and your learning progress are stored against ' + (state.user.email || 'your account') + '. Open this site on any device, sign in with the same account, and it is all there. Nobody else can read it — the security rules scope every document to your user id.</div>'
       : isConfigured
-        ? '<div class="note"><b>Saved on this device only.</b> Sign in with Google to sync across your devices. Until then everything lives in this browser: it survives closing the tab, but it will not follow you, and clearing site data erases it.</div>'
+        ? '<div class="note"><b>Saved on this device only.</b> Sign in to sync across your devices. Until then everything lives in this browser: it survives closing the tab, but it will not follow you, and clearing site data erases it.</div>'
         : '<div class="note"><b>Saved on this device only.</b> This build has no Firebase configuration, so sign-in is switched off and everything is stored in this browser. See the README to connect a project and turn on Google sign-in.</div>';
   }
 }
 
-// Sign out asks first, as it always has. The local copy on this device stays.
+// Sign out asks first. Signing out clears this device (store.js disconnectCloud),
+// so anything still waiting to upload is sent before the account is let go.
 function confirmSignOut() {
   openModal('Sign out?',
     '<p style="color:var(--tx2)">' + esc(state.user && state.user.email || '') + '</p>' +
-    '<p style="color:var(--tx2);margin-top:12px">Your work syncs to this account. Signing out leaves the local copy on this device untouched.</p>',
+    '<p style="color:var(--tx2);margin-top:12px">Your work syncs to this account. Signing out removes it from this device, so the next person here sees none of it. Sign in again to get it all back.</p>',
     '<button class="btn ghost sm" data-close>Cancel</button><button class="btn danger sm" id="signout">Sign out</button>');
   $('#signout').onclick = async () => {
-    try { await signOutUser(); closeModal(); }
+    try {
+      // Offline, a write never resolves; it waits in the local cache instead.
+      await Promise.race([flushNow().catch(() => {}), new Promise((r) => setTimeout(r, 3000))]);
+      await signOutUser(); closeModal();
+    }
     catch (e) {
       openModal('Could not sign out', '<p>Something went wrong while signing out. Check your connection and try again.</p>',
         '<button class="btn ghost sm" data-close>Close</button><button class="btn sm" id="signoutretry">Try again</button>');

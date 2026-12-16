@@ -1,6 +1,6 @@
 import { $, $$, el, esc, money, dollars, pct, keepInPlace, markScrollers } from '../ui.js';
 import { model } from '../engine.js';
-import { FIELDS, DEF } from '../data/fields.js';
+import { FIELDS, DEF, RULES, retTone, covTone, loanCover } from '../data/fields.js';
 import { activeCompany, touchCompany, markTouched, clearProgress, confirmModel } from '../store.js';
 import { stageProgress } from '../progress.js';
 
@@ -120,7 +120,7 @@ const PLAIN = {
   sellerPct:['Seller loan','How much of the price the seller lets you pay later.'],
   growth:['Profit growth per year','How fast profit grows while you own it. Try 0% to be safe.'],
   holdYears:['Years you own it','How long before you sell.'],
-  exitMultiple:['Sale price, as a multiple of profit','What the next buyer pays you. Keeping it equal to your own is the safe guess.'],
+  exitMultiple:['Sale price, as a multiple of profit after owner pay','What the next buyer pays you, times profit after a market salary for the owner\u2019s job. Matching the multiple you paid on that same profit (shown beside it) is the safe guess.'],
   closingCosts:['Closing costs','Lawyers, accountants and bank fees. Paid from your cash.'],
   sbaRate:['Bank loan interest rate','Yearly interest on the bank loan.'],
   sbaTerm:['Bank loan length','Years to pay the bank back.'],
@@ -180,7 +180,7 @@ function runModel(){
   so("s2out", dollars(P.earnings)+" &times; "+P.entryMultiple.toFixed(1)+" = <b>"+dollars(m.price)+" price</b>.");
   if(m.error){ so("s3out",""); so("s4out",""); $("#ifull").innerHTML=""; renderError(m); onChange(); return; }
   so("s3out", "Bank "+dollars(m.sba)+" + seller "+dollars(m.seller)+" + <b>your cash "+dollars(m.equity)+"</b>"+(P.closingCosts?" (includes "+dollars(P.closingCosts)+" closing costs)":"")+".");
-  so("s4out", "In year "+P.holdYears+" profit is "+dollars(m.exitEbitda)+". You sell for "+dollars(m.exitEbitda)+" &times; "+P.exitMultiple.toFixed(1)+" = <b>"+dollars(m.exitEV)+"</b>.");
+  so("s4out", "In year "+P.holdYears+" profit is "+dollars(m.exitEbitda)+". You sell for "+dollars(m.exitEbitda)+" profit after owner pay &times; "+P.exitMultiple.toFixed(1)+" = <b>"+dollars(m.exitEV)+"</b>.");
   var eqPct=m.totalUses>0? m.equity/m.totalUses : 0, nb=[];
   if(P.etype==="sde"&&m.impliedMult) nb.push("You are paying "+P.entryMultiple.toFixed(1)+"&times; the listed SDE &mdash; which, after a "+dollars(P.ownerComp)+" market salary, is <b>"+m.impliedMult.toFixed(1)+"&times; EBITDA</b>.");
   if(eqPct<0.10) nb.push("Equity is under the SBA's 10% minimum injection for a change of ownership &mdash; a lender will require more cash or a standby seller note.");
@@ -211,7 +211,7 @@ function sensGrid(){
   var ents=[],exs=[],i,j;
   for(i=-1;i<=1;i++) ents.push(Math.max(1,+(P.entryMultiple+i).toFixed(1)));
   for(j=-1.5;j<=1.5;j+=0.75) exs.push(Math.max(1,+(P.exitMultiple+j).toFixed(2)));
-  var h='<table class="sens" style="min-width:440px"><thead><tr><th>Entry / exit</th>'+
+  var h='<table class="sens" style="min-width:440px"><thead><tr><th>Price &times;'+(P.etype==="sde"?' SDE':'')+' / sale &times; EBITDA</th>'+
     exs.map(function(x){return '<th>'+(+x.toFixed(2))+'&times;</th>'}).join("")+'</tr></thead><tbody>';
   ents.forEach(function(en){
     h+='<tr><td><b>'+en.toFixed(1)+'&times;</b></td>';
@@ -220,8 +220,10 @@ function sensGrid(){
       q.da=P.da*(en/Math.max(0.01,P.entryMultiple));
       var mm=model(q), r=mm.error?{ok:false,reason:"ERR"}:mm.irr;
       if(!r.ok){ h+='<td style="color:var(--tx3)">'+(r.reason==="ABOVE_RANGE"?"&gt;1000%":"n/a")+'</td>'; return; }
-      var v=r.irr, a=Math.max(0,Math.min(1,v/0.60));
-      var bg=v<0?"var(--down)":"color-mix(in srgb, var(--up) "+Math.round(14+a*86)+"%, transparent)";
+      // Same bands as every other return on the site (RULES): green from 25%,
+      // amber 15–25%, red below 15%. Shade deepens with distance into the band.
+      var v=r.irr, tn=retTone(v), a=tn==="up"?Math.max(0,Math.min(1,(v-RULES.RET_GOOD)/0.35)):tn==="warn"?0.5:Math.max(0,Math.min(1,(RULES.RET_OK-v)/0.3));
+      var bg=v<0?"var(--down)":"color-mix(in srgb, var("+(tn==="up"?"--up":tn==="warn"?"--warn":"--down")+") "+Math.round(14+a*86)+"%, transparent)";
       h+='<td class="'+((v<0||a>0.45)?"c":"")+'" style="background:'+bg+'"'+(r.unique===false?' title="Several valid IRRs — lowest shown"':'')+'>'+pct(v,0)+(r.unique===false?"*":"")+'</td>';
     });
     h+='</tr>';
@@ -230,18 +232,20 @@ function sensGrid(){
 }
 function renderResult(m){
   var r=m.irr, d1=m.rows.length?m.rows[0]:null;
-  var y1coc=(d1&&m.equity>0)?d1.fcfe/m.equity:null, y1Dscr=d1?d1.dscr:null, minCash=null;
-  m.rows.forEach(function(x){ if(x.dscrCash!=null&&(minCash==null||x.dscrCash<minCash)) minCash=x.dscrCash; });
+  var y1coc=(d1&&m.equity>0)?d1.fcfe/m.equity:null;
+  // Coverage is judged in the tightest year, never year 1 alone: lender basis
+  // (EBITDA) for the DSCR tile, cash basis (after tax and capex) for the answer.
+  var tl=m.tightLender, minDscr=tl?tl.dscr:null, LC=loanCover(m), minCash=LC.none?null:LC.c;
   var irrTxt,irrCls="",irrSub;
-  if(r.ok&&r.unique){ irrTxt=pct(r.irr,1); irrCls=r.irr<0?"down":r.irr<0.15?"warn":"up";
-    irrSub=r.irr<0?"You lose money":r.irr<0.15?"Below what this risk deserves":r.irr>0.6?"Leverage more than genius — read MOIC":"Annualized on your equity"; }
+  if(r.ok&&r.unique){ irrTxt=pct(r.irr,1); irrCls=retTone(r.irr);
+    irrSub=r.irr<0?"You lose money":r.irr<RULES.RET_OK?"Weak: below "+pct(RULES.RET_OK,0)+" a year":r.irr<RULES.RET_GOOD?"OK: buyers often aim for about "+pct(RULES.RET_GOOD,0)+" a year":r.irr>0.6?"Leverage more than genius — read MOIC":"Annualized on your equity"; }
   else if(r.ok){ irrTxt=pct(r.allRoots[0],1)+"*"; irrCls="warn";
     irrSub="Multiple valid IRRs: "+r.allRoots.map(function(x){return pct(x,1)}).join(", "); }
   else if(r.reason==="ABOVE_RANGE"){ irrTxt=">1000%"; irrCls="warn"; irrSub="Above the model's scan range — the equity cheque is negligible"; }
   else { irrTxt="—"; irrCls="down";
     irrSub=r.reason==="NO_SIGN_CHANGE"?"Equity never returns — no rate solves it":
            r.reason==="NO_ROOT_IN_RANGE"?"No real solution for this cash flow pattern":"Undefined for these inputs"; }
-  var dCls=y1Dscr==null?"":y1Dscr<1?"down":y1Dscr<1.25?"warn":"up";
+  var dCls=covTone(minDscr);
   var warn="";
   if(r.ok&&!r.unique) warn='<div class="note bad" style="margin-top:18px"><b>This cash flow series has '+r.allRoots.length+' valid IRRs.</b> Cash goes out more than once, so the equation has several roots &mdash; '+r.allRoots.map(function(x){return pct(x,2)}).join(" and ")+'. A spreadsheet would report just one of them without telling you. Use NPV at a stated hurdle rate instead.</div>';
   else if(!r.ok&&r.reason==="NO_SIGN_CHANGE") warn='<div class="note bad" style="margin-top:18px"><b>No IRR exists for this deal.</b> Every equity cash flow after closing is negative &mdash; including the sale. Money goes in and none comes back, so there is no rate at which it compounds. That is a real answer about the deal, not a failure of the model.</div>';
@@ -255,7 +259,7 @@ function renderResult(m){
     var cash=x.dscrCash!=null?x.dscrCash.toFixed(2)+"×":"—";
     return '<tr><td>Year '+x.y+'</td><td>'+dollars(x.ebitda)+'</td><td>'+dollars(-x.capex)+'</td><td>'+dollars(-x.interest)+'</td><td>'+dollars(-x.principal)+'</td><td>'+dollars(-x.taxes)+'</td>'+
       '<td class="'+(x.fcfe<0?"neg":"")+'"><b>'+dollars(x.fcfe)+'</b></td>'+
-      '<td class="'+(x.dscr!=null&&x.dscr<1.25?"neg":"")+'" title="After capex and tax: '+cash+'">'+(x.dscr!=null?x.dscr.toFixed(2)+"&times;":"—")+'<span class="tt">'+cash+'</span></td><td>'+dollars(x.debt)+'</td></tr>';
+      '<td class="'+(x.dscr!=null&&x.dscr<RULES.COVER?"neg":"")+'" title="After capex and tax: '+cash+'">'+(x.dscr!=null?x.dscr.toFixed(2)+"&times;":"—")+'<span class="tt">'+cash+'</span></td><td>'+dollars(x.debt)+'</td></tr>';
   }).join("");
   var table='<table><thead><tr><th>Period</th><th>EBITDA</th><th>Capex</th><th>Interest</th><th>Principal</th><th>Tax</th><th>Cash to equity</th><th>DSCR</th><th>Debt left</th></tr></thead><tbody>'+rows+
    '<tr style="background:var(--surf)"><td><b>Exit (Y'+P.holdYears+')</b></td><td>'+dollars(m.exitEbitda)+'</td><td colspan="4" style="text-align:left;color:var(--tx3)">&times; '+P.exitMultiple.toFixed(1)+' = '+dollars(m.exitEV)+' less '+dollars(m.remaining)+' debt</td><td><b>'+dollars(m.exitEquity)+'</b></td><td></td><td>&mdash;</td></tr></tbody></table>';
@@ -265,8 +269,11 @@ function renderResult(m){
   function brow(name,v,col,note){ var w=Math.abs(v)/denom*100;
     return '<div class="gauge"><div class="gh"><span class="gn">'+name+'</span><span class="gv">'+dollars(v)+'</span></div>'+
       '<div class="track"><div class="tf" style="width:'+w.toFixed(1)+'%;background:'+col+'"></div></div><div class="gd">'+note+'</div></div>'; }
-  var bridge=brow("Earnings growth",bg.growth,"var(--up)","EBITDA grew "+dollars(m.exitEbitda-m.ebitda0)+" and you sell it at the entry multiple. This is the part you earn.")+
-    brow("Multiple change",bg.multiple,bg.multiple>=0?"var(--warn)":"var(--down)",bg.multiple===0?"You assumed no expansion. That is the honest default — every dollar here would be a bet on the buyer pool, not on you.":bg.multiple>0?"You assumed a higher exit multiple than you paid. Sensitivity-test this before you believe it.":"You assumed compression — a conservative and often realistic choice.")+
+  // The sale multiple is applied to EBITDA, so it is compared with the EBITDA
+  // multiple the price implies (impliedMult), not the entry multiple as typed.
+  var im=m.impliedMult, imTxt=im!=null?im.toFixed(1)+"&times; EBITDA":"the multiple you paid", same=im!=null&&Math.abs(P.exitMultiple-im)<0.05;
+  var bridge=brow("Earnings growth",bg.growth,"var(--up)","EBITDA grew "+dollars(m.exitEbitda-m.ebitda0)+" and you sell it at the "+imTxt+" you paid. This is the part you earn.")+
+    brow("Multiple change",bg.multiple,bg.multiple>=0?"var(--warn)":"var(--down)",same?"You assumed the sale multiple matches the "+imTxt+" you paid. That is the honest default — every dollar here would be a bet on the buyer pool, not on you.":P.exitMultiple>im?"You assumed a higher sale multiple ("+P.exitMultiple.toFixed(1)+"&times; EBITDA) than the "+imTxt+" you paid. Sensitivity-test this before you believe it.":"You assumed a markdown: selling at "+P.exitMultiple.toFixed(1)+"&times; EBITDA after paying "+imTxt+" — a conservative and often realistic choice.")+
     brow("Debt paydown",bg.debt,"var(--brand)","The business repaid "+dollars(bg.debt)+" of debt out of its own cash flow. That is leverage working — the balance sheet, not the operation.")+
     (P.closingCosts?brow("Fees at close",bg.fees,"var(--down)","Closing costs came out of your equity on day one and never earn anything back."):"");
   var levShare = tot>0? Math.min(1,Math.max(0,bg.debt/tot)) : null;
@@ -276,18 +283,24 @@ function renderResult(m){
   var eqPct=m.totalUses>0?m.equity/m.totalUses:0, d=d1||{};
   function chk(cls,b,t){ return '<li class="'+cls+'"><i></i><span><b>'+b+'</b> '+t+'</span></li>'; }
   var checks='';
-  if(y1Dscr!=null) checks+= y1Dscr<1
-      ? chk('down','It cannot pay its loans.','It earns $'+y1Dscr.toFixed(2)+' for every $1 of loan payments in year 1. Lower the price or borrow less.')
-    : y1Dscr<1.25
-      ? chk('warn','Loan payments are tight.','It earns $'+y1Dscr.toFixed(2)+' for every $1 of loan payments. Banks want $1.25 or more.')
-      : chk('up','It can pay its loans.','It earns $'+y1Dscr.toFixed(2)+' for every $1 of loan payments. Banks want $1.25 or more.');
-  checks+= eqPct<0.10
-      ? chk('warn','You are not putting in enough cash.','You bring '+pct(eqPct,0)+' of the money. Banks want at least 10%.')
-      : chk('up','Your cash is enough for a bank.','You bring '+pct(eqPct,0)+' of the money. Banks want at least 10%.');
+  // Same test, same words as the quick tool: tightest year, on profit left
+  // after taxes and equipment, and never "can pay" in a year you add cash.
+  var cov=LC.none?'':'$'+LC.c.toFixed(2)+' for every $1 of loan payments in its tightest year (year '+LC.y+'), counting profit after taxes and equipment.';
+  var negY=LC.neg.length?' You add your own cash in year'+(LC.neg.length>1?'s ':' ')+LC.neg.join(', ')+'.':'';
+  if(!LC.none) checks+= LC.c<1
+      ? chk('down','It cannot pay its loans.','It has '+cov+negY+' Lower the price or borrow less.')
+    : LC.tone!=='up'
+      ? chk('warn','Loan payments are tight.','It has '+cov+negY+' Banks want $'+RULES.COVER.toFixed(2)+' or more.')
+      : chk('up','It can pay its loans.','It has '+cov+' Banks want $'+RULES.COVER.toFixed(2)+' or more.');
+  checks+= eqPct<RULES.MIN_DOWN
+      ? chk('warn','You are not putting in enough cash.','You bring '+pct(eqPct,0)+' of the money. Banks want at least '+pct(RULES.MIN_DOWN,0)+'.')
+      : chk('up','Your cash is enough for a bank.','You bring '+pct(eqPct,0)+' of the money. Banks want at least '+pct(RULES.MIN_DOWN,0)+'.');
   if(r.ok&&r.unique) checks+= r.irr<0
       ? chk('down','You lose money.','You get back less than you put in.')
-    : r.irr<0.15
-      ? chk('warn','The return is low for the risk.','Buying a small business is risky. Most buyers want 20% a year or more.')
+    : r.irr<RULES.RET_OK
+      ? chk('down','The return is weak for the risk.','Buying a small business is risky. Below '+pct(RULES.RET_OK,0)+' a year is weak; buyers often aim for about '+pct(RULES.RET_GOOD,0)+'.')
+    : r.irr<RULES.RET_GOOD
+      ? chk('warn','The return is OK, not great.','Buyers of small businesses often aim for about '+pct(RULES.RET_GOOD,0)+' a year.')
     : r.irr>0.6
       ? chk('warn','This return comes mostly from borrowing.','A small amount of your cash controls a big business. If profit drops, the loan payments do not.')
       : chk('up','A solid return, if these numbers hold.','Try 0% growth and a lower sale price to see if it still works.');
@@ -323,8 +336,8 @@ function renderResult(m){
       (d.dNwc?L('&minus; cash kept in the business',dollars(-d.dNwc)):'')+
       L('Cash to you',dollars(d.fcfe),'tot')+'</div>'+
     '<div class="rc"><h4>4 &middot; The sale, year '+P.holdYears+'</h4>'+
-      L('Profit that year',dollars(m.exitEbitda))+
-      L('&times; multiple',P.exitMultiple.toFixed(1)+'&times;')+
+      L('Profit after owner pay that year',dollars(m.exitEbitda))+
+      L('&times; sale multiple (on profit after owner pay)',P.exitMultiple.toFixed(1)+'&times;')+
       L('Sale price',dollars(m.exitEV))+
       L('&minus; loans still owed',dollars(-m.remaining))+
       L('Cash to you from the sale',dollars(m.exitEquity),'tot')+'</div>'+
@@ -342,7 +355,7 @@ function renderResult(m){
      '<div class="heroline"><span class="bignum '+irrCls+'">'+irrTxt+'</span><span class="delta">'+irrSub+'</span></div>'+
      '<div class="statrow" style="margin-top:22px">'+
       '<div class="st"><div class="k">MOIC</div><div class="v">'+(m.moic!=null&&isFinite(m.moic)?m.moic.toFixed(2)+"&times;":"—")+'</div><div class="s">'+dollars(m.inflow)+' back on '+dollars(m.outflow)+'</div></div>'+
-      '<div class="st"><div class="k">Year-1 DSCR</div><div class="v '+dCls+'">'+(y1Dscr!=null?y1Dscr.toFixed(2)+"&times;":"—")+'</div><div class="s">'+(y1Dscr==null?"no debt":y1Dscr<1?"Loan not serviceable":y1Dscr<1.25?"Below the 1.25&times; threshold":"Clears the 1.25&times; threshold")+'</div></div>'+
+      '<div class="st"><div class="k">Lowest DSCR'+(tl?' (year '+tl.y+')':'')+'</div><div class="v '+dCls+'">'+(minDscr!=null?minDscr.toFixed(2)+"&times;":"—")+'</div><div class="s">'+(minDscr==null?"no debt":minDscr<1?"Loan not serviceable":minDscr<RULES.COVER?"Below the "+RULES.COVER.toFixed(2)+"&times; threshold":"Clears the "+RULES.COVER.toFixed(2)+"&times; threshold")+'</div></div>'+
       '<div class="st"><div class="k">Yr-1 cash yield</div><div class="v '+(y1coc!=null&&y1coc<0?"down":"")+'">'+(y1coc!=null?pct(y1coc,0):"—")+'</div><div class="s">'+(y1coc!=null&&y1coc<0?"You fund it from savings":"On equity invested")+'</div></div>'+
       '<div class="st"><div class="k">Purchase price</div><div class="v">'+money(m.price)+'</div><div class="s">'+
         (P.etype==="sde"? dollars(P.earnings)+' SDE &times; '+P.entryMultiple.toFixed(1)+' = '+(m.impliedMult?m.impliedMult.toFixed(1):'—')+'&times; EBITDA'
@@ -354,7 +367,7 @@ function renderResult(m){
    '<div class="chart">'+cashChart(m)+'</div>'+
    '<p class="tiny" style="margin-top:10px;max-width:68ch">Year 0 is the cheque you write at closing. '+(P.holdYears>2?'Years 1&ndash;'+(P.holdYears-1)+' are':'Year 1 is')+' distributions after debt service and tax. Year '+P.holdYears+' combines the final year&rsquo;s cash with the sale proceeds after the lender is repaid. IRR is the rate that discounts this exact series to zero.</p>'+
    '<div class="sectitle">Year by year</div><div class="xs">'+table+'</div>'+
-   '<p class="tiny" style="margin-top:10px;max-width:68ch">Debt service runs on a true monthly amortization schedule, so each year&rsquo;s interest/principal split is exact. DSCR is shown on the lender&rsquo;s basis &mdash; EBITDA &divide; debt service &mdash; because that is the test an SBA underwriter applies. Hover a cell for coverage after capex and tax, which bottoms out at '+(minCash!=null?minCash.toFixed(2)+"&times;":"—")+'. Neither figure pays you a salary.</p>'+
+   '<p class="tiny" style="margin-top:10px;max-width:68ch">Debt service runs on a true monthly amortization schedule, so each year&rsquo;s interest/principal split is exact. DSCR is shown on the lender&rsquo;s basis &mdash; EBITDA &divide; debt service &mdash; because that is the test an SBA underwriter applies. Hover a cell for coverage after capex and tax, which bottoms out at '+(minCash!=null?minCash.toFixed(2)+"&times;":"—")+(LC.none?'':' in year '+LC.y)+' &mdash; the figure the answer above uses. Both are struck after a market salary for the owner&rsquo;s job, before any distributions to you.</p>'+
    '<div class="sectitle">Where the exit value came from</div>'+
    '<p class="tiny" style="margin:-4px 0 14px;max-width:68ch">The sale proceeds, minus the cheque you wrote, split into the forces that produced it. Distributions taken during the hold sit outside this bridge &mdash; they are counted in MOIC.</p>'+
    '<div class="gauges">'+bridge+'</div>'+

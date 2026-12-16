@@ -16,9 +16,9 @@ export function initHome(opts = {}) { nav = opts.nav || nav; }
 const SEARCH_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>';
 const DD = [9, 7, 9.5, 9, 7, 9.5, 7, 8, 6.5, 9, 8, 9, 9.5, 9, 10, 9];
 const SEARCHES = [
-  ['hvac', [['Plumbing, Heating, and Air-Conditioning Contractors', 'Commonly bought']]],
-  ['bakeries', [['Retail Bakeries', 'Commonly bought'], ['Commercial Bakeries', 'Commonly bought']]],
-  ['flooring', [['Flooring Contractors', 'Commonly bought']]],
+  ['hvac', [['Plumbing &amp; HVAC contractors', 'Commonly bought']]],
+  ['bakeries', [['Bakeries', 'Commonly bought'], ['Wholesale bakeries', 'Commonly bought']]],
+  ['flooring', [['Flooring contractors', 'Commonly bought']]],
 ];
 const COMPANIES = [
   ['Cougar Tail Carpet Cleaning', 'Carpet cleaning · Passed screening', 100, '82.8%', ''],
@@ -31,8 +31,8 @@ const COMPANIES = [
 const card = (h) => '<div class="hb-card" aria-hidden="true">' + h + '</div>';
 const CARDS = [
   card('<h4>Discover</h4><div class="big">1,057</div><div class="m">industries to search</div>' +
-    '<div class="csr">' + SEARCH_ICON + 'bakeries</div><div class="crow"><span>Retail Bakeries</span><span class="star">&#9733;</span></div><div class="crow"><span>Commercial Bakeries</span></div>'),
-  card('<h4>Quick rate</h4><div class="big">30 sec</div><div class="m">Score a business on the fly. Nothing saved.</div><div class="dots5"><i class="h"></i><i class="h"></i><i class="h"></i><i class="h"></i><i></i></div>'),
+    '<div class="csr">' + SEARCH_ICON + 'bakeries</div><div class="crow"><span>Bakeries</span><span class="star">&#9733;</span></div><div class="crow"><span>Wholesale bakeries</span></div>'),
+  card('<h4>Quick rate</h4><div class="big">30 sec</div><div class="m">Score a business on the fly. Saved on this device only.</div><div class="dots5"><i class="h"></i><i class="h"></i><i class="h"></i><i class="h"></i><i></i></div>'),
   card('<h4>Industry Scorecard</h4><div class="big">79%</div><div class="m">16 quick checks</div>' +
     '<div class="lines">' + [90, 70, 80, 60, 85].map((w) => '<i><b style="width:' + w + '%"></b></i>').join('') + '</div>'),
   card('<h4>Double Diamond</h4><div class="big">82.8%</div><div class="m">Go Forward: <span class="yes">YES</span></div>' +
@@ -42,16 +42,16 @@ const CARDS = [
     '<div class="ph"><span>Phase 2 · Value</span><b>In progress</b></div><div class="pbar"><i style="width:45%"></i></div>'),
   card('<h4>IRR Model</h4><div class="big">28%</div><div class="m">Return on your cash</div>' +
     '<div class="bars">' + [30, 45, 60, 78, 100].map((h) => '<i style="height:' + h + '%"></i>').join('') + '</div>'),
-  card('<h4>My companies</h4><div class="big">47</div><div class="m">looked at · 0 bought</div>' +
+  card('<h4>My companies</h4><div class="big">47</div><div class="m">companies saved · example</div>' +
     '<div class="crow"><span>Cougar Tail Carpet</span><b>82.8%</b></div><div class="crow"><span>Mic Rogers Vibe Consulting</span><b class="no">31%</b></div><div class="crow"><span>Pyramid Scheme Oils</span><b class="no">NO</b></div>'),
   card('<h4>The ETA flow</h4><div class="big">18</div><div class="m">steps, from idea to owner, in 3D</div><div class="steps6"><i></i><i></i><i></i><i></i><i class="d"></i><i class="d"></i></div>'),
-  card('<h4>Learn</h4><div class="big">3</div><div class="m">courses · quizzes that stick</div><div class="cq">That&rsquo;s called&hellip;</div><div class="cqa">An earnout</div><div class="cqa ok">Seller financing</div>'),
+  card('<h4>Learn</h4><div class="big">6</div><div class="m">courses · quizzes that stick</div><div class="cq">That&rsquo;s called&hellip;</div><div class="cqa">An earnout</div><div class="cqa ok">Seller financing</div>'),
   card('<h4>Reviews due</h4><div class="big">12</div><div class="m">questions back today</div>' +
     '<div class="crow"><span>Missed it</span><b>Tomorrow</b></div><div class="crow"><span>Got it</span><b>6 days</b></div><div class="crow"><span>Got it again</span><b>Weeks later</b></div>'),
   card('<h4>Operator Assessment</h4><div class="big">74%</div><div class="m">ready to run one · 12 questions</div><div class="opm"><i></i></div>'),
   card('<h4>Every device</h4><div class="big2">Sign in once.</div><div class="m">Google or email. Your work follows you.</div>' +
     '<div class="devs"><span class="d1"></span><span class="hb-dots"><i></i><i></i><i></i></span><span class="d2"></span></div>' +
-    '<div class="who2">Signed in as Reid Tileston · 47 companies · 0 bought</div>'),
+    '<div class="who2">Example: signed in as Sam Sample · 47 companies</div>'),
 ];
 
 function tiles() {
@@ -72,13 +72,13 @@ function tiles() {
       '<div class="ui prb" id="hbprb"><i></i><i></i><i></i><i></i><i></i></div>' +
     '</button>' +
     '<button class="hb-tile w2" data-go="companies">' +
-      '<div class="tk">4 · Track</div><h3>Every business you&rsquo;ve ever looked at.</h3><p>Every one you add is saved with your scores, your numbers and how far you got, on every device you sign in to.</p>' +
+      '<div class="tk">4 · Track</div><h3>Every company you add or save.</h3><p>Every one you add is saved with your scores, your numbers and how far you got, on every device you sign in to.</p>' +
       '<div class="ui cos" id="hbcos">' + COMPANIES.map((c) =>
         '<div class="cor"><div><b>' + c[0] + '</b><span>' + c[1] + '</span></div><div class="cob"><i style="--w:' + c[2] + '%"></i></div><em' + (c[4] ? ' class="no"' : '') + '>' + c[3] + '</em></div>').join('') + '</div>' +
-      '<div class="ui pf"><div class="av"></div><div><b>Reid Tileston</b><span>47 companies · bought 0 · still &ldquo;in diligence&rdquo;</span></div><span class="hb-dots"><i></i><i></i><i></i></span></div>' +
+      '<div class="ui pf"><div class="av"></div><div><b>Sam Sample</b><span>Example account · 47 companies</span></div><span class="hb-dots"><i></i><i></i><i></i></span></div>' +
     '</button>' +
     '<button class="hb-tile w3" data-go="learn">' +
-      '<div class="tk">5 · Learn</div><h3>Learn ETA, and make it stick.</h3><p>Short 3D courses, and quizzes that bring each question back sooner if you miss it and later if you get it.</p>' +
+      '<div class="tk">5 · Learn</div><h3>Learn ETA, and make it stick.</h3><p>Six short courses, three of them walkthroughs in 3D, and quizzes that bring each question back sooner if you miss it and later if you get it.</p>' +
       '<div class="lgrid">' +
         '<div class="ui"><div class="mlab"><span>Courses</span></div><div class="shelf">' +
           [['The ETA flow', '#0a84ff,#30d158', 100], ['Scorecard', '#ff375f,#0a84ff', 60], ['Double Diamond', '#bf5af2,#30d158', 20]].map((c) =>

@@ -26,6 +26,7 @@ export const state = {
   srs: {},                 // { itemId: card }
   reviewLog: [],           // append-only, kept for a later scheduler upgrade
   prefs: { theme: 'system', panel: 'home' },
+  owner: null,             // uid the local data belongs to; null = made while signed out
   user: null,              // { uid, name, email, photo } when signed in
   sync: 'local'            // 'local' | 'cloud' | 'connecting'
 };
@@ -39,7 +40,7 @@ export function saveLocal() {
   try {
     localStorage.setItem(KEY, JSON.stringify({
       assessment: state.assessment, companies: state.companies, active: state.active, scratch: state.scratch,
-      srs: state.srs, reviewLog: state.reviewLog.slice(-500), prefs: state.prefs
+      srs: state.srs, reviewLog: state.reviewLog.slice(-500), prefs: state.prefs, owner: state.owner
     }));
   } catch { /* private mode — memory only */ }
 }
@@ -355,9 +356,69 @@ async function flush() {
 }
 const protectedId = (id) => pending.has(id) || inFlight.has(id);
 
+/* Preferences that describe this browser, not the person: where they were in
+   the app. They never come down from the account. */
+const DEVICE_PREFS = new Set(['panel', 'ctx', 'deck', 'rateTab']);
+const DEFAULT_PREFS = { theme: 'system' };
+/**
+ * Fold the account's prefs into this device's. The caller pushes the result.
+ *   atlasStars  union of both lists
+ *   read        union of lesson marks; where both have one, the newest
+ *   walkthroughs ({on,i,max}) the furthest `max`; position stays this device's
+ *   anything else  the account's value, unless this device has changed it
+ */
+function mergePrefs(cp, synced) {
+  if (!cp || typeof cp !== 'object') return;
+  const p = state.prefs;
+  Object.keys(cp).forEach((k) => {
+    if (DEVICE_PREFS.has(k)) return;
+    const r = cp[k], l = p[k];
+    if (k === 'atlasStars') {
+      // Already synced: this device's list is current (an unstar here must stick).
+      // Signed-out stars join the account's.
+      if (synced && Array.isArray(l)) return;
+      const a = Array.isArray(l) ? l.slice() : [];
+      (Array.isArray(r) ? r : []).forEach((c) => { if (!a.includes(c)) a.push(c); });
+      p[k] = a;
+    } else if (k === 'read') {
+      const m = (l && typeof l === 'object') ? { ...l } : {};
+      if (r && typeof r === 'object') Object.keys(r).forEach((id) => { m[id] = Math.max(m[id] || 0, r[id] || 0); });
+      p[k] = m;
+    } else if (r && typeof r === 'object' && typeof r.max === 'number') {
+      if (!l || typeof l !== 'object' || typeof l.max !== 'number') p[k] = { ...r };
+      else if (r.max > l.max) p[k] = { ...l, max: r.max };
+    } else if (l === undefined || l === null || l === DEFAULT_PREFS[k]) {
+      p[k] = r;
+    }
+  });
+}
+
+/**
+ * Put this browser back to a fresh, signed-out state. Used when the data here
+ * belongs to an account that is no longer signed in: it is safe in that
+ * account, and it must not leak to whoever uses this device next. The theme
+ * stays, because it is how the screen looks, not anyone's work.
+ */
+function resetLocal() {
+  clearTimeout(pushTimer);
+  pending = new Set(); inFlight = new Set(); tombstones.clear(); lastProfile = '';
+  Object.assign(state, {
+    assessment: {}, companies: {}, active: null, scratch: null, srs: {}, reviewLog: [],
+    prefs: { theme: state.prefs.theme || 'system', panel: 'home' }, owner: null
+  });
+  ensureCompany();
+  saveLocal();
+}
+
 export async function connectCloud(user) {
   const m = await getAuthApi();
   if (!m || !user) { cloud = null; state.sync = 'local'; emit(); return; }
+  // Data left here by a DIFFERENT account never joins this one. Data made while
+  // signed out (owner null) or by this same account merges as before.
+  if (state.owner && state.owner !== user.uid) resetLocal();
+  const synced = state.owner === user.uid; // this device already holds this account's copy
+  // From here on, what is on this device is this account's.
+  state.owner = user.uid; saveLocal();
   state.sync = 'connecting'; emit();
   const { fs, db } = m;
   const base = ['users', user.uid];
@@ -393,10 +454,15 @@ export async function connectCloud(user) {
       const l = state.companies[r.id];
       if (!l || (r.updated || 0) > (l.updated || 0)) state.companies[r.id] = normalizeCompany(r);
     });
-    if (profile) {
-      if (!Object.keys(state.assessment).length && profile.assessment) state.assessment = profile.assessment;
-      if (profile.active && state.companies[profile.active]) state.active = profile.active;
-    }
+    // Assessment merges per question: the account fills this device's gaps, and
+    // where both hold an answer the account's wins (answers carry no time, so
+    // there is no way to tell which is newer).
+    const ra = (profile && profile.assessment) || {};
+    Object.keys(ra).forEach((q) => { state.assessment[q] = ra[q]; });
+    if (profile && profile.active && state.companies[profile.active]) state.active = profile.active;
+    // Stars, lesson marks and walkthrough progress live in profile.prefs. Read
+    // them back, or a new device shows them empty and its first push erases them.
+    mergePrefs(profile && profile.prefs, synced);
     // Learning progress merges per card, newest review wins. Taking the cloud
     // copy only when this device is empty meant a phone with one local review
     // ignored — and then overwrote — months of progress made on a laptop.
@@ -419,6 +485,7 @@ export async function connectCloud(user) {
     dedupeIdentical();
     saveLocal();
     state.sync = 'cloud'; emit();
+    lastProfile = '';   // always push the merged profile back once
     queuePush(push);
     if (srsDirty) queueSrsPush();
 
@@ -448,8 +515,16 @@ export async function connectCloud(user) {
     cloud = null; state.sync = 'local'; emit();
   }
 }
+/**
+ * Signed out. If the data here belonged to an account, it is in that account
+ * already, so this device goes back to a fresh signed-out state: the next
+ * person to use it sees none of it, and none of it joins their account.
+ * Data made while signed out (owner null) is left alone.
+ */
 export function disconnectCloud() {
-  cloud = null; knownRemote = new Set(); state.sync = 'local'; state.user = null; emit();
+  cloud = null; knownRemote = new Set(); state.sync = 'local'; state.user = null;
+  if (state.owner) resetLocal();
+  emit();
 }
 
 /* ── migration from earlier single-file builds ─────────────────────────── */
@@ -490,7 +565,7 @@ export function loadLocal(seed) {
   if (!l) migrateOld();
   if (l) Object.assign(state, {
     assessment: l.assessment || {}, companies: l.companies || {}, active: l.active || null, scratch: l.scratch || null,
-    srs: l.srs || {}, reviewLog: l.reviewLog || [], prefs: { ...state.prefs, ...(l.prefs || {}) }
+    srs: l.srs || {}, reviewLog: l.reviewLog || [], prefs: { ...state.prefs, ...(l.prefs || {}) }, owner: l.owner || null
   });
   // Every company that enters state gets a prog, including ones saved by a
   // build that had never heard of it.
