@@ -12,7 +12,7 @@ import { $, esc } from '../ui.js';
 import { state } from '../store.js';
 import { art } from '../art.js';
 import { renderCompanyList } from './companies.js';
-import { starredIndustries, starredCount, openIndustry } from './atlas.js';
+import { starredIndustries, starredCount, openIndustry } from './discover.js';
 import { learnSummary, openCourseFrom } from './learn.js';
 import { resendVerification, refreshUser } from '../firebase.js';
 
