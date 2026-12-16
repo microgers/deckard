@@ -16,6 +16,8 @@
 import { $, esc } from '../ui.js';
 import { state, saveLocal, queueProfilePush, scratchCompany, touchCompany, SCRATCH_ID } from '../store.js';
 
+/** The name people say ("Gyms & fitness studios"), not the government's. */
+const nm = (r) => r.pn || r.t;
 const G = { A: 'Commonly bought', B: 'Bought, with a catch', L: 'Licensed buyers only', X: 'Not practical to buy' };
 const GW = { A: 0, B: 1, L: 2, X: 3 };
 const DR = { M: 'Required by law or code', C: 'Contracts and routes', R: 'Reorders', N: 'Recurring need', A: 'Rent on an asset', S: 'Subscriptions', D: 'Consumer spending', P: 'Project work' };
@@ -31,12 +33,12 @@ const TONE = { dr: (v) => (RECUR.has(v) ? 'up' : v === 'D' || v === 'P' ? 'warn'
 
 // Filters a person can add by typing plain words, or by tapping a list.
 const FILTERS = [
-  { id: 'law', label: 'Required by law', test: (r) => r.dr === 'M', words: /\b(recession[- ]?proof|required by law|by law|compliance|mandated|steady)\b/ },
-  { id: 'recur', label: 'Recurring revenue', test: (r) => RECUR.has(r.dr), words: /\b(recurring|repeat( customers)?|subscriptions?|contracts?|routes?)\b/ },
-  { id: 'nolic', label: 'No license needed', test: (r) => r.li === '0', words: /\b(no licen[cs]e( needed)?|without a licen[cs]e|unlicensed)\b/ },
-  { id: 'light', label: 'Light capital', test: (r) => r.ca === 'L', words: /\b(low capital|cheap( to start)?|low cost|light capital|inexpensive)\b/ },
-  { id: 'b2b', label: 'Sells to businesses', test: (r) => r.cu === 'B', words: /\b(b2b|sells? to businesses|commercial clients?)\b/ },
-  { id: 'homes', label: 'Sells to households', test: (r) => r.cu === 'H', words: /\b(homeowners?|households?|consumers?|residential)\b/ },
+  { id: 'law', means: 'industries customers have to buy by law or code, so demand holds up in a recession.', label: 'Required by law', test: (r) => r.dr === 'M', words: /\b(recession[- ]?proof|required by law|by law|compliance|mandated|steady)\b/ },
+  { id: 'recur', means: 'customers pay again and again: contracts, routes, subscriptions or reorders.', label: 'Recurring revenue', test: (r) => RECUR.has(r.dr), words: /\b(recurring|repeat( customers)?|subscriptions?|contracts?|routes?)\b/ },
+  { id: 'nolic', means: 'no special license to own or run it.', label: 'No license needed', test: (r) => r.li === '0', words: /\b(no licen[cs]e( needed)?|without a licen[cs]e|unlicensed)\b/ },
+  { id: 'light', means: 'not much equipment or property to buy.', label: 'Light capital', test: (r) => r.ca === 'L', words: /\b(low capital|cheap( to start)?|low cost|light capital|inexpensive)\b/ },
+  { id: 'b2b', means: 'customers are other businesses.', label: 'Sells to businesses', test: (r) => r.cu === 'B', words: /\b(b2b|sells? to businesses|commercial clients?)\b/ },
+  { id: 'homes', means: 'customers are households.', label: 'Sells to households', test: (r) => r.cu === 'H', words: /\b(homeowners?|households?|consumers?|residential)\b/ },
 ];
 const FL = Object.fromEntries(FILTERS.map((f) => [f.id, f]));
 const LISTS = [['law', 'Demand set by code, not taste'], ['recur', 'Customers come back on their own'], ['nolic', 'Nothing to pass before you buy'],
@@ -59,9 +61,9 @@ function load() {
     CODES = idx.map((x) => x.c);
     VEC = idx.map((x) => { const b = atob(x.v), v = new Int8Array(b.length); for (let i = 0; i < b.length; i++) v[i] = (b.charCodeAt(i) << 24) >> 24; return v; });
     DOCS = atlas.map((r) => ({
-      r, title: r.t.toLowerCase(),
-      terms: (TERMS[r.c] || []).map((t) => t.toLowerCase()),
-      niches: [...(r.p || []).map((p) => p.n), ...(r.n || []).map((n) => n.n || n)].map((t) => String(t).toLowerCase()),
+      r, title: nm(r).toLowerCase(), official: r.t.toLowerCase(),
+      terms: [...(TERMS[r.c] || []), ...(r.al || [])].map((t) => t.toLowerCase()),
+      niches: [...(r.p || []).map((p) => p.n), ...(r.n || []).map((n) => n.n || n), ...(r.ty || []).map((t) => t.n)].map((t) => String(t).toLowerCase()),
     }));
   });
   return loading;
@@ -77,7 +79,7 @@ function toggleWatch(c) {
 }
 /** The watched industries as rows { c, t, g, grade, sec }, in the order added. */
 export function starredIndustries() {
-  return load().then(() => stars().filter((c) => BY[c]).map((c) => ({ c, t: BY[c].t, g: BY[c].g, grade: G[BY[c].g], sec: BY[c].sec })));
+  return load().then(() => stars().filter((c) => BY[c]).map((c) => ({ c, t: nm(BY[c]), g: BY[c].g, grade: G[BY[c].g], sec: BY[c].sec })));
 }
 export const starredCount = () => stars().length;
 let pendingOpen = null;
@@ -109,12 +111,14 @@ function keyword(q0) {
   const q = q0.toLowerCase().split(/\s+/).map((w) => ALIAS[w] || w).join(' ').trim();
   const qws = words(q).filter((w) => !STOP.has(w));
   if (!qws.length) return [];
-  const re = new RegExp('\\b' + qws.join(' ').replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const re = new RegExp('\\b' + qws.join(' ').replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(s|es)?\\b');
   const out = [];
   for (const d of DOCS) {
     let score = 0, why = '', count = 0, fz = false;
-    if (re.test(d.title)) score = 100;
-    else if (qws.every((w) => wordHit(w, d.title) > 0)) score = 70 * Math.min(...qws.map((w) => wordHit(w, d.title)));
+    if (re.test(d.title)) score = 110;
+    else if (re.test(d.official)) score = 100;
+    else if (qws.every((w) => wordHit(w, d.title) > 0)) score = 72 * Math.min(...qws.map((w) => wordHit(w, d.title)));
+    else if (qws.every((w) => wordHit(w, d.official) > 0)) score = 66 * Math.min(...qws.map((w) => wordHit(w, d.official)));
     for (const t of d.terms.concat(d.niches)) {
       let s1 = 0;
       // A short everyday term that IS the query ("Plumbers", "Car washes") wins.
@@ -127,7 +131,9 @@ function keyword(q0) {
     out.push({ r: d.r, score, why: score >= 100 ? '' : why, fz: fz && score < 60 });
   }
   const exact = out.filter((x) => !x.fz);
-  return (exact.length ? exact : out).sort((a, b) => b.score - a.score);
+  const list = (exact.length ? exact : out).sort((a, b) => b.score - a.score);
+  const top = list.length ? list[0].score : 0;
+  return list.filter((x) => x.score >= top * 0.72);
 }
 
 /* ── meaning search: a small model that runs in the browser ── */
@@ -152,10 +158,21 @@ function similar(code, n = 5) {
     .filter((x) => x.c !== code && BY[x.c].g !== 'X').sort((x, y) => y.s - x.s).slice(0, n);
 }
 
+/** Fallback when the meaning model can't load: closest spelling, by shared letter triples. */
+function spelling(q) {
+  const tri = (t) => { const s0 = ' ' + t.toLowerCase().replace(/[^a-z0-9]+/g, ' ') + ' ', o = new Set(); for (let i = 0; i < s0.length - 2; i++) o.add(s0.slice(i, i + 3)); return o; };
+  const qt = tri(q);
+  return DOCS.map((d) => {
+    let best = 0;
+    for (const t of [d.title, d.official, ...d.terms, ...d.niches]) { const tt = tri(t); let n = 0; qt.forEach((x) => { if (tt.has(x)) n++; }); const sc = n / (qt.size + tt.size - n); if (sc > best) best = sc; }
+    return { c: d.r.c, s: best };
+  }).sort((a, b) => b.s - a.s);
+}
+
 /* ── results ──────────────────────────────────────────── */
 const active = new Set();
 const dot = (g) => '<span class="dv-dot g' + g + '"></span>';
-const row = (r, why) => '<button class="dv-r" data-c="' + r.c + '" type="button"><div class="dv-rt">' + esc(r.t) + '</div>' +
+const row = (r, why) => '<button class="dv-r" data-c="' + r.c + '" type="button"><div class="dv-rt">' + esc(nm(r)) + '</div>' + (r.pn && r.pn.toLowerCase() !== r.t.toLowerCase() ? '<div class="dv-off">' + esc(r.t) + '</div>' : '') +
   '<div class="dv-rs">' + dot(r.g) + G[r.g] + (r.g !== 'X' ? ' &middot; ' + DR[r.dr] : '') + '</div>' +
   (r.note ? '<div class="dv-rn">' + esc(r.note) + '</div>' : '') + (why ? '<div class="dv-why">Matched &ldquo;<b>' + esc(why) + '</b>&rdquo;</div>' : '') + '</button>';
 let seq = 0;
@@ -164,11 +181,14 @@ async function search() {
   const raw = $('#dvq').value;
   let q = raw.toLowerCase();
   const auto = [];
-  for (const f of FILTERS) if (f.words.test(q)) { auto.push(f.id); q = q.replace(f.words, ' '); }
+  const said = {};
+  for (const f of FILTERS) { const m = q.match(f.words); if (m) { auto.push(f.id); said[f.id] = m[0]; q = q.replace(f.words, ' '); } }
   q = q.replace(/\s+/g, ' ').trim();
   const ids = [...new Set([...active, ...auto])];
   root.classList.toggle('dv-searching', !!raw.trim() || active.size > 0);
-  $('#dvapplied').innerHTML = ids.map((id) => '<button class="dv-chip on" data-f="' + id + '" type="button">' + FL[id].label + ' &times;</button>').join('');
+  const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+  $('#dvapplied').innerHTML = ids.map((id) => '<button class="dv-chip on" data-f="' + id + '" type="button">' + esc(cap(said[id] || FL[id].label)) + ' &times;</button>').join('') +
+    (ids.length ? '<div class="dv-means">' + ids.map((id) => '<span><b>' + esc(cap(said[id] || FL[id].label)) + ':</b> ' + FL[id].means + '</span>').join('') + '</div>' : '');
   if (!raw.trim() && !active.size) return;
   const keep = (r) => ids.every((id) => FL[id].test(r));
   const my = ++seq;
@@ -188,10 +208,13 @@ async function search() {
     ? head('Closest in meaning') + relBox + (kw.length ? '<div class="dv-sh">Word matches</div>' + kwBox : '')
     : head(kw.length ? kw.length + ' direct match' + (kw.length > 1 ? 'es' : '') : 'No direct matches') + kwBox + '<div class="dv-sh">Related by meaning</div>' + relBox;
   let m;
-  try { m = await meaning(q); } catch { const el = $('#dvrel'); if (el && my === seq) el.innerHTML = '<div class="dv-thinking">Meaning search couldn&rsquo;t load. Word matches still work.</div>'; return; }
+  try { m = await meaning(q); } catch { m = spelling(q); }
   if (my !== seq) return;
   const top = m[0] ? m[0].s : 0;
-  const rel = m.filter((x) => !seen.has(x.c) && keep(BY[x.c]) && x.s > Math.max(0.25, top * 0.78)).slice(0, 8);
+  let rel = m.filter((x) => !seen.has(x.c) && keep(BY[x.c]) && x.s > Math.max(0.25, top * 0.78)).slice(0, 8);
+  // Something always surfaces: with no word matches, show the closest ones whatever their score.
+  if (!kw.length && rel.length < 5) rel = m.filter((x) => keep(BY[x.c]) && BY[x.c].g !== 'X').slice(0, 8);
+  if (!kw.length) { const mt = $('.dv-meta span'); if (mt) mt.textContent = 'Closest we found'; }
   const el = $('#dvrel'); if (el) el.innerHTML = rel.length ? rel.map((x) => row(BY[x.c])).join('') : '<div class="dv-thinking">Nothing else close.</div>';
 }
 
@@ -207,8 +230,8 @@ function feedHTML() {
         '<div class="dv-ft"><span class="dv-pill">' + (LW[p.dr] || DR[p.dr]) + '</span><span class="dv-pill">' + CA[p.ca] + ' capital</span></div></button>').join('') + '</div></section>' +
     '<section class="dv-shelf dv-two">' +
       '<div class="dv-panel"><div class="dv-h"><h2>Trending with students</h2><p>Most watched this week. <span class="dv-tag">Sample</span></p></div>' +
-        TREND.map(([c, n, d], i) => '<button class="dv-mv" data-c="' + c + '" type="button"><span class="n">' + (i + 1) + '</span><span><b>' + esc(BY[c].t) + '</b><small>' + G[BY[c].g] + '</small></span><span class="d">+' + d + '<small>' + n + ' watching</small></span></button>').join('') + '</div>' +
-      '<div class="dv-panel"><div class="dv-h"><h2>' + (last ? 'Because you watch ' + esc(BY[last].t.split(/[ ,(]/)[0]) : 'Look-alikes') + '</h2><p>' + (last ? 'Industries that work the same way.' : 'Watch an industry and its look-alikes show up here.') + '</p></div>' +
+        TREND.map(([c, n, d], i) => '<button class="dv-mv" data-c="' + c + '" type="button"><span class="n">' + (i + 1) + '</span><span><b>' + esc(nm(BY[c])) + '</b><small>' + G[BY[c].g] + '</small></span><span class="d">+' + d + '<small>' + n + ' watching</small></span></button>').join('') + '</div>' +
+      '<div class="dv-panel"><div class="dv-h"><h2>' + (last ? 'Because you watch ' + esc(nm(BY[last])) : 'Look-alikes') + '</h2><p>' + (last ? 'Industries that work the same way.' : 'Watch an industry and its look-alikes show up here.') + '</p></div>' +
         '<div id="dvbecause">' + (last ? '<div class="dv-thinking">Loading&hellip;</div>' : '') + '</div></div>' +
     '</section>' +
     '<section class="dv-shelf"><div class="dv-h"><h2>Lists</h2><p>Tap one to see every industry in it.</p></div><div class="dv-lists">' +
@@ -218,7 +241,7 @@ function feedHTML() {
 function fillBecause() {
   const w = stars().filter((c) => BY[c]), last = w[w.length - 1], el = $('#dvbecause');
   if (!last || !el) return;
-  el.innerHTML = similar(last).map((x) => '<button class="dv-mv" data-c="' + x.c + '" type="button"><span class="n">' + dot(BY[x.c].g) + '</span><span><b>' + esc(BY[x.c].t) + '</b><small>' + DR[BY[x.c].dr] + '</small></span><span></span></button>').join('');
+  el.innerHTML = similar(last).map((x) => '<button class="dv-mv" data-c="' + x.c + '" type="button"><span class="n">' + dot(BY[x.c].g) + '</span><span><b>' + esc(nm(BY[x.c])) + '</b><small>' + DR[BY[x.c].dr] + '</small></span><span></span></button>').join('');
 }
 
 /* ── one industry ─────────────────────────────────────── */
@@ -238,20 +261,21 @@ function openInd(c) {
   const s = sheet();
   const deep = [...(r.p || []).map((p) => ({ n: p.n, what: p.what, w: p.w, e: p.e, k: p.k, u: p.u, m: p.m })),
                 ...(r.n || []).filter((n) => n && n.n).map((n) => ({ n: n.n, w: n.w, e: n.e, k: n.k, u: n.u, m: n.m }))];
-  let h = '<button class="dv-back" data-close type="button">&lsaquo; Back</button><div class="dv-ip"><div class="dv-ipk">' + esc(r.sub) + '</div><h1>' + esc(r.t) + '</h1>' +
+  let h = '<button class="dv-back" data-close type="button">&lsaquo; Back</button><div class="dv-ip"><div class="dv-ipk">' + esc(r.sub) + '</div><h1>' + esc(nm(r)) + '</h1>' + (r.pn && r.pn.toLowerCase() !== r.t.toLowerCase() ? '<div class="dv-ipo">Official name: ' + esc(r.t) + '</div>' : '') +
     '<div class="dv-bigg">' + dot(r.g) + G[r.g] + '</div>' +
     (r.note ? '<p class="dv-note">' + (r.g === 'B' ? '<b>The catch:</b> ' : '') + esc(r.note) + '</p>' : '') +
     '<div class="dv-acts"><button class="btn" data-rate="' + c + '" type="button">Rate a business here</button>' +
     '<button class="btn ghost' + (watching(c) ? ' on' : '') + '" data-watch="' + c + '" type="button">' + (watching(c) ? '&#9733; Watching' : '&#9734; Watch') + '</button></div>';
   if (r.g !== 'X') h += '<h2>At a glance</h2><ul class="dv-glance">' + ['dr', 'cu', 'li', 'ca'].map((k) => {
     const t = TONE[k] ? TONE[k](r[k]) : ''; return '<li><span class="dv-gd ' + t + '"></span>' + GLANCE[k][r[k]] + '</li>'; }).join('') + '</ul>';
+  if ((r.ty || []).length) h += '<h2>Kinds you could buy</h2><div class="dv-types">' + r.ty.map((t) => '<div class="dv-type"><b>' + esc(t.n) + '</b><p>' + esc(t.d) + '</p></div>').join('') + '</div>';
   if (deep.length) h += '<h2>' + (deep.length > 1 ? 'Where the deals are' : 'What to know') + '</h2>' + deep.slice(0, 5).map((d, i) => '<details class="dv-deal"' + (i === 0 ? ' open' : '') + '><summary>' + esc(d.n) + '</summary>' +
     (d.what ? '<p class="dv-dw">' + esc(d.what) + '</p>' : '') +
     [['Why demand is steady', d.w], ['Who is selling', d.e], ['Watch out for', d.k], ['How an owner grows it', d.u], ['Competition', d.m]]
       .filter(([, v]) => v).map(([l, v]) => '<div class="dv-dk"><small>' + l + '</small><p>' + esc(v) + '</p></div>').join('') + '</details>').join('');
   h += '<h2>Similar industries</h2><div id="dvsim">' + (embed || VEC.length ? '' : '<div class="dv-thinking">Loading&hellip;</div>') + '</div></div>';
   $('#dvsheetin').innerHTML = h; s.scrollTop = 0;
-  $('#dvsim').innerHTML = similar(c).map((x) => '<button class="dv-sim" data-c="' + x.c + '" type="button"><span>' + dot(BY[x.c].g) + esc(BY[x.c].t) + '</span><em>' + G[BY[x.c].g] + '</em></button>').join('');
+  $('#dvsim').innerHTML = similar(c).map((x) => '<button class="dv-sim" data-c="' + x.c + '" type="button"><span>' + dot(BY[x.c].g) + esc(nm(BY[x.c])) + '</span><em>' + G[BY[x.c].g] + '</em></button>').join('');
   document.body.classList.add('dv-open');
 }
 
@@ -263,7 +287,7 @@ function onClick(e) {
   if (b.dataset.watch) { toggleWatch(b.dataset.watch); openInd(b.dataset.watch); const f = $('#dvfeed'); if (f) { f.innerHTML = feedHTML(); fillBecause(); } return; }
   if (b.dataset.rate) {
     // Start a quick Scorecard with this industry's name on it.
-    const q = scratchCompany(); q.q = { ...(q.q || {}), name: BY[b.dataset.rate].t }; touchCompany(SCRATCH_ID);
+    const q = scratchCompany(); q.q = { ...(q.q || {}), name: nm(BY[b.dataset.rate]) }; touchCompany(SCRATCH_ID);
     closeSheet(); return document.dispatchEvent(new CustomEvent('deckard:go', { detail: 'qsc' }));
   }
   if (b.dataset.c) return openInd(b.dataset.c);
