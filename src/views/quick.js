@@ -7,7 +7,7 @@
  *   ratepick  the picker: Industry Scorecard, Double Diamond, IRR Model
  *   qsc       Industry Scorecard, every row's 1–5 right under its question
  *   qdd       Double Diamond, one question at a time, auto-advancing
- *   qpx       IRR Model, asking price + profit in, one verdict out
+ *   qpx       IRR Model, asking price + profit (+ owner's pay) in, one verdict out
  *
  * Saved companies keep the full tools (sc, dd, irr, report).
  */
@@ -15,7 +15,7 @@ import { $, esc, money, pct } from '../ui.js';
 import { art } from '../art.js';
 import { SC, SC_SAMPLE } from '../data/scorecard.js';
 import { CELLS, GROUPS, ROWS, scoreDiamond, groupOf, rowOf, DG_CLASS } from '../data/diamond.js';
-import { DEF } from '../data/fields.js';
+import { DEF, RULES, loanCover, retTone } from '../data/fields.js';
 import { model } from '../engine.js';
 import { state, scratchCompany, touchCompany, newCompany, SCRATCH_ID } from '../store.js';
 import { openModal, closeModal } from '../modal.js';
@@ -86,7 +86,7 @@ export function renderPicker() {
     '<div class="rp-grid">' +
       card('qsc', 'scorecard', 'Screen &middot; the fit', 'Industry Scorecard', 'Is this business, in this industry, a good fit for you?', '16 taps &middot; about 2 minutes' + (ss ? ' &middot; ' + ss : ''), sb) +
       card('qdd', 'diamond', 'Screen &middot; the business', 'Double Diamond', 'Is this specific business a go?', '16 questions &middot; about 3 minutes' + (ds ? ' &middot; ' + ds : ''), db) +
-      card('qpx', 'model', 'Value &middot; the price', 'IRR Model', 'Is the asking price a good deal for you?', '2 numbers &middot; about 30 seconds' + (px ? ' &middot; filled in' : ''), px ? 'See result' : 'Start') +
+      card('qpx', 'model', 'Value &middot; the price', 'IRR Model', 'Is the asking price a good deal for you?', (sdeOf(c.q) ? '3 numbers' : '2 numbers') + ' &middot; about 30 seconds' + (px ? ' &middot; filled in' : ''), px ? 'See result' : 'Start') +
     '</div>';
 }
 
@@ -196,12 +196,14 @@ export function renderQDD() {
 
 /* ───────── IRR Model ───────── */
 const PXDEF = { down: 0.15, growth: DEF.growth, years: DEF.holdYears, rate: DEF.sbaRate };
+/** The slider values in force. An older saved down payment below the SBA minimum is lifted to it, matching the slider. */
+const adjOf = (q) => { const a = { ...PXDEF, ...(q.adj || {}) }; a.down = Math.max(RULES.MIN_DOWN, a.down); return a; };
 const sdeOf = (q) => q.sde !== false;
 function pxReady(q) { return !!(q && q.price > 0 && q.profit > 0 && (!sdeOf(q) || q.owner > 0)); }
 /** The engine's inputs, from the asking price and profit the person typed. */
 function pxParams(q) {
   if (!pxReady(q)) return null;
-  const a = { ...PXDEF, ...(q.adj || {}) }, sde = sdeOf(q);
+  const a = adjOf(q), sde = sdeOf(q);
   const ebitda0 = sde ? q.profit - q.owner : q.profit;
   return {
     etype: sde ? 'sde' : 'ebitda', earnings: q.profit, ownerComp: sde ? q.owner : DEF.ownerComp,
@@ -210,21 +212,35 @@ function pxParams(q) {
     growth: a.growth, holdYears: a.years,
     // Write-offs scale with the deal: a buyer writes the price off over 15 years (goodwill, IRS §197).
     da: q.price / 15,
-    // Sell at the multiple you paid, on the same profit (after owner pay) it is earned on.
+    // Sell for what you paid, grown with profit: the sale multiple is applied to
+    // profit after owner pay, so it is set to the EBITDA multiple the price implies.
     exitMultiple: ebitda0 > 0 ? q.price / ebitda0 : DEF.exitMultiple
   };
 }
+/**
+ * Loan coverage is judged in the tightest year on profit left after taxes and
+ * equipment spending (loanCover), never on profit before them, so the loan line
+ * can't say "pays its loans" in a year the next line says you add your own cash.
+ */
 function pxVerdict(m) {
-  const cov = m.rows.map((r) => (r.dscr == null ? Infinity : r.dscr));
-  const minD = Math.min(...cov), worst = m.rows[cov.indexOf(minD)];
-  const neg = m.rows.filter((r) => r.fcfe < 0).map((r) => r.y);
+  const L = loanCover(m), minD = L.none ? Infinity : L.c;
   const irr = m.irr && m.irr.ok ? m.irr.irr : null;
   let tone, v;
   if (minD < 1) { tone = 'down'; v = 'Doesn’t work at this price.'; }
-  else if (minD < 1.25 || neg.length || irr == null || irr < 0.15) { tone = 'warn'; v = 'Risky at this price.'; }
-  else if (irr >= 0.25) { tone = 'up'; v = 'Good price for you.'; }
+  else if (minD < RULES.COVER || L.neg.length || irr == null || irr < RULES.RET_OK) { tone = 'warn'; v = 'Risky at this price.'; }
+  else if (irr >= RULES.RET_GOOD) { tone = 'up'; v = 'Good price for you.'; }
   else { tone = 'warn'; v = 'OK, not great.'; }
-  return { tone, v, minD, worst, neg, irr };
+  return { tone, v, L, neg: L.neg, irr };
+}
+/** The loan line, in words that match the cash line under it. */
+function loanLine(L) {
+  const yrs = (a) => 'year' + (a.length > 1 ? 's ' : ' ') + a.join(', ');
+  if (L.none) return 'There are no loan payments to cover.';
+  const per = '$' + L.c.toFixed(2) + ' for every $1 of loan payments';
+  if (L.c < 1) return 'In year ' + L.y + ', after taxes and equipment, the business has only ' + per + '. You\u2019d have to cover the rest.';
+  if (L.neg.length) return 'After taxes and equipment, profit covers the loan payments every year (tightest: year ' + L.y + ', ' + per + '), but cash kept in the business as it grows leaves you short in ' + yrs(L.neg) + '.';
+  if (L.c < RULES.COVER) return 'After taxes and equipment, the business can pay its loans every year, but thinly: in year ' + L.y + ' it has ' + per + ', under the $' + RULES.COVER.toFixed(2) + ' banks usually want.';
+  return 'After taxes and equipment, the business can pay its loans every year with room to spare. Tightest year: year ' + L.y + ', ' + per + '.';
 }
 const field = (k, l, v, ph, hint) => '<div class="q-field"><label for="qf-' + k + '">' + l + '</label>' +
   '<div class="q-money"><span>$</span><input id="qf-' + k + '" data-in="' + k + '" inputmode="numeric" autocomplete="off" placeholder="' + ph + '" value="' + (v ? Number(v).toLocaleString('en-US') : '') + '"></div>' +
@@ -235,8 +251,8 @@ const chk = (t, s) => '<li><span class="q-dot ' + t + '"></span><span>' + s + '<
 
 export function renderQPX() {
   const root = $('#p-qpx'); if (!root) return;
-  const q = Q().q, a = { ...PXDEF, ...(q.adj || {}) }, sde = sdeOf(q);
-  let h = BACK + '<div class="q-hd"><h1 class="big">IRR Model</h1><p class="lede">Is the asking price a good deal for you? Enter two numbers from the listing.</p>' +
+  const q = Q().q, a = adjOf(q), sde = sdeOf(q);
+  let h = BACK + '<div class="q-hd"><h1 class="big">IRR Model</h1><p class="lede">Is the asking price a good deal for you? ' + (sde ? 'Enter two numbers from the listing and one estimate.' : 'Enter two numbers from the listing.') + '</p>' +
     (q.example ? '' : '<button class="lnk" data-act="pxex" type="button">Try an example</button>') + '</div>';
   if (q.example) h += '<div class="q-exbar"><span><b>Example:</b> an HVAC company in Ogden, UT</span><button class="lnk" data-act="pxclear" type="button">Clear</button></div>';
   h += field('price', 'Asking price', q.price, '1,600,000', q.price > 0 && q.profit > 0 ? 'That’s ' + (q.price / q.profit).toFixed(2) + '&times; the yearly profit. Most small businesses sell for 2&ndash;5&times;.' : '') +
@@ -256,19 +272,28 @@ function pxCard(q, a, m) {
   if (m.error) return '<div class="q-res"><div class="q-verdict down">' + (m.error === 'NO_EBITDA' ? 'The owner\u2019s pay is bigger than the profit.' : 'Loans can\u2019t cover the whole price.') + '</div><p>Check the numbers above.</p></div>';
   const V = pxVerdict(m);
   return '<div class="q-res" id="qpxres"><div class="q-k">Your answer</div><div class="q-verdict big2 ' + V.tone + '">' + V.v + '</div>' +
-    '<div class="q-three"><div><small>You put in</small><b>' + money(m.equity) + '</b></div><div><small>You get back</small><b>' + money(m.inflow) + '</b></div>' +
-    '<div><small>Return per year</small><b class="' + V.tone + '">' + (V.irr == null ? 'n/a' : pctW(V.irr)) + '</b></div></div>' +
+    '<div class="q-three"><div><small>You put in</small><b>' + money(m.outflow) + '</b></div><div><small>You get back</small><b>' + money(m.inflow) + '</b></div>' +
+    '<div><small>Return per year</small><b class="' + retTone(V.irr) + '">' + (V.irr == null ? 'n/a' : pctW(V.irr)) + '</b></div></div>' +
     (sdeOf(q) ? '<p class="q-pay">Plus <b>' + money(q.owner) + ' a year</b> in pay if you run it yourself. That&rsquo;s already taken out above.</p>' : '') +
     pxChart(m) +
     '<ul class="q-checks">' +
-      chk(V.minD >= 1.25 ? 'up' : V.minD >= 1 ? 'warn' : 'down', V.minD >= 1
-        ? 'The business can pay its loans every year. Tightest year: year ' + V.worst.y + ', $' + V.minD.toFixed(2) + ' of profit for every $1 owed.'
-        : 'In year ' + V.worst.y + ' the business makes only $' + V.minD.toFixed(2) + ' for every $1 of loan payments. You\u2019d have to cover the rest.') +
+      chk(V.L.tone, loanLine(V.L)) +
       chk(V.neg.length ? 'down' : 'up', V.neg.length ? 'You\u2019d add your own cash in year' + (V.neg.length > 1 ? 's ' : ' ') + V.neg.join(', ') + '.' : 'Cash comes back to you every year.') +
-      chk(m.equity / m.totalUses <= 0.2 ? 'up' : 'warn', 'You put in ' + pctW(m.equity / m.totalUses) + ' of the price. Loans cover the rest.') +
+      chk(m.equity / m.totalUses >= RULES.MIN_DOWN - 1e-9 ? 'up' : 'warn', 'Your down payment is ' + pctW(m.equity / m.totalUses) + ' of the price. Loans cover the rest. SBA lenders want at least ' + pctW(RULES.MIN_DOWN) + '.') +
     '</ul>' +
-    '<p class="q-hint">Rules of thumb: banks usually want at least $1.25 of profit for every $1 of loan payments, and buyers of small businesses often aim for about 25% a year. Assumes ' + pctW(a.down) + ' down, a bank loan at ' + pct(a.rate, 1) + ' over ' + DEF.sbaTerm + ' years, the seller lending ' + pctW(DEF.sellerPct) + ', ' + pct(a.growth, 1) + ' profit growth a year, and selling after ' + a.years + ' years at the same multiple you paid.</p>' +
+    '<p class="q-hint">Rules of thumb: banks want $' + RULES.COVER.toFixed(2) + ' of profit for every $1 of loan payments (checked here on profit after taxes and equipment), and buyers of small businesses often aim for about ' + pctW(RULES.RET_GOOD) + ' a year. ' + pxAssume(a) + '</p>' +
     '<div class="q-acts"><button class="btn" data-act="save" type="button">Save as a company</button><button class="btn ghost" data-act="pxclear" type="button">Start over</button></div></div>';
+}
+/** Every assumption behind the answer, read from DEF and the sliders. */
+function pxAssume(a) {
+  const yrs = (n) => n + ' year' + (n === 1 ? '' : 's');
+  return 'Assumes ' + pctW(a.down) + ' down; a bank loan at ' + pct(a.rate, 1) + ' over ' + yrs(DEF.sbaTerm) +
+    '; the seller lending ' + pctW(DEF.sellerPct) + ' of the price at ' + pct(DEF.sellerRate, 1) + ' over ' + yrs(DEF.sellerTerm) +
+    (DEF.sellerStandby ? ', with no payments for the first ' + yrs(DEF.sellerStandby) : '') +
+    '; ' + (DEF.closingCosts ? money(DEF.closingCosts) + ' of closing costs' : 'no closing costs') +
+    '; ' + pct(a.growth, 1) + ' profit growth a year; a ' + pctW(DEF.taxRate) + ' tax rate, with the price written off over 15 years' +
+    '; equipment spending of ' + pctW(DEF.capexPct) + ' of profit; ' + pctW(DEF.nwcPct) + ' of each year\u2019s new profit kept in the business' +
+    '; and selling after ' + yrs(a.years) + ' for what you paid, grown with profit. The sale ignores broker fees and taxes on the sale.';
 }
 function pxChart(m) {
   const n = m.rows.length, yrs = m.rows.map((r) => r.fcfe), sale = m.exitEquity;
@@ -291,7 +316,7 @@ function pxMath(m) {
     '<tr><td>Sale</td><td colspan="3">Sell for ' + money(m.exitEV) + ', pay off ' + money(m.remaining) + ' of loans</td><td>' + money(m.exitEquity) + '</td></tr></table></div>';
 }
 const ADJ = [
-  ['down', 'Your down payment', 0.05, 0.4, 0.01, pctW],
+  ['down', 'Your down payment', RULES.MIN_DOWN, 0.4, 0.01, pctW],
   ['rate', 'Bank interest rate', 0.05, 0.14, 0.0025, (v) => pct(v, 2)],
   ['growth', 'Profit growth per year', -0.05, 0.1, 0.005, (v) => pct(v, 1)],
   ['years', 'Years you own it', 3, 10, 1, (v) => v + ' years']
@@ -308,7 +333,7 @@ function pxOut(q, a) {
 }
 /** A slider moved: refresh the answer and the table, never the slider being dragged. */
 function refreshPx() {
-  const q = Q().q, a = { ...PXDEF, ...(q.adj || {}) }, m = pxCalc(q); if (!m) return;
+  const q = Q().q, a = adjOf(q), m = pxCalc(q); if (!m) return;
   const card = $('#qpxcard'), math = $('#qpxmath');
   if (card) card.innerHTML = pxCard(q, a, m);
   if (math) math.innerHTML = pxMath(m);

@@ -17,7 +17,7 @@ export const DIMS = [
      mid:"You could survive a failure, but it would hurt in ways that will pull on your judgment during the deal. Fix the runway before the search.",
      lo:"A personal guarantee would put more at risk than you can currently afford to lose. Of the four this one usually responds fastest to deliberate effort — and it is the one least safe to ignore."}},
  {k:"grit",n:"Staying power",
-  teach:"Stanford's search fund studies put median time to acquisition at roughly 20 months, and a substantial minority of searches never close at all. The work is long, largely unrewarded in the middle, and gives almost no feedback for months at a time.",
+  teach:"Stanford's studies of funded search funds put median time to acquisition at roughly 20 months, and a substantial minority never close at all (self-funded SBA buyers are not in that data). The work is long, largely unrewarded in the middle, and gives almost no feedback for months at a time.",
   d:{hi:"You finish long, unrewarded things. A 20-month search with no salary is exactly that kind of thing.",
      mid:"You persist when there's feedback. A search gives almost none for months at a time — build external accountability now.",
      lo:"Long stretches without visible progress wear you down. Consider a self-funded search alongside income, or a smaller, faster first acquisition."}}

@@ -84,6 +84,12 @@ function model(p){
       taxes:taxes,fcfe:fcfe,dscr:dscr,dscrCash:dscrCash,debt:sbaBal+selBal});
     cfs.push(fcfe); prev=ebitda;
   }
+  // The tightest year on each coverage basis (null when there is no debt): the
+  // lender's EBITDA basis, and the cash basis after tax and capex.
+  var tightLender=null, tightCash=null;
+  rows.forEach(function(x){
+    if(x.dscr!=null&&(!tightLender||x.dscr<tightLender.dscr)) tightLender=x;
+    if(x.dscrCash!=null&&(!tightCash||x.dscrCash<tightCash.dscrCash)) tightCash=x; });
   var exitEbitda = ebitda0*Math.pow(1+p.growth,p.holdYears);
   var exitEV = exitEbitda*p.exitMultiple;
   var remaining = sbaBal+selBal;
@@ -96,6 +102,7 @@ function model(p){
     inflow:inflow,outflow:outflow,totalUses:totalUses,sba:sba,seller:seller,equity:equity,
     sbaPmt:sbaPmt,selPmt:selPmt,rows:rows,cfs:cfs,exitEbitda:exitEbitda,exitEV:exitEV,
     remaining:remaining,exitEquity:exitEquity,irr:r,moic:moic,dist:dist,
+    tightLender:tightLender,tightCash:tightCash,
     bridge:{growth:(exitEbitda-ebitda0)*(price/Math.max(1e-9,ebitda0)),
             multiple:exitEbitda*(p.exitMultiple-(price/Math.max(1e-9,ebitda0))),
             debt:(sba+seller)-remaining, fees:-p.closingCosts}};

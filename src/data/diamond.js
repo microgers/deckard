@@ -129,7 +129,10 @@ const ASK = {
   supp_power: ['How much say do suppliers have over your costs?', 'Suppliers set your costs', 'You negotiate your costs'],
   supp_planz: ['How well could you recover if a key supplier failed?', 'The business would stop', 'You could switch with barely a pause'],
 };
-CELLS.forEach((c) => { const a = ASK[c.k]; if (a) { c.ask = a[0]; c.zero = a[1]; c.ten = a[2]; } });
+// Only the question is used. The 0/10 descriptions everywhere are the course's
+// own wording (c.lo / c.hi); the paraphrases in ASK[k][1..2] are kept for
+// reference but never shown, so no screen can describe a 0 two different ways.
+CELLS.forEach((c) => { const a = ASK[c.k]; if (a) c.ask = a[0]; });
 
 export const CELL_KEYS = CELLS.map((c) => c.k);
 export const cellsOf = (g) => CELLS.filter((c) => c.g === g);

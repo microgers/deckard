@@ -224,7 +224,7 @@ function showMethod() {
     '<p><b>Reading does not count.</b> A concept is only marked as holding once you have recalled it correctly on a later day. Karpicke &amp; Roediger (2008) found that items dropped from testing after one correct recall fell to 33% at one week, while items kept in retrieval held around 80%.</p>' +
     '<p><b>Questions come back on a schedule.</b> Each item has its own interval, expanding when you recall it easily and shortening when you do not. The first review is a day later, the second about a week, then it stretches out.</p>' +
     '<p><b>Similar things are deliberately mixed together.</b> The sixteen scorecard criteria are confusable, and mixing confusable categories is what forces you to notice what distinguishes them. Definitions are not mixed — for paired-associate material, interleaving actually hurts.</p>' +
-    '<p><b>Wrong answers are the mechanism, not failure.</b> Difficulty is what produces durable memory. A session where you get 70% right on mixed items is better learning than 95% on blocked ones, which is why there is no accuracy score anywhere in this module.</p>' +
+    '<p><b>Wrong answers are the mechanism, not failure.</b> Difficulty is what produces durable memory. A session where you get 70% right on mixed items is better learning than 95% on blocked ones, so read the score at the end of a quiz as a guide to what to revisit, not a grade.</p>' +
     '<p><b>The distractors are real mistakes.</b> Every wrong option is something a novice actually believes, usually drawn from an adjacent criterion. Working out why each one is wrong is a second retrieval, and it is where most of the benefit comes from.</p>' +
     '</div>');
 }

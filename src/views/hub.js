@@ -24,6 +24,7 @@ import { $, esc, pct } from '../ui.js';
 import { state, activeCompany } from '../store.js';
 import { stageProgress } from '../progress.js';
 import { projMetrics } from './metrics.js';
+import { retTone } from '../data/fields.js';
 
 let nav = () => {};
 export function initHub(opts = {}) { nav = opts.nav || nav; }
@@ -100,7 +101,7 @@ export function renderHub() {
   h += '<div class="cp-phase"><div class="cp-ph"><span>Phase 1</span><b>Screen</b><em>' + ((sc.done ? 1 : 0) + (dd.done ? 1 : 0)) + ' of 2 done</em></div>';
   h += row('hubsc', 'Industry Scorecard',
     sc.done ? 'Done &middot; ' + mm.sc.total + ' of 80' : sc.n ? sc.n + ' of 16 scored' : '16 quick checks',
-    sc.n / sc.of, sc.done ? Math.round(mm.sc.pct * 100) + '%' : sc.n ? sc.n + '/16' : '', sc.done ? 'Score' : 'In progress', sc.done ? 'up' : '',
+    sc.n / sc.of, sc.done ? Math.round(mm.sc.pct * 100) + '%' : sc.n ? sc.n + '/16' : '', sc.done ? 'Score' : 'In progress', '',
     btnFor(sc, sc.done), nextId === 'sc');
   h += row('hubdd', 'Double Diamond',
     dd.done ? 'Total ' + (mm.dd.total * 100).toFixed(1) + '%' : dd.n ? dd.n + ' of 16 scored' : '16 boxes, 0 to 10',
@@ -114,7 +115,7 @@ export function renderHub() {
   var dimP2 = !phase1Done && !failed;
   h += row('hubirr', 'IRR Model',
     md.done ? 'Reviewed and confirmed' : md.n ? md.n + ' of ' + md.of + ' reviewed' : 'Not started',
-    md.done ? 1 : md.n / md.of, md.n || md.done ? (mm.irr != null ? pct(mm.irr, 0) : '&mdash;') : '', 'Return', mm.irr != null && mm.irr < 0 ? 'dn' : 'up',
+    md.done ? 1 : md.n / md.of, md.n || md.done ? (mm.irr != null ? pct(mm.irr, 0) : '&mdash;') : '', 'Return', mm.irr == null ? '' : { up: 'up', warn: '', down: 'dn' }[retTone(mm.irr)],
     failed && !md.n ? 'Start anyway' : btnFor(md, md.done), nextId === 'irr', dimP2);
   var anyWork = sc.n || dd.n || md.n || md.done;
   h += row('hubreport', 'Report',
