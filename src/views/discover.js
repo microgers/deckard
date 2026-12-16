@@ -45,6 +45,41 @@ const FILTERS = [
 const FL = Object.fromEntries(FILTERS.map((f) => [f.id, f]));
 const LISTS = [['recess', 'Demand holds when money is tight'], ['law', 'Demand set by code, not taste'], ['recur', 'The same customers keep paying'], ['nolic', 'Nothing to pass before you buy'],
   ['light', 'Not much equipment'], ['b2b', 'Other businesses are customers']];
+// The filter panel: the questions a buyer should ask, each tied to the course's Scorecard.
+// Within a group, options widen (any of); across groups, they narrow (all of).
+const FACETS = [
+  { k: 'dr', q: 'How do customers pay?', why: 'Repeat customers make cash flow predictable, and buyers and banks pay more for it.', sc: 'Recurring Revenue',
+    opts: [['M', 'Required by law'], ['C', 'Contracts and routes'], ['S', 'Subscriptions'], ['R', 'Reorders'], ['N', 'A need that keeps coming back'], ['A', 'Renting out equipment or property'], ['P', 'Once per customer'], ['D', 'When they feel like spending']] },
+  { k: 'rp', q: 'Does demand hold up in a recession?', why: 'If customers can cut it when money is tight, your loan payments don’t shrink with them.', sc: 'Threat of Disruption',
+    opts: [['1', 'Yes, it holds up']] },
+  { k: 'cu', q: 'Who are the customers?', why: 'Many small customers means no single one can sink you. A few big ones can.', sc: 'Customer Concentration',
+    opts: [['H', 'Households'], ['B', 'Other businesses'], ['G', 'Government']] },
+  { k: 'li', q: 'Do you need a license?', why: 'Licenses keep competitors out, but you or a key employee has to hold one.', sc: 'Permitting/License, Barriers to Entry',
+    opts: [['0', 'No special license'], ['1', 'Staff need licenses'], ['2', 'A licensed person must hold it or run it']] },
+  { k: 'ca', q: 'How much equipment or property?', why: 'Equipment costs money to buy and to replace, and that comes out of your cash.', sc: 'CapEx',
+    opts: [['L', 'Little'], ['M', 'Some'], ['H', 'A lot']] },
+  { k: 'g', q: 'Do people like you buy these?', why: 'Some industries rarely sell to an individual buyer, or only to someone licensed.', sc: null,
+    opts: [['A', 'Commonly bought'], ['B', 'Bought, with a catch'], ['L', 'Licensed buyers only'], ['X', 'Not practical to buy']] },
+];
+const facet = Object.fromEntries(FACETS.map((f) => [f.k, new Set()]));
+const facetCount = () => FACETS.reduce((n, f) => n + facet[f.k].size, 0);
+const passFacets = (r) => FACETS.every(({ k }) => {
+  const want = facet[k]; if (!want.size) return k !== 'g' || r.g !== 'X'; // hide Not practical unless asked for
+  if (k === 'rp') return !!r.rp;
+  if (k === 'cu') return want.has(r.cu) || (r.cu === 'X' && (want.has('H') || want.has('B')));
+  return want.has(String(r[k]));
+});
+const optLabel = (k, v) => FACETS.find((f) => f.k === k).opts.find((o) => o[0] === v)[1];
+// Sorting results. Best match keeps search order; the rest are plain orders a person can check.
+const SORTS = [['best', 'Best match'], ['bought', 'Most commonly bought'], ['light', 'Least equipment first'], ['az', 'A to Z']];
+let sortBy = 'best';
+const CW = { L: 0, M: 1, H: 2 };
+function sortRows(list, get = (x) => x) {
+  if (sortBy === 'best') return list;
+  const f = { bought: (a, b) => GW[a.g] - GW[b.g], light: (a, b) => CW[a.ca] - CW[b.ca] || GW[a.g] - GW[b.g], az: (a, b) => nm(a).localeCompare(nm(b)) }[sortBy];
+  return list.slice().sort((x, y) => f(get(x), get(y)) || nm(get(x)).localeCompare(nm(get(y))));
+}
+
 const SUGG = ['plumber', 'work with kids', 'food truck', 'recession proof', 'no license needed', 'helping old people'];
 // Trending needs real watch counts; these are placeholders, so the shelf stays off.
 const SHOW_TREND = false;
@@ -196,17 +231,23 @@ async function search() {
   for (const f of FILTERS) { const m = q.match(f.words); if (m) { auto.push(f.id); said[f.id] = m[0]; q = q.replace(f.words, ' '); } }
   q = q.replace(/\s+/g, ' ').trim();
   const ids = [...new Set([...active, ...auto])];
-  root.classList.toggle('dv-searching', !!raw.trim() || active.size > 0);
+  const on = !!raw.trim() || active.size > 0 || facetCount() > 0;
+  root.classList.toggle('dv-searching', on);
+  updateFilterBtn();
   const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
   $('#dvapplied').innerHTML = ids.map((id) => '<button class="dv-chip on" data-f="' + id + '" type="button">' + esc(cap(said[id] || FL[id].label)) + ' &times;</button>').join('') +
+    FACETS.flatMap(({ k }) => [...facet[k]].map((v) => '<button class="dv-chip on" data-fk="' + k + '" data-fv="' + v + '" type="button">' + esc(optLabel(k, v)) + ' &times;</button>')).join('') +
     (ids.length ? '<div class="dv-means">' + ids.map((id) => '<span><b>' + esc(cap(said[id] || FL[id].label)) + ':</b> ' + FL[id].means + '</span>').join('') + '</div>' : '');
-  if (!raw.trim() && !active.size) return;
-  const keep = (r) => ids.every((id) => FL[id].test(r));
+  if (!on) { $('#dvresults').innerHTML = ''; return; }
+  const keep = (r) => ids.every((id) => FL[id].test(r)) && passFacets(r);
   const my = ++seq;
-  const head = (n) => '<div class="dv-meta"><span>' + n + '</span><span>Best match first</span></div>';
+  const head = (n) => '<div class="dv-meta"><span>' + n + '</span><label class="dv-sort">Sort <select id="dvsort" aria-label="Sort results">' +
+    SORTS.filter(([v]) => q || v !== 'best').map(([v, l]) => '<option value="' + v + '"' + (v === (q || sortBy !== 'best' ? sortBy : 'bought') ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label></div>';
   if (!q) {
-    const pool = atlas.filter((r) => keep(r) && r.g !== 'X').sort((a, b) => GW[a.g] - GW[b.g] || ((b.p || []).length > 0) - ((a.p || []).length > 0) || RECUR.has(b.dr) - RECUR.has(a.dr));
-    $('#dvresults').innerHTML = head(pool.length + ' industries') + pool.slice(0, 60).map((r) => row(r)).join('');
+    let pool = atlas.filter((r) => keep(r)).sort((a, b) => GW[a.g] - GW[b.g] || ((b.p || []).length > 0) - ((a.p || []).length > 0) || RECUR.has(b.dr) - RECUR.has(a.dr));
+    pool = sortRows(pool);
+    $('#dvresults').innerHTML = head(pool.length + ' industr' + (pool.length === 1 ? 'y' : 'ies')) + (pool.length ? pool.slice(0, 80).map((r) => row(r)).join('') + (pool.length > 80 ? '<div class="dv-thinking">Showing 80 of ' + pool.length + '. Add a filter or a search word to narrow it down.</div>' : '')
+      : '<div class="dv-thinking">No industry matches all of these. Remove a filter to widen it.</div>');
     return;
   }
   const kw = keyword(q).filter((x) => keep(x.r));
@@ -214,7 +255,7 @@ async function search() {
   // A sentence ("I like cars", "work with kids") reads as an idea: lead with meaning matches.
   const sentence = /\b(i|i'm|like|love|want|with|people|help|helping|something|work|outdoors?)\b/.test(q);
   const relBox = '<div id="dvrel"><div class="dv-thinking">' + (embed ? 'Thinking&hellip;' : 'Loading the meaning search (first time only)&hellip;') + '</div></div>';
-  const kwBox = kw.slice(0, sentence ? 5 : 12).map((x) => row(x.r, x.why)).join('');
+  const kwBox = sortRows(kw.slice(0, sentence ? 5 : 12), (x) => x.r).map((x) => row(x.r, x.why)).join('');
   $('#dvresults').innerHTML = sentence
     ? head('Closest in meaning') + relBox + (kw.length ? '<div class="dv-sh">Word matches</div>' + kwBox : '')
     : head(kw.length ? kw.length + ' direct match' + (kw.length > 1 ? 'es' : '') : 'No direct matches') + kwBox + '<div class="dv-sh">Related by meaning</div>' + relBox;
@@ -224,9 +265,38 @@ async function search() {
   const top = m[0] ? m[0].s : 0;
   let rel = m.filter((x) => !seen.has(x.c) && keep(BY[x.c]) && x.s > Math.max(0.25, top * 0.78)).slice(0, 8);
   // Something always surfaces: with no word matches, show the closest ones whatever their score.
-  if (!kw.length && rel.length < 5) rel = m.filter((x) => keep(BY[x.c]) && BY[x.c].g !== 'X').slice(0, 8);
+  if (!kw.length && rel.length < 5) rel = m.filter((x) => keep(BY[x.c])).slice(0, 8);
   if (!kw.length) { const mt = $('.dv-meta span'); if (mt) mt.textContent = 'Closest we found'; }
   const el = $('#dvrel'); if (el) el.innerHTML = rel.length ? rel.map((x) => row(BY[x.c])).join('') : '<div class="dv-thinking">Nothing else close.</div>';
+}
+
+/* ── filter panel ─────────────────────────────────────── */
+function updateFilterBtn() {
+  const b = $('#dvfbtn'); if (!b) return;
+  const n = facetCount();
+  b.innerHTML = FILTER_ICON + 'Filter' + (n ? ' <span class="dv-fn">' + n + '</span>' : '');
+  b.classList.toggle('on', n > 0);
+}
+const FILTER_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>';
+function panelCount() {
+  const q = $('#dvq').value.trim();
+  return q ? null : atlas.filter((r) => [...active].every((id) => FL[id].test(r)) && passFacets(r)).length;
+}
+function renderPanel() {
+  const p = $('#dvpanel'); if (!p) return;
+  const n = panelCount();
+  p.innerHTML = '<div class="dv-ph"><div><h2>What should you look for?</h2><p>Each question is one a buyer should ask. Pick what matters to you.</p></div><button class="dv-pclose" data-pclose type="button" aria-label="Close filters">&times;</button></div>' +
+    FACETS.map((f) => '<fieldset class="dv-fs"><legend>' + f.q + '</legend><p class="dv-fy">' + f.why + (f.sc ? ' <span class="dv-sc">Scorecard: ' + f.sc + '</span>' : '') + '</p><div class="dv-fo">' +
+      f.opts.map(([v, l]) => { const c = atlas.filter((r) => f.k === 'rp' ? !!r.rp : f.k === 'cu' ? r.cu === v || (r.cu === 'X' && v !== 'G') : String(r[f.k]) === v).length;
+        return '<button class="dv-opt' + (facet[f.k].has(v) ? ' on' : '') + '" data-fk="' + f.k + '" data-fv="' + v + '" data-toggle type="button" aria-pressed="' + facet[f.k].has(v) + '">' + esc(l) + '<small>' + c + '</small></button>'; }).join('') +
+      '</div></fieldset>').join('') +
+    '<div class="dv-pf"><button class="dv-clear" data-fclear type="button">Clear all</button><button class="dv-show" data-pclose type="button">' + (n == null ? 'Show results' : 'Show ' + n + ' industr' + (n === 1 ? 'y' : 'ies')) + '</button></div>';
+}
+function togglePanel(open) {
+  const p = $('#dvpanel'); if (!p) return;
+  const show = open ?? p.hidden;
+  p.hidden = !show; $('#dvfbtn').setAttribute('aria-expanded', show);
+  if (show) renderPanel();
 }
 
 /* ── feed ─────────────────────────────────────────────── */
@@ -301,11 +371,15 @@ function onClick(e) {
     const q = scratchCompany(); q.q = { ...(q.q || {}), name: nm(BY[b.dataset.rate]) }; touchCompany(SCRATCH_ID);
     closeSheet(); return document.dispatchEvent(new CustomEvent('deckard:go', { detail: 'qsc' }));
   }
+  if (b.id === 'dvfbtn') return togglePanel();
+  if (b.dataset.pclose != null) { togglePanel(false); return $('#dvresults').scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+  if (b.dataset.fclear != null) { FACETS.forEach(({ k }) => facet[k].clear()); renderPanel(); return search(); }
+  if (b.dataset.fk) { const set = facet[b.dataset.fk], v = b.dataset.fv; set.has(v) ? set.delete(v) : set.add(v); if (!$('#dvpanel').hidden) renderPanel(); return search(); }
   if (b.dataset.c) return openInd(b.dataset.c);
   if (b.dataset.s) { $('#dvq').value = b.dataset.s; return search(); }
   if (b.dataset.list) { active.clear(); active.add(b.dataset.list); $('#dvq').value = ''; window.scrollTo(0, 0); return search(); }
   if (b.dataset.f) { const f = FL[b.dataset.f]; active.delete(b.dataset.f); $('#dvq').value = $('#dvq').value.replace(f.words, ' ').replace(/\s+/g, ' ').trim(); return search(); }
-  if (b.id === 'dvx') { $('#dvq').value = ''; active.clear(); search(); $('#dvq').focus(); }
+  if (b.id === 'dvx') { $('#dvq').value = ''; active.clear(); FACETS.forEach(({ k }) => facet[k].clear()); sortBy = 'best'; if (!$('#dvpanel').hidden) renderPanel(); search(); $('#dvq').focus(); }
 }
 export function renderAtlas() {
   const root = $('#dvroot'); if (!root) return;
@@ -320,15 +394,18 @@ export function renderAtlas() {
       '<div class="dv-box"><svg class="dv-mag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="M16 16l5.5 5.5"/></svg>' +
         '<input id="dvq" type="search" autocomplete="off" spellcheck="false" placeholder="Try &ldquo;plumber&rdquo; or &ldquo;work with kids&rdquo;" aria-label="Search industries">' +
         '<button class="dv-x" id="dvx" type="button" aria-label="Clear search">&times;</button></div>' +
+      '<div class="dv-tools"><button class="dv-fbtn" id="dvfbtn" type="button" aria-expanded="false" aria-controls="dvpanel"></button></div>' +
+      '<div class="dv-panel-f" id="dvpanel" hidden></div>' +
       '<div class="dv-sugg">' + SUGG.map((s) => '<button class="dv-chip" data-s="' + s + '" type="button">' + s + '</button>').join('') + '</div>' +
       '<div class="dv-applied" id="dvapplied"></div></div>' +
       '<div id="dvresults"></div><div id="dvfeed"></div>';
     root.addEventListener('click', onClick);
+    root.addEventListener('change', (e) => { if (e.target.id === 'dvsort') { sortBy = e.target.value; search(); } });
     $('#dvq').addEventListener('input', () => { clearTimeout(t); t = setTimeout(search, 120); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
     // Warm up the meaning model in the background once the page is up.
     setTimeout(() => loadModel().catch(() => {}), 1500);
   }
-  $('#dvfeed').innerHTML = feedHTML(); fillBecause();
+  $('#dvfeed').innerHTML = feedHTML(); fillBecause(); updateFilterBtn();
   if (pendingOpen) { const c = pendingOpen; pendingOpen = null; setTimeout(() => openInd(c), 0); }
 }
