@@ -9,7 +9,7 @@ import { DG_CLASS } from './data/diamond.js';
 import { SC_SAMPLE } from './data/scorecard.js';
 import { SAMPLE } from './data/questions.js';
 import { initAssess, renderQ, scoreA } from './views/assess.js';
-import { renderAtlas } from './views/atlas.js';
+import { renderAtlas } from './views/discover.js';
 import { initDiamond, renderDD, scoreD, renderDdConfirm } from './views/diamond.js';
 import { initScorecard, renderSC } from './views/scorecard.js';
 import { initModel, renderInputs, runModel, syncPfromProject, syncEtype, resetModel, setEtype, renderIrrConfirm } from './views/model.js';
