@@ -84,16 +84,13 @@ export function renderPicker() {
     '<p class="rp-t">' + t + '</p><span class="rp-go">' + b + '</span></button>';
   root.innerHTML = '<div class="rp-head"><h1 class="big">Quick rate</h1><p class="lede">Pick a tool. Your answers stay on this device until you start over.</p></div>' +
     '<div class="rp-grid">' +
-      card('qsc', 'scorecard', 'Screen &middot; the industry', 'Industry Scorecard', 'Is this kind of business worth buying into?', '16 taps &middot; about 2 minutes' + (ss ? ' &middot; ' + ss : ''), sb) +
+      card('qsc', 'scorecard', 'Screen &middot; the fit', 'Industry Scorecard', 'Is this business, in this industry, a good fit for you?', '16 taps &middot; about 2 minutes' + (ss ? ' &middot; ' + ss : ''), sb) +
       card('qdd', 'diamond', 'Screen &middot; the business', 'Double Diamond', 'Is this specific business a go?', '16 questions &middot; about 3 minutes' + (ds ? ' &middot; ' + ds : ''), db) +
       card('qpx', 'model', 'Value &middot; the price', 'IRR Model', 'Is the asking price a good deal for you?', '2 numbers &middot; about 30 seconds' + (px ? ' &middot; filled in' : ''), px ? 'See result' : 'Start') +
     '</div>';
 }
 
 /* ───────── Industry Scorecard ───────── */
-function scVerdict(p) {
-  return p >= 0.8 ? ['up', 'Strong. Worth a closer look.'] : p >= 0.6 ? ['warn', 'Mixed. Look hard at the low scores.'] : ['down', 'Weak. Probably pass.'];
-}
 let scStep = -1;    // which criterion is open; -1 = the result (only once all 16 are in)
 let scTimer = 0;
 const scFirstOpen = (sc) => SC.findIndex((x) => !sc[x.k]);
@@ -113,7 +110,7 @@ export function renderQSC() {
   const done = n === SC.length;
   if (scStep >= SC.length || (scStep === -1 && !done)) scStep = done ? -1 : scFirstOpen(c.s);
   let h = BACK +
-    '<div class="q-hd"><h1 class="big">Industry Scorecard</h1><p class="lede">Is this kind of business worth buying into? Rate 16 things from <b>1</b> (bad for you) to <b>5</b> (good for you).</p>' +
+    '<div class="q-hd"><h1 class="big">Industry Scorecard</h1><p class="lede">Is this business, in this industry, a good fit for you? Rate 16 things from <b>1</b> (bad for you) to <b>5</b> (good for you).</p>' +
     '<button class="lnk" data-act="scex" type="button">See a finished example</button>' +
     (n ? ' <span class="q-dotsep">&middot;</span> <button class="lnk" data-act="screset" type="button">Start over</button>' : '') + '</div>';
   if (scStep >= 0) {
@@ -130,9 +127,9 @@ export function renderQSC() {
         (done ? ' <button class="btn sm" data-act="scgo" data-i="-1" type="button">See result</button>' : '') + '</span></div></div></div>' +
       '<div class="q-ddlive"><div class="q-k">Your scorecard</div>' + scSheet(c, scStep) + '</div></div>';
   } else {
-    const [tone, v] = scVerdict(p), low = SC.filter((x) => c.s[x.k] <= 2).map((x) => esc(x.n));
-    h += '<div class="q-res" id="qscres"><div class="q-k">' + esc(c.q.name || 'Your industry') + ' &middot; Industry Scorecard</div>' +
-      '<div class="q-big ' + tone + '">' + pctW(p) + '</div><div class="q-verdict">' + v + '</div>' +
+    const low = SC.filter((x) => c.s[x.k] <= 2).map((x) => esc(x.n));
+    h += '<div class="q-res" id="qscres"><div class="q-k">' + esc(c.q.name || 'This business') + ' &middot; Industry Scorecard</div>' +
+      '<div class="q-big">' + pctW(p) + '</div>' +
       '<p>' + total + ' of 80 points. ' + (low.length ? 'Lowest: ' + low.join(', ') + '.' : 'Nothing scored below 3.') + '</p>' +
       '<div class="q-acts"><button class="btn" data-act="open" data-go="qdd" type="button">Next: Double Diamond</button>' +
       '<button class="btn ghost" data-act="screset" type="button">Rate another</button>' +
@@ -270,7 +267,7 @@ function pxCard(q, a, m) {
       chk(V.neg.length ? 'down' : 'up', V.neg.length ? 'You\u2019d add your own cash in year' + (V.neg.length > 1 ? 's ' : ' ') + V.neg.join(', ') + '.' : 'Cash comes back to you every year.') +
       chk(m.equity / m.totalUses <= 0.2 ? 'up' : 'warn', 'You put in ' + pctW(m.equity / m.totalUses) + ' of the price. Loans cover the rest.') +
     '</ul>' +
-    '<p class="q-hint">Assumes ' + pctW(a.down) + ' down, a bank loan at ' + pct(a.rate, 1) + ' over ' + DEF.sbaTerm + ' years, the seller lending ' + pctW(DEF.sellerPct) + ', ' + pct(a.growth, 1) + ' profit growth a year, and selling after ' + a.years + ' years at the same multiple you paid.</p>' +
+    '<p class="q-hint">Rules of thumb: banks usually want at least $1.25 of profit for every $1 of loan payments, and buyers of small businesses often aim for about 25% a year. Assumes ' + pctW(a.down) + ' down, a bank loan at ' + pct(a.rate, 1) + ' over ' + DEF.sbaTerm + ' years, the seller lending ' + pctW(DEF.sellerPct) + ', ' + pct(a.growth, 1) + ' profit growth a year, and selling after ' + a.years + ' years at the same multiple you paid.</p>' +
     '<div class="q-acts"><button class="btn" data-act="save" type="button">Save as a company</button><button class="btn ghost" data-act="pxclear" type="button">Start over</button></div></div>';
 }
 function pxChart(m) {
@@ -338,11 +335,11 @@ function onClick(e) {
   if (act === 'scgo') { clearTimeout(scTimer); scStep = +b.dataset.i; renderQSC(); if (scStep === -1) showRes('#qscres'); return; }
   if (act === 'screset') return confirmBox('Start over?', 'This clears all 16 scores.', 'Start over', () => { c.s = {}; scStep = -1; save(); renderQSC(); window.scrollTo(0, 0); });
   if (act === 'scex') {
-    const tot = SC.reduce((a, x) => a + (SC_SAMPLE[x.k] || 0), 0), p = tot / (SC.length * 5), [tone, v] = scVerdict(p);
+    const tot = SC.reduce((a, x) => a + (SC_SAMPLE[x.k] || 0), 0), p = tot / (SC.length * 5);
     return openModal('Example: a septic & drain company',
       '<p>A finished sheet, so you can see what one looks like. It doesn’t touch your answers.</p><div class="q-exl">' +
       SC.map((x) => '<div><span>' + esc(x.n) + '</span><b>' + SC_SAMPLE[x.k] + '</b></div>').join('') + '</div>' +
-      '<p><b class="' + tone + '">' + pctW(p) + ' &middot; ' + v + '</b></p>');
+      '<p><b>' + tot + ' of 80 &middot; ' + pctW(p) + '</b></p>');
   }
   if (act === 'ddgo') { clearTimeout(ddTimer); ddStep = +b.dataset.i; renderQDD(); if (ddStep === -1) showRes('#qddres'); return; }
   if (act === 'dd') {
